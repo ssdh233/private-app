@@ -6,6 +6,13 @@ import { withBasePath } from "@/lib/base-path";
 import { useMarks } from "./use-marks";
 
 const CHART_URL = "https://pop-toriaezu.com/chart/";
+const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
+  E: "bg-sky-500",
+  N: "bg-green-600",
+  H: "bg-amber-500",
+  EX: "bg-red-600",
+};
+
 /** Rows rendered per step; more are added as you scroll down. */
 const PAGE = 200;
 
@@ -126,8 +133,13 @@ function SongListView({ songs }: { songs: Song[] }) {
                 onClick={() => toggleMark(s.chartId)}
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-900"
               >
-                <span className="w-8 shrink-0 text-center font-mono text-sm font-semibold">
-                  {s.level}
+                <span className="flex w-9 shrink-0 flex-col items-center gap-0.5">
+                  <span className="font-mono text-sm font-semibold leading-none">{s.level}</span>
+                  <span
+                    className={`rounded px-1 font-mono text-[10px] font-bold leading-4 text-white ${DIFFICULTY_COLOR[s.difficulty]}`}
+                  >
+                    {s.difficulty}
+                  </span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{s.genre}</span>
