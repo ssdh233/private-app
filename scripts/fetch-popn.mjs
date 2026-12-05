@@ -13,13 +13,18 @@ const [MIN_LEVEL, MAX_LEVEL] = DEBUG ? [48, 50] : [1, 50];
 const OUT = new URL("../src/data/popn.json", import.meta.url);
 
 /**
+ * Real BPM (the BPM to actually play at):
  * "209"          -> 209
  * "209(104-209)" -> 209   (main BPM before the parentheses)
- * "100-402"      -> "100-402"  (no main BPM given; kept as-is)
+ * "100-402"      -> 402   (no main BPM given; use the max for now)
  */
-function parseBpm(raw) {
-  const m = /^(\d+)(?:\(\d+-\d+\))?$/.exec(raw.trim());
-  return m ? Number(m[1]) : raw.trim();
+function realBpm(raw) {
+  const s = raw.trim();
+  const main = /^(\d+)(?:\(\d+-\d+\))?$/.exec(s);
+  if (main) return Number(main[1]);
+  const range = /^(\d+)-(\d+)$/.exec(s);
+  if (range) return Math.max(Number(range[1]), Number(range[2]));
+  throw new Error(`Unknown BPM format: ${raw}`);
 }
 
 const res = await fetch(`${SITE}/data/charts.json`);
@@ -31,7 +36,8 @@ const songs = charts
   .map((c) => ({
     genre: c.genre,
     title: c.title,
-    bpm: parseBpm(c.bpm),
+    bpm: c.bpm,
+    realBpm: realBpm(c.bpm),
     level: c.level,
     url: `${SITE}/chart/${encodeURIComponent(c.chart_id)}`,
   }))
@@ -40,8 +46,6 @@ const songs = charts
 await mkdir(new URL(".", OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(songs, null, 2) + "\n");
 
-const ranges = songs.filter((s) => typeof s.bpm === "string").length;
 console.log(
-  `levels ${MIN_LEVEL}-${MAX_LEVEL}${DEBUG ? " (debug)" : ""}: ${songs.length} charts` +
-    ` (${ranges} with range-only BPM) -> src/data/popn.json`,
+  `levels ${MIN_LEVEL}-${MAX_LEVEL}${DEBUG ? " (debug)" : ""}: ${songs.length} charts -> src/data/popn.json`,
 );
