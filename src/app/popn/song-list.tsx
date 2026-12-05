@@ -128,8 +128,8 @@ function SongListView({ songs }: { songs: Song[] }) {
                   {s.level}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{s.title}</span>
-                  <span className="block truncate text-xs text-neutral-500">{s.genre}</span>
+                  <span className="block truncate">{s.genre}</span>
+                  <span className="block truncate text-xs text-neutral-500">{s.title}</span>
                 </span>
                 <span className="shrink-0 text-right font-mono text-sm">
                   <span className="block">{s.realBpm}</span>
