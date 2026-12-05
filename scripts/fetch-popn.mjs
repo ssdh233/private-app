@@ -6,6 +6,9 @@
 // Output: public/data/popn.json (fetched by /popn at runtime; chart URL = SITE/chart/<chartId>)
 
 import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import kuromoji from "kuromoji";
 
 const SITE = "https://pop-toriaezu.com";
 const DEBUG = process.argv.includes("--debug");
@@ -27,6 +30,40 @@ function realBpm(raw) {
   throw new Error(`Unknown BPM format: ${raw}`);
 }
 
+// --- Genre reading (for あいうえお順) -------------------------------------------
+const require = createRequire(import.meta.url);
+const dicPath = path.join(path.dirname(require.resolve("kuromoji/package.json")), "dict");
+const tokenizer = await new Promise((resolve, reject) =>
+  kuromoji.builder({ dicPath }).build((err, t) => (err ? reject(err) : resolve(t))),
+);
+
+const KANJI = /[一-鿿々]/;
+const toHiragana = (s) =>
+  s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+/** Hiragana reading of a genre name. Kanji are read via kuromoji; the rest is kept. */
+function reading(text) {
+  if (!KANJI.test(text)) return toHiragana(text);
+  return toHiragana(
+    tokenizer
+      .tokenize(text)
+      .map((t) => (KANJI.test(t.surface_form) && t.reading ? t.reading : t.surface_form))
+      .join(""),
+  );
+}
+
+const collator = new Intl.Collator("ja");
+const KANA_START = /^[ぁ-ゟ]/;
+/** あいうえお順 by reading; names starting with kana first, then latin/digits/symbols. */
+function compareGenre(a, b) {
+  const ra = reading(a);
+  const rb = reading(b);
+  const ga = KANA_START.test(ra) ? 0 : 1;
+  const gb = KANA_START.test(rb) ? 0 : 1;
+  return ga - gb || collator.compare(ra, rb) || collator.compare(a, b);
+}
+
+// --- Fetch & transform --------------------------------------------------------
 const res = await fetch(`${SITE}/data/charts.json`);
 if (!res.ok) throw new Error(`charts.json: HTTP ${res.status}`);
 const charts = await res.json();
@@ -41,7 +78,7 @@ const songs = charts
     realBpm: realBpm(c.bpm),
     level: c.level,
   }))
-  .sort((a, b) => b.level - a.level || a.genre.localeCompare(b.genre, "ja"));
+  .sort((a, b) => b.level - a.level || compareGenre(a.genre, b.genre));
 
 await mkdir(new URL(".", OUT), { recursive: true });
 // One chart per line: compact but still diff/grep friendly.
