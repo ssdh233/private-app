@@ -1,8 +1,8 @@
 // Minimal offline-capable service worker.
-// - Navigations: network first, fall back to cache (offline support).
+// - Navigations and data files (<scope>data/...): network first, fall back to cache.
 // - Static assets (/_next/static, icons, etc.): cache first.
 // - Cross-origin requests (e.g. Supabase API) are never touched.
-const CACHE = "app-cache-v1";
+const CACHE = "app-cache-v2";
 const scope = new URL(self.registration.scope).pathname; // e.g. "/repo/"
 
 self.addEventListener("install", (event) => {
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === "navigate") {
+  if (req.mode === "navigate" || url.pathname.startsWith(`${scope}data/`)) {
     event.respondWith(
       fetch(req)
         .then((res) => {

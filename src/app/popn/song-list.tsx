@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { withBasePath } from "@/lib/base-path";
 import { useMarks } from "./use-marks";
+
+const CHART_URL = "https://pop-toriaezu.com/chart/";
+/** Rows rendered per step; more are added as you scroll down. */
+const PAGE = 200;
 
 export type Song = {
   chartId: string;
@@ -11,10 +16,28 @@ export type Song = {
   bpm: string;
   realBpm: number;
   level: number;
-  url: string;
 };
 
-export function SongList({ songs }: { songs: Song[] }) {
+export function SongList() {
+  const [songs, setSongs] = useState<Song[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(withBasePath("/data/popn.json"))
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<Song[]>;
+      })
+      .then(setSongs)
+      .catch((e: Error) => setLoadError(e.message));
+  }, []);
+
+  if (loadError) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {loadError}</p>;
+  if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  return <SongListView songs={songs} />;
+}
+
+function SongListView({ songs }: { songs: Song[] }) {
   const levels = useMemo(
     () => [...new Set(songs.map((s) => s.level))].sort((a, b) => b - a),
     [songs],
@@ -22,19 +45,42 @@ export function SongList({ songs }: { songs: Song[] }) {
   // Empty set = no filter (show all).
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
+  const [limit, setLimit] = useState(PAGE);
 
   const filtered = useMemo(
     () => (selected.size === 0 ? songs : songs.filter((s) => selected.has(s.level))),
     [songs, selected],
   );
 
-  const toggle = (lv: number) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(lv)) next.delete(lv);
-      else next.add(lv);
-      return next;
-    });
+  const visible = filtered.slice(0, limit);
+
+  // Render more rows when the sentinel below the list scrolls into view.
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) setLimit((n) => n + PAGE);
+      },
+      { rootMargin: "800px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const changeFilter = (next: Set<number>) => {
+    setSelected(next);
+    setLimit(PAGE);
+    window.scrollTo({ top: 0 });
+  };
+
+  const toggle = (lv: number) => {
+    const next = new Set(selected);
+    if (next.has(lv)) next.delete(lv);
+    else next.add(lv);
+    changeFilter(next);
+  };
 
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1 font-mono text-sm transition-colors ${
@@ -50,7 +96,7 @@ export function SongList({ songs }: { songs: Song[] }) {
           type="button"
           className={chip(selected.size === 0)}
           aria-pressed={selected.size === 0}
-          onClick={() => setSelected(new Set())}
+          onClick={() => changeFilter(new Set())}
         >
           ALL
         </button>
@@ -80,7 +126,7 @@ export function SongList({ songs }: { songs: Song[] }) {
       <p className="mb-2 text-sm text-neutral-500">{filtered.length} 曲</p>
 
       <ul className="flex flex-col gap-1">
-        {filtered.map((s) => {
+        {visible.map((s) => {
           const isMarked = marked.has(s.chartId);
           return (
             <li
@@ -113,7 +159,7 @@ export function SongList({ songs }: { songs: Song[] }) {
                 </span>
               </button>
               <a
-                href={s.url}
+                href={CHART_URL + encodeURIComponent(s.chartId)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${s.title} の譜面を開く`}
@@ -125,6 +171,7 @@ export function SongList({ songs }: { songs: Song[] }) {
           );
         })}
       </ul>
+      <div ref={sentinel} aria-hidden="true" />
     </>
   );
 }

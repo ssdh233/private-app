@@ -3,14 +3,14 @@
 //   node scripts/fetch-popn.mjs           # all levels (1-50)
 //   node scripts/fetch-popn.mjs --debug   # levels 48-50 only
 //
-// Output: src/data/popn.json
+// Output: public/data/popn.json (fetched by /popn at runtime; chart URL = SITE/chart/<chartId>)
 
 import { mkdir, writeFile } from "node:fs/promises";
 
 const SITE = "https://pop-toriaezu.com";
 const DEBUG = process.argv.includes("--debug");
 const [MIN_LEVEL, MAX_LEVEL] = DEBUG ? [48, 50] : [1, 50];
-const OUT = new URL("../src/data/popn.json", import.meta.url);
+const OUT = new URL("../public/data/popn.json", import.meta.url);
 
 /**
  * Real BPM (the BPM to actually play at):
@@ -40,13 +40,13 @@ const songs = charts
     bpm: c.bpm,
     realBpm: realBpm(c.bpm),
     level: c.level,
-    url: `${SITE}/chart/${encodeURIComponent(c.chart_id)}`,
   }))
   .sort((a, b) => b.level - a.level || a.genre.localeCompare(b.genre, "ja"));
 
 await mkdir(new URL(".", OUT), { recursive: true });
-await writeFile(OUT, JSON.stringify(songs, null, 2) + "\n");
+// One chart per line: compact but still diff/grep friendly.
+await writeFile(OUT, "[\n" + songs.map((s) => JSON.stringify(s)).join(",\n") + "\n]\n");
 
 console.log(
-  `levels ${MIN_LEVEL}-${MAX_LEVEL}${DEBUG ? " (debug)" : ""}: ${songs.length} charts -> src/data/popn.json`,
+  `levels ${MIN_LEVEL}-${MAX_LEVEL}${DEBUG ? " (debug)" : ""}: ${songs.length} charts -> public/data/popn.json`,
 );
