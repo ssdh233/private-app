@@ -1,0 +1,177 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useMarks } from "../use-marks";
+import { type Song, useSongs } from "../use-songs";
+
+/** BPM bin width: 110-119 -> "110+". */
+const BIN = 10;
+
+const MARKED = "bg-[#257de0] dark:bg-[#338ced]";
+const UNMARKED = "bg-neutral-200 dark:bg-neutral-700";
+
+export function StatView() {
+  const { songs, error } = useSongs();
+  if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
+  if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  return <Stat songs={songs} />;
+}
+
+type Row = { bin: number; marked: number; total: number };
+
+function Stat({ songs }: { songs: Song[] }) {
+  const { signedIn, marked } = useMarks();
+  // EX charts only.
+  const ex = useMemo(() => songs.filter((s) => s.difficulty === "EX"), [songs]);
+  const levels = useMemo(
+    () => [...new Set(ex.map((s) => s.level))].sort((a, b) => b - a),
+    [ex],
+  );
+  // Empty = all levels.
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+
+  const rows = useMemo(() => {
+    const byBin = new Map<number, Row>();
+    for (const s of ex) {
+      if (selected.size > 0 && !selected.has(s.level)) continue;
+      const bin = Math.floor(s.realBpm / BIN) * BIN;
+      const row = byBin.get(bin) ?? { bin, marked: 0, total: 0 };
+      row.total += 1;
+      if (marked.has(s.chartId)) row.marked += 1;
+      byBin.set(bin, row);
+    }
+    return [...byBin.values()].sort((a, b) => a.bin - b.bin);
+  }, [ex, selected, marked]);
+
+  const max = Math.max(1, ...rows.map((r) => r.total));
+  const totalMarked = rows.reduce((n, r) => n + r.marked, 0);
+  const total = rows.reduce((n, r) => n + r.total, 0);
+
+  const toggle = (lv: number) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(lv)) next.delete(lv);
+      else next.add(lv);
+      return next;
+    });
+
+  const chip = (active: boolean) =>
+    `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-colors ${
+      active
+        ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+        : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+    }`;
+
+  return (
+    <>
+      <div className="mb-4">
+        <p className="mb-2 text-sm">レベル（複数選択可）</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="レベル">
+          <button
+            type="button"
+            className={chip(selected.size === 0)}
+            aria-pressed={selected.size === 0}
+            onClick={() => setSelected(new Set())}
+          >
+            ALL
+          </button>
+          {levels.map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              className={chip(selected.has(lv))}
+              aria-pressed={selected.has(lv)}
+              onClick={() => toggle(lv)}
+            >
+              {lv}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {signedIn === false && (
+        <p className="mb-3 text-sm text-neutral-500">
+          <Link href="/login" className="underline underline-offset-4">
+            ログイン
+          </Link>
+          するとマークの数が表示されます
+        </p>
+      )}
+
+      <h2 className="text-base font-semibold">BPM別 マーク数（EX譜面）</h2>
+      <p className="mb-3 text-sm text-neutral-500">
+        マーク済み {totalMarked} / {total} 譜面
+        {total > 0 && `（${Math.round((totalMarked / total) * 100)}%）`}
+      </p>
+
+      <div className="mb-3 flex gap-4 text-xs text-neutral-600 dark:text-neutral-400">
+        <span className="flex items-center gap-1.5">
+          <span className={`size-3 rounded-sm ${MARKED}`} aria-hidden="true" />
+          マーク済み
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className={`size-3 rounded-sm ${UNMARKED}`} aria-hidden="true" />
+          未マーク
+        </span>
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-neutral-500">該当する譜面がありません</p>
+      ) : (
+        <table className="w-full border-separate border-spacing-y-0.5 text-sm">
+          <thead className="sr-only">
+            <tr>
+              <th>BPM</th>
+              <th>グラフ</th>
+              <th>マーク済み / 合計</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const unmarked = r.total - r.marked;
+              const pct = Math.round((r.marked / r.total) * 100);
+              return (
+                <tr
+                  key={r.bin}
+                  className="group"
+                  title={`BPM ${r.bin}〜${r.bin + BIN - 1}: マーク済み ${r.marked} / 未マーク ${unmarked} / 合計 ${r.total}（${pct}%）`}
+                >
+                  <th
+                    scope="row"
+                    className="w-12 pr-2 text-right font-mono text-xs font-normal text-neutral-600 dark:text-neutral-400"
+                  >
+                    {r.bin}+
+                  </th>
+                  <td className="py-0.5">
+                    <div
+                      className="flex h-4 gap-0.5 group-hover:opacity-80"
+                      style={{ width: `${(r.total / max) * 100}%` }}
+                    >
+                      {r.marked > 0 && (
+                        <div
+                          className={`h-full rounded-l-sm ${unmarked === 0 ? "rounded-r-sm" : ""} ${MARKED}`}
+                          style={{ flexGrow: r.marked }}
+                        />
+                      )}
+                      {unmarked > 0 && (
+                        <div
+                          className={`h-full rounded-r-sm ${r.marked === 0 ? "rounded-l-sm" : ""} ${UNMARKED}`}
+                          style={{ flexGrow: unmarked }}
+                        />
+                      )}
+                    </div>
+                  </td>
+                  <td className="w-24 pl-2 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                    {r.marked}/{r.total}
+                    <span className="ml-1 text-neutral-500">{pct}%</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </>
+  );
+}

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { withBasePath } from "@/lib/base-path";
 import { useMarks } from "./use-marks";
+import { type Song, useSongs } from "./use-songs";
 import { type PopnFilter, usePopnSettings } from "./use-popn-settings";
 
 const CHART_URL = "https://pop-toriaezu.com/chart/";
@@ -31,30 +31,8 @@ const normalize = (text: string) =>
 /** Rows rendered per step; more are added as you scroll down. */
 const PAGE = 200;
 
-export type Song = {
-  chartId: string;
-  genre: string;
-  title: string;
-  bpm: string;
-  realBpm: number;
-  level: number;
-  /** E (Easy) / N (Normal) / H (Hyper) / EX */
-  difficulty: "E" | "N" | "H" | "EX";
-};
-
 export function SongList() {
-  const [songs, setSongs] = useState<Song[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch(withBasePath("/data/popn.json"))
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<Song[]>;
-      })
-      .then(setSongs)
-      .catch((e: Error) => setLoadError(e.message));
-  }, []);
+  const { songs, error: loadError } = useSongs();
 
   const settings = usePopnSettings();
 
