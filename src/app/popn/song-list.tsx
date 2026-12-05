@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
 import { useMarks } from "./use-marks";
 import { type PopnFilter, usePopnSettings } from "./use-popn-settings";
@@ -18,6 +18,15 @@ const DIFFICULTIES: Song["difficulty"][] = ["EX", "H", "N", "E"];
 
 const SELECT_CLASS =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1 font-mono dark:border-neutral-700 dark:bg-neutral-950";
+
+/** Loose matching: full/half width, case, katakana/hiragana are ignored. */
+const normalize = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** Rows rendered per step; more are added as you scroll down. */
 const PAGE = 200;
@@ -80,19 +89,28 @@ function SongListView({
     initialFilter.difficulty,
   );
   const [markedOnly, setMarkedOnly] = useState(initialFilter.markedOnly);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+
+  // Precomputed "genre title" search text per song.
+  const searchText = useMemo(
+    () => new Map(songs.map((s) => [s.chartId, normalize(`${s.genre} ${s.title}`)])),
+    [songs],
+  );
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
-  const filtered = useMemo(
-    () =>
-      songs.filter(
-        (s) =>
-          (level === null || s.level === level) &&
-          (difficulty === null || s.difficulty === difficulty) &&
-          (!markedOnly || marked.has(s.chartId)),
-      ),
-    [songs, level, difficulty, markedOnly, marked],
-  );
+  const filtered = useMemo(() => {
+    // Every space-separated word must appear in genre or title.
+    const words = normalize(deferredQuery).split(" ").filter(Boolean);
+    return songs.filter(
+      (s) =>
+        words.every((w) => searchText.get(s.chartId)!.includes(w)) &&
+        (level === null || s.level === level) &&
+        (difficulty === null || s.difficulty === difficulty) &&
+        (!markedOnly || marked.has(s.chartId)),
+    );
+  }, [songs, searchText, deferredQuery, level, difficulty, markedOnly, marked]);
 
   const visible = filtered.slice(0, limit);
 
@@ -118,6 +136,17 @@ function SongListView({
 
   return (
     <>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setLimit(PAGE);
+        }}
+        placeholder="ジャンル名・曲名で検索"
+        aria-label="ジャンル名・曲名で検索"
+        className="mb-3 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base dark:border-neutral-700"
+      />
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
         <label className="flex items-center gap-2">
           <span>レベル</span>
