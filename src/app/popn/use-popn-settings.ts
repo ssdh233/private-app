@@ -9,9 +9,10 @@ const TABLE = "popn_settings";
 export type PopnFilter = {
   level: number | null;
   difficulty: "E" | "N" | "H" | "EX" | null;
+  markedOnly: boolean;
 };
 
-export const DEFAULT_FILTER: PopnFilter = { level: null, difficulty: null };
+export const DEFAULT_FILTER: PopnFilter = { level: null, difficulty: null, markedOnly: false };
 
 /** Last used /popn filters, stored per user in Supabase. */
 export function usePopnSettings() {
@@ -25,7 +26,7 @@ export function usePopnSettings() {
     let cancelled = false;
     supabase
       .from(TABLE)
-      .select("level, difficulty")
+      .select("level, difficulty, marked_only")
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return;
@@ -33,7 +34,7 @@ export function usePopnSettings() {
         setLoaded({
           userId,
           filter: data
-            ? { level: data.level, difficulty: data.difficulty }
+            ? { level: data.level, difficulty: data.difficulty, markedOnly: data.marked_only }
             : DEFAULT_FILTER,
         });
       });
@@ -47,7 +48,13 @@ export function usePopnSettings() {
       if (!supabase || !userId) return;
       const { error } = await supabase
         .from(TABLE)
-        .upsert({ user_id: userId, ...filter, updated_at: new Date().toISOString() });
+        .upsert({
+          user_id: userId,
+          level: filter.level,
+          difficulty: filter.difficulty,
+          marked_only: filter.markedOnly,
+          updated_at: new Date().toISOString(),
+        });
       setError(error ? error.message : null);
     },
     [userId],

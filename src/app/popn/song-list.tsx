@@ -79,6 +79,7 @@ function SongListView({
   const [difficulty, setDifficulty] = useState<Song["difficulty"] | null>(
     initialFilter.difficulty,
   );
+  const [markedOnly, setMarkedOnly] = useState(initialFilter.markedOnly);
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
@@ -87,9 +88,10 @@ function SongListView({
       songs.filter(
         (s) =>
           (level === null || s.level === level) &&
-          (difficulty === null || s.difficulty === difficulty),
+          (difficulty === null || s.difficulty === difficulty) &&
+          (!markedOnly || marked.has(s.chartId)),
       ),
-    [songs, level, difficulty],
+    [songs, level, difficulty, markedOnly, marked],
   );
 
   const visible = filtered.slice(0, limit);
@@ -124,7 +126,7 @@ function SongListView({
             onChange={(e) => {
               const next = e.target.value === "" ? null : Number(e.target.value);
               setLevel(next);
-              onFilterChange({ level: next, difficulty });
+              onFilterChange({ level: next, difficulty, markedOnly });
               resetScroll();
             }}
             className={SELECT_CLASS}
@@ -144,7 +146,7 @@ function SongListView({
             onChange={(e) => {
               const next = (e.target.value || null) as Song["difficulty"] | null;
               setDifficulty(next);
-              onFilterChange({ level, difficulty: next });
+              onFilterChange({ level, difficulty: next, markedOnly });
               resetScroll();
             }}
             className={SELECT_CLASS}
@@ -155,6 +157,23 @@ function SongListView({
                 {d}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <span>表示</span>
+          <select
+            value={markedOnly ? "marked" : "all"}
+            disabled={!signedIn}
+            onChange={(e) => {
+              const next = e.target.value === "marked";
+              setMarkedOnly(next);
+              onFilterChange({ level, difficulty, markedOnly: next });
+              resetScroll();
+            }}
+            className={`${SELECT_CLASS} disabled:opacity-50`}
+          >
+            <option value="all">すべて</option>
+            <option value="marked">マークのみ</option>
           </select>
         </label>
       </div>
