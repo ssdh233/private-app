@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
 import { useMarks } from "./use-marks";
+import { type PopnFilter, usePopnSettings } from "./use-popn-settings";
 
 const CHART_URL = "https://pop-toriaezu.com/chart/";
 const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
@@ -46,19 +47,38 @@ export function SongList() {
       .catch((e: Error) => setLoadError(e.message));
   }, []);
 
+  const settings = usePopnSettings();
+
   if (loadError) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {loadError}</p>;
-  if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  return <SongListView songs={songs} />;
+  if (!songs || !settings.ready) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  return (
+    <>
+      {settings.error && (
+        <p className="mb-2 text-sm text-red-600">フィルタ設定の保存/読み込みに失敗しました: {settings.error}</p>
+      )}
+      <SongListView songs={songs} initialFilter={settings.initial} onFilterChange={settings.save} />
+    </>
+  );
 }
 
-function SongListView({ songs }: { songs: Song[] }) {
+function SongListView({
+  songs,
+  initialFilter,
+  onFilterChange,
+}: {
+  songs: Song[];
+  initialFilter: PopnFilter;
+  onFilterChange: (filter: PopnFilter) => void;
+}) {
   const levels = useMemo(
     () => [...new Set(songs.map((s) => s.level))].sort((a, b) => b - a),
     [songs],
   );
   // null = all.
-  const [level, setLevel] = useState<number | null>(null);
-  const [difficulty, setDifficulty] = useState<Song["difficulty"] | null>(null);
+  const [level, setLevel] = useState<number | null>(initialFilter.level);
+  const [difficulty, setDifficulty] = useState<Song["difficulty"] | null>(
+    initialFilter.difficulty,
+  );
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
@@ -102,7 +122,9 @@ function SongListView({ songs }: { songs: Song[] }) {
           <select
             value={level ?? ""}
             onChange={(e) => {
-              setLevel(e.target.value === "" ? null : Number(e.target.value));
+              const next = e.target.value === "" ? null : Number(e.target.value);
+              setLevel(next);
+              onFilterChange({ level: next, difficulty });
               resetScroll();
             }}
             className={SELECT_CLASS}
@@ -120,7 +142,9 @@ function SongListView({ songs }: { songs: Song[] }) {
           <select
             value={difficulty ?? ""}
             onChange={(e) => {
-              setDifficulty((e.target.value || null) as Song["difficulty"] | null);
+              const next = (e.target.value || null) as Song["difficulty"] | null;
+              setDifficulty(next);
+              onFilterChange({ level, difficulty: next });
               resetScroll();
             }}
             className={SELECT_CLASS}
