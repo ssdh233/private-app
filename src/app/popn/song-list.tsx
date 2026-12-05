@@ -93,6 +93,7 @@ function SongListView({
   const visible = filtered.slice(0, limit);
 
   // Render more rows when the sentinel below the list scrolls into view.
+  const scroller = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
@@ -101,7 +102,7 @@ function SongListView({
       (entries) => {
         if (entries[0].isIntersecting) setLimit((n) => n + PAGE);
       },
-      { rootMargin: "800px" },
+      { root: scroller.current, rootMargin: "800px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -109,7 +110,7 @@ function SongListView({
 
   const resetScroll = () => {
     setLimit(PAGE);
-    window.scrollTo({ top: 0 });
+    scroller.current?.scrollTo({ top: 0 });
   };
 
   return (
@@ -119,7 +120,7 @@ function SongListView({
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          setLimit(PAGE);
+          resetScroll();
         }}
         placeholder="ジャンル名・曲名で検索"
         aria-label="ジャンル名・曲名で検索"
@@ -197,61 +198,67 @@ function SongListView({
 
       <p className="mb-2 text-sm text-neutral-500">{filtered.length} 曲</p>
 
-      <ul className="flex flex-col gap-1">
-        {visible.map((s) => {
-          const isMarked = marked.has(s.chartId);
-          return (
-            <li
-              key={s.chartId}
-              className={`flex items-center rounded-lg border-2 ${
-                isMarked
-                  ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40"
-                  : "border-transparent"
-              }`}
-            >
-              <button
-                type="button"
-                aria-pressed={isMarked}
-                disabled={!signedIn}
-                onClick={() => toggleMark(s.chartId)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-900"
+      {/* The only scrolling area: the controls above stay in place. */}
+      <div
+        ref={scroller}
+        className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
+      >
+        <ul className="flex flex-col gap-1">
+          {visible.map((s) => {
+            const isMarked = marked.has(s.chartId);
+            return (
+              <li
+                key={s.chartId}
+                className={`flex items-center rounded-lg border-2 ${
+                  isMarked
+                    ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40"
+                    : "border-transparent"
+                }`}
               >
-                <span className="flex w-9 shrink-0 flex-col items-center gap-0.5">
-                  <span className="font-mono text-sm font-semibold leading-none">{s.level}</span>
-                  <span
-                    className={`rounded px-1 font-mono text-[10px] font-bold leading-4 text-white ${DIFFICULTY_COLOR[s.difficulty]}`}
-                  >
-                    {s.difficulty}
+                <button
+                  type="button"
+                  aria-pressed={isMarked}
+                  disabled={!signedIn}
+                  onClick={() => toggleMark(s.chartId)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-900"
+                >
+                  <span className="flex w-9 shrink-0 flex-col items-center gap-0.5">
+                    <span className="font-mono text-sm font-semibold leading-none">{s.level}</span>
+                    <span
+                      className={`rounded px-1 font-mono text-[10px] font-bold leading-4 text-white ${DIFFICULTY_COLOR[s.difficulty]}`}
+                    >
+                      {s.difficulty}
+                    </span>
                   </span>
-                </span>
-                <span className="min-w-0 flex-1">
-                  {/* Some charts have no genre: show the title as the main line instead. */}
-                  <span className="block truncate">{s.genre || s.title}</span>
-                  {s.genre && (
-                    <span className="block truncate text-xs text-neutral-500">{s.title}</span>
-                  )}
-                </span>
-                <span className="shrink-0 text-right font-mono text-sm">
-                  <span className="block">{s.realBpm}</span>
-                  {s.bpm !== String(s.realBpm) && (
-                    <span className="block text-xs text-neutral-500">{s.bpm}</span>
-                  )}
-                </span>
-              </button>
-              <a
-                href={CHART_URL + encodeURIComponent(s.chartId)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${s.title} の譜面を開く`}
-                className="shrink-0 rounded-md p-3 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
-              >
-                <ExternalLinkIcon />
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-      <div ref={sentinel} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    {/* Some charts have no genre: show the title as the main line instead. */}
+                    <span className="block truncate">{s.genre || s.title}</span>
+                    {s.genre && (
+                      <span className="block truncate text-xs text-neutral-500">{s.title}</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-right font-mono text-sm">
+                    <span className="block">{s.realBpm}</span>
+                    {s.bpm !== String(s.realBpm) && (
+                      <span className="block text-xs text-neutral-500">{s.bpm}</span>
+                    )}
+                  </span>
+                </button>
+                <a
+                  href={CHART_URL + encodeURIComponent(s.chartId)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${s.title} の譜面を開く`}
+                  className="shrink-0 rounded-md p-3 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
+                >
+                  <ExternalLinkIcon />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <div ref={sentinel} aria-hidden="true" />
+      </div>
     </>
   );
 }
