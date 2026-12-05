@@ -18,6 +18,16 @@ export function SongList({ songs }: { songs: Song[] }) {
   );
   // Empty set = no filter (show all).
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Marked songs, keyed by chart URL.
+  const [marked, setMarked] = useState<Set<string>>(new Set());
+
+  const toggleMark = (url: string) =>
+    setMarked((prev) => {
+      const next = new Set(prev);
+      if (next.has(url)) next.delete(url);
+      else next.add(url);
+      return next;
+    });
 
   const filtered = useMemo(
     () => (selected.size === 0 ? songs : songs.filter((s) => selected.has(s.level))),
@@ -65,32 +75,72 @@ export function SongList({ songs }: { songs: Song[] }) {
 
       <p className="mb-2 text-sm text-neutral-500">{filtered.length} 曲</p>
 
-      <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-        {filtered.map((s) => (
-          <li key={s.url}>
-            <a
-              href={s.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+      <ul className="flex flex-col gap-1">
+        {filtered.map((s) => {
+          const isMarked = marked.has(s.url);
+          return (
+            <li
+              key={s.url}
+              className={`flex items-center rounded-lg border-2 ${
+                isMarked
+                  ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40"
+                  : "border-transparent"
+              }`}
             >
-              <span className="w-8 shrink-0 text-center font-mono text-sm font-semibold">
-                {s.level}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{s.title}</span>
-                <span className="block truncate text-xs text-neutral-500">{s.genre}</span>
-              </span>
-              <span className="shrink-0 text-right font-mono text-sm">
-                <span className="block">{s.realBpm}</span>
-                {s.bpm !== String(s.realBpm) && (
-                  <span className="block text-xs text-neutral-500">{s.bpm}</span>
-                )}
-              </span>
-            </a>
-          </li>
-        ))}
+              <button
+                type="button"
+                aria-pressed={isMarked}
+                onClick={() => toggleMark(s.url)}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-900"
+              >
+                <span className="w-8 shrink-0 text-center font-mono text-sm font-semibold">
+                  {s.level}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{s.title}</span>
+                  <span className="block truncate text-xs text-neutral-500">{s.genre}</span>
+                </span>
+                <span className="shrink-0 text-right font-mono text-sm">
+                  <span className="block">{s.realBpm}</span>
+                  {s.bpm !== String(s.realBpm) && (
+                    <span className="block text-xs text-neutral-500">{s.bpm}</span>
+                  )}
+                </span>
+              </button>
+              <a
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${s.title} の譜面を開く`}
+                className="shrink-0 rounded-md p-3 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
+              >
+                <ExternalLinkIcon />
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
   );
 }
