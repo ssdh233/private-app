@@ -34,6 +34,7 @@ const charts = await res.json();
 const songs = charts
   .filter((c) => c.level >= MIN_LEVEL && c.level <= MAX_LEVEL)
   .map((c) => ({
+    chartId: c.chart_id,
     genre: c.genre,
     title: c.title,
     bpm: c.bpm,

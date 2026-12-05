@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useMarks } from "./use-marks";
 
 export type Song = {
+  chartId: string;
   genre: string;
   title: string;
   bpm: string;
@@ -18,16 +21,7 @@ export function SongList({ songs }: { songs: Song[] }) {
   );
   // Empty set = no filter (show all).
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  // Marked songs, keyed by chart URL.
-  const [marked, setMarked] = useState<Set<string>>(new Set());
-
-  const toggleMark = (url: string) =>
-    setMarked((prev) => {
-      const next = new Set(prev);
-      if (next.has(url)) next.delete(url);
-      else next.add(url);
-      return next;
-    });
+  const { signedIn, marked, toggle: toggleMark, error } = useMarks();
 
   const filtered = useMemo(
     () => (selected.size === 0 ? songs : songs.filter((s) => selected.has(s.level))),
@@ -73,14 +67,24 @@ export function SongList({ songs }: { songs: Song[] }) {
         ))}
       </div>
 
+      {signedIn === false && (
+        <p className="mb-2 text-sm text-neutral-500">
+          <Link href="/login" className="underline underline-offset-4">
+            ログイン
+          </Link>
+          するとマークを保存できます
+        </p>
+      )}
+      {error && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {error}</p>}
+
       <p className="mb-2 text-sm text-neutral-500">{filtered.length} 曲</p>
 
       <ul className="flex flex-col gap-1">
         {filtered.map((s) => {
-          const isMarked = marked.has(s.url);
+          const isMarked = marked.has(s.chartId);
           return (
             <li
-              key={s.url}
+              key={s.chartId}
               className={`flex items-center rounded-lg border-2 ${
                 isMarked
                   ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40"
@@ -90,8 +94,9 @@ export function SongList({ songs }: { songs: Song[] }) {
               <button
                 type="button"
                 aria-pressed={isMarked}
-                onClick={() => toggleMark(s.url)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                disabled={!signedIn}
+                onClick={() => toggleMark(s.chartId)}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-900"
               >
                 <span className="w-8 shrink-0 text-center font-mono text-sm font-semibold">
                   {s.level}
