@@ -77,6 +77,7 @@ const songs = charts
     bpm: c.bpm,
     realBpm: realBpm(c.bpm),
     level: c.level,
+    difficulty: c.difficulty,
   }))
   .sort((a, b) => b.level - a.level || compareGenre(a.genre, b.genre));
 

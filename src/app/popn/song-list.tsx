@@ -16,6 +16,8 @@ export type Song = {
   bpm: string;
   realBpm: number;
   level: number;
+  /** E (Easy) / N (Normal) / H (Hyper) / EX */
+  difficulty: "E" | "N" | "H" | "EX";
 };
 
 export function SongList() {
