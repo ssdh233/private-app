@@ -5,4 +5,4 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 /** null when Supabase env vars are not configured (the app still renders). */
 export const supabase: SupabaseClient | null =
-  url && key ? createClient(url, key) : null;
+  url && key ? createClient(url, key, { auth: { flowType: "pkce" } }) : null;
