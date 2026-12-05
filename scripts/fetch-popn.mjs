@@ -79,7 +79,8 @@ const songs = charts
     level: c.level,
     difficulty: c.difficulty,
   }))
-  .sort((a, b) => b.level - a.level || compareGenre(a.genre, b.genre));
+  // Some charts have no genre; fall back to the title for ordering.
+  .sort((a, b) => b.level - a.level || compareGenre(a.genre || a.title, b.genre || b.title));
 
 await mkdir(new URL(".", OUT), { recursive: true });
 // One chart per line: compact but still diff/grep friendly.

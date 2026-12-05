@@ -247,8 +247,11 @@ function SongListView({
                   </span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{s.genre}</span>
-                  <span className="block truncate text-xs text-neutral-500">{s.title}</span>
+                  {/* Some charts have no genre: show the title as the main line instead. */}
+                  <span className="block truncate">{s.genre || s.title}</span>
+                  {s.genre && (
+                    <span className="block truncate text-xs text-neutral-500">{s.title}</span>
+                  )}
                 </span>
                 <span className="shrink-0 text-right font-mono text-sm">
                   <span className="block">{s.realBpm}</span>
