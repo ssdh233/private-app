@@ -1,8 +1,18 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
       <h1 className="text-2xl font-semibold">ssdh233 private</h1>
-      <p className="text-sm text-neutral-500">PWA is ready.</p>
+      <nav>
+        <ul className="flex flex-col gap-2">
+          <li>
+            <Link href="/popn" className="underline underline-offset-4">
+              popn
+            </Link>
+          </li>
+        </ul>
+      </nav>
     </main>
   );
 }
