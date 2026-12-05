@@ -42,14 +42,14 @@ function SongListView({ songs }: { songs: Song[] }) {
     () => [...new Set(songs.map((s) => s.level))].sort((a, b) => b - a),
     [songs],
   );
-  // Empty set = no filter (show all).
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  // null = all levels.
+  const [level, setLevel] = useState<number | null>(null);
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
   const filtered = useMemo(
-    () => (selected.size === 0 ? songs : songs.filter((s) => selected.has(s.level))),
-    [songs, selected],
+    () => (level === null ? songs : songs.filter((s) => s.level === level)),
+    [songs, level],
   );
 
   const visible = filtered.slice(0, limit);
@@ -69,49 +69,29 @@ function SongListView({ songs }: { songs: Song[] }) {
     return () => io.disconnect();
   }, []);
 
-  const changeFilter = (next: Set<number>) => {
-    setSelected(next);
+  const changeLevel = (next: number | null) => {
+    setLevel(next);
     setLimit(PAGE);
     window.scrollTo({ top: 0 });
   };
 
-  const toggle = (lv: number) => {
-    const next = new Set(selected);
-    if (next.has(lv)) next.delete(lv);
-    else next.add(lv);
-    changeFilter(next);
-  };
-
-  const chip = (active: boolean) =>
-    `rounded-full border px-3 py-1 font-mono text-sm transition-colors ${
-      active
-        ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-        : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
-    }`;
-
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="レベル">
-        <button
-          type="button"
-          className={chip(selected.size === 0)}
-          aria-pressed={selected.size === 0}
-          onClick={() => changeFilter(new Set())}
+      <label className="mb-3 flex items-center gap-2 text-sm">
+        <span>レベル</span>
+        <select
+          value={level ?? ""}
+          onChange={(e) => changeLevel(e.target.value === "" ? null : Number(e.target.value))}
+          className="rounded-md border border-neutral-300 bg-transparent px-2 py-1 font-mono dark:border-neutral-700 dark:bg-neutral-950"
         >
-          ALL
-        </button>
-        {levels.map((lv) => (
-          <button
-            key={lv}
-            type="button"
-            className={chip(selected.has(lv))}
-            aria-pressed={selected.has(lv)}
-            onClick={() => toggle(lv)}
-          >
-            {lv}
-          </button>
-        ))}
-      </div>
+          <option value="">ALL</option>
+          {levels.map((lv) => (
+            <option key={lv} value={lv}>
+              {lv}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {signedIn === false && (
         <p className="mb-2 text-sm text-neutral-500">
