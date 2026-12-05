@@ -13,6 +13,11 @@ const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
   EX: "bg-red-600",
 };
 
+const DIFFICULTIES: Song["difficulty"][] = ["EX", "H", "N", "E"];
+
+const SELECT_CLASS =
+  "rounded-md border border-neutral-300 bg-transparent px-2 py-1 font-mono dark:border-neutral-700 dark:bg-neutral-950";
+
 /** Rows rendered per step; more are added as you scroll down. */
 const PAGE = 200;
 
@@ -51,14 +56,20 @@ function SongListView({ songs }: { songs: Song[] }) {
     () => [...new Set(songs.map((s) => s.level))].sort((a, b) => b - a),
     [songs],
   );
-  // null = all levels.
+  // null = all.
   const [level, setLevel] = useState<number | null>(null);
+  const [difficulty, setDifficulty] = useState<Song["difficulty"] | null>(null);
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
   const filtered = useMemo(
-    () => (level === null ? songs : songs.filter((s) => s.level === level)),
-    [songs, level],
+    () =>
+      songs.filter(
+        (s) =>
+          (level === null || s.level === level) &&
+          (difficulty === null || s.difficulty === difficulty),
+      ),
+    [songs, level, difficulty],
   );
 
   const visible = filtered.slice(0, limit);
@@ -78,29 +89,51 @@ function SongListView({ songs }: { songs: Song[] }) {
     return () => io.disconnect();
   }, []);
 
-  const changeLevel = (next: number | null) => {
-    setLevel(next);
+  const resetScroll = () => {
     setLimit(PAGE);
     window.scrollTo({ top: 0 });
   };
 
   return (
     <>
-      <label className="mb-3 flex items-center gap-2 text-sm">
-        <span>レベル</span>
-        <select
-          value={level ?? ""}
-          onChange={(e) => changeLevel(e.target.value === "" ? null : Number(e.target.value))}
-          className="rounded-md border border-neutral-300 bg-transparent px-2 py-1 font-mono dark:border-neutral-700 dark:bg-neutral-950"
-        >
-          <option value="">ALL</option>
-          {levels.map((lv) => (
-            <option key={lv} value={lv}>
-              {lv}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex items-center gap-2">
+          <span>レベル</span>
+          <select
+            value={level ?? ""}
+            onChange={(e) => {
+              setLevel(e.target.value === "" ? null : Number(e.target.value));
+              resetScroll();
+            }}
+            className={SELECT_CLASS}
+          >
+            <option value="">ALL</option>
+            {levels.map((lv) => (
+              <option key={lv} value={lv}>
+                {lv}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <span>難易度</span>
+          <select
+            value={difficulty ?? ""}
+            onChange={(e) => {
+              setDifficulty((e.target.value || null) as Song["difficulty"] | null);
+              resetScroll();
+            }}
+            className={SELECT_CLASS}
+          >
+            <option value="">ALL</option>
+            {DIFFICULTIES.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {signedIn === false && (
         <p className="mb-2 text-sm text-neutral-500">
