@@ -1,0 +1,2186 @@
+[
+  {
+    "genre": "アンジェリーク",
+    "title": "ma plume",
+    "bpm": 165,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/ma_plume_EX_U"
+  },
+  {
+    "genre": "アンセムコア",
+    "title": "perditus†paradisus",
+    "bpm": 172,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/perditusparadisus_EX_U"
+  },
+  {
+    "genre": "イデア",
+    "title": "L-an!ma",
+    "bpm": 209,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Lanma_EX"
+  },
+  {
+    "genre": "インボルク",
+    "title": "生命の焔纏いて",
+    "bpm": 184,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E7%94%9F%E5%91%BD%E3%81%AE%E7%84%94%E7%BA%8F%E3%81%84%E3%81%A6_EX_U"
+  },
+  {
+    "genre": "エウレカ",
+    "title": "F/S",
+    "bpm": 200,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/FS_EX"
+  },
+  {
+    "genre": "エンジェリオン",
+    "title": "生命の環を紡いで",
+    "bpm": "105-172",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E7%94%9F%E5%91%BD%E3%81%AE%E7%92%B0%E3%82%92%E7%B4%A1%E3%81%84%E3%81%A7_EX"
+  },
+  {
+    "genre": "オルガヌム",
+    "title": "НУМЛ",
+    "bpm": "158-200",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%D0%9D%D0%A3%D0%9C%D0%9B_EX"
+  },
+  {
+    "genre": "カウボーイ",
+    "title": "Blue River",
+    "bpm": 134,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Blue_River_EX_U"
+  },
+  {
+    "genre": "カワイイブレイクコア",
+    "title": "Mecha Kawa Breaker!!",
+    "bpm": 214,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Mecha_Kawa_Breaker_EX"
+  },
+  {
+    "genre": "コアダストビート",
+    "title": "真超深TION",
+    "bpm": 177,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E7%9C%9F%E8%B6%85%E6%B7%B1TION_EX_U"
+  },
+  {
+    "genre": "サイレント",
+    "title": "音楽",
+    "bpm": "210-360",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E9%9F%B3%E6%A5%BD_EX"
+  },
+  {
+    "genre": "スケールアウト -Rebuild-",
+    "title": "BabeL ～MODEL DD101～",
+    "bpm": 180,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/BabeL_MODEL_DD101_EX"
+  },
+  {
+    "genre": "ダージュ",
+    "title": "ピアノ協奏曲第1番\"蠍火\"",
+    "bpm": "165-188",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%94%E3%82%A2%E3%83%8E%E5%8D%94%E5%A5%8F%E6%9B%B2%E7%AC%AC1%E7%95%AA%E8%A0%8D%E7%81%AB_EX"
+  },
+  {
+    "genre": "トイコンテンポラリー",
+    "title": "シュレーディンガーの猫",
+    "bpm": 187,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%B7%E3%83%A5%E3%83%AC%E3%83%BC%E3%83%87%E3%82%A3%E3%83%B3%E3%82%AC%E3%83%BC%E3%81%AE%E7%8C%AB_EX"
+  },
+  {
+    "genre": "ドラムステップ",
+    "title": "Megalara Garuda",
+    "bpm": 180,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Megalara_Garuda_EX_U"
+  },
+  {
+    "genre": "トランセンデンタルバリエーション",
+    "title": "virkatoの主題によるperson09風超絶技巧変奏曲",
+    "bpm": 180,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/virkato%E3%81%AE%E4%B8%BB%E9%A1%8C%E3%81%AB%E3%82%88%E3%82%8Bperson09%E9%A2%A8%E8%B6%85%E7%B5%B6%E6%8A%80%E5%B7%A7%E5%A4%89%E5%A5%8F%E6%9B%B2_EX_U"
+  },
+  {
+    "genre": "ヌル",
+    "title": "Chaos:Q",
+    "bpm": "100-402",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/ChaosQ_EX"
+  },
+  {
+    "genre": "ノア",
+    "title": "THX 4",
+    "bpm": 150,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/THX_4_EX"
+  },
+  {
+    "genre": "ふること",
+    "title": "序",
+    "bpm": "175-195",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E5%BA%8F_EX_U"
+  },
+  {
+    "genre": "マスターピース",
+    "title": "Popperz Chronicle",
+    "bpm": "62-402",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Popperz_Chronicle_EX_U"
+  },
+  {
+    "genre": "マスターピース",
+    "title": "Popperz Chronicle",
+    "bpm": "62-210",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/Popperz_Chronicle_EX"
+  },
+  {
+    "genre": "ムラクモ",
+    "title": "少年は空を辿る",
+    "bpm": 140,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E5%B0%91%E5%B9%B4%E3%81%AF%E7%A9%BA%E3%82%92%E8%BE%BF%E3%82%8B_EX"
+  },
+  {
+    "genre": "ムラクモ2",
+    "title": "辿る君を超えて",
+    "bpm": 160,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E8%BE%BF%E3%82%8B%E5%90%9B%E3%82%92%E8%B6%85%E3%81%88%E3%81%A6_EX"
+  },
+  {
+    "genre": "ユグドラ",
+    "title": "25 o'clock the WORLD",
+    "bpm": 210,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/25_oclock_the_WORLD_EX"
+  },
+  {
+    "genre": "リドル",
+    "title": "ΔΟΓΜΑ",
+    "bpm": "145-190",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%CE%94%CE%9F%CE%93%CE%9C%CE%91_EX"
+  },
+  {
+    "genre": "音",
+    "title": "o†o",
+    "bpm": 202,
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/oo_EX"
+  },
+  {
+    "genre": "禅ジャズ2",
+    "title": "月華寥明",
+    "bpm": "210-290",
+    "level": 50,
+    "url": "https://pop-toriaezu.com/chart/%E6%9C%88%E8%8F%AF%E5%AF%A5%E6%98%8E_EX"
+  },
+  {
+    "genre": "",
+    "title": "C18H27NO3",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/C18H27NO3_EX"
+  },
+  {
+    "genre": "IDM",
+    "title": "ZETA～素数の世界と超越者～",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/ZETA%E7%B4%A0%E6%95%B0%E3%81%AE%E4%B8%96%E7%95%8C%E3%81%A8%E8%B6%85%E8%B6%8A%E8%80%85_EX_U"
+  },
+  {
+    "genre": "アクアティックアリア",
+    "title": "SailRen",
+    "bpm": 194,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/SailRen_EX"
+  },
+  {
+    "genre": "アディクティヴショータイム",
+    "title": "24/7 Popperz",
+    "bpm": 202,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/247_Popperz_EX"
+  },
+  {
+    "genre": "アラビアンプログレ",
+    "title": "Unknown Region",
+    "bpm": 198,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Unknown_Region_EX"
+  },
+  {
+    "genre": "アンジェリーク",
+    "title": "ma plume",
+    "bpm": 165,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/ma_plume_EX"
+  },
+  {
+    "genre": "アンセム",
+    "title": "Sky High",
+    "bpm": 153,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Sky_High_EX"
+  },
+  {
+    "genre": "アンセム",
+    "title": "天空の夜明け",
+    "bpm": 150,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%A9%E7%A9%BA%E3%81%AE%E5%A4%9C%E6%98%8E%E3%81%91_EX"
+  },
+  {
+    "genre": "アンセムコア",
+    "title": "perditus†paradisus",
+    "bpm": 172,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/perditusparadisus_EX"
+  },
+  {
+    "genre": "アンセムトランス",
+    "title": "Vinculum stellarum",
+    "bpm": 160,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Vinculum_stellarum_EX"
+  },
+  {
+    "genre": "インフィニットブラスター",
+    "title": "INF-B《L-aste-R》",
+    "bpm": 197,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/INFBLasteR_EX"
+  },
+  {
+    "genre": "インボルク",
+    "title": "生命の焔纏いて",
+    "bpm": 184,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%94%9F%E5%91%BD%E3%81%AE%E7%84%94%E7%BA%8F%E3%81%84%E3%81%A6_EX"
+  },
+  {
+    "genre": "ヴェラム",
+    "title": "Eine Haube ～聖地の果てにあるもの～",
+    "bpm": 170,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Eine_Haube_%E8%81%96%E5%9C%B0%E3%81%AE%E6%9E%9C%E3%81%A6%E3%81%AB%E3%81%82%E3%82%8B%E3%82%82%E3%81%AE_EX"
+  },
+  {
+    "genre": "エグゾーストクライマックスコア",
+    "title": "Black Emperor",
+    "bpm": "30-195",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Black_Emperor_EX"
+  },
+  {
+    "genre": "エタニティ",
+    "title": "QuoN",
+    "bpm": 168,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/QuoN_EX"
+  },
+  {
+    "genre": "エデン",
+    "title": "AVEL",
+    "bpm": 158,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/AVEL_EX"
+  },
+  {
+    "genre": "エピックレクイエム",
+    "title": "Lachryma《Re:Queen'M》",
+    "bpm": 236,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/LachrymaReQueenM_EX"
+  },
+  {
+    "genre": "エフェメラル",
+    "title": "Innocence",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Innocence_EX"
+  },
+  {
+    "genre": "エンチャントバロック",
+    "title": "Hades Doll",
+    "bpm": 185,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Hades_Doll_EX"
+  },
+  {
+    "genre": "エンピリアルハイドロアートコア",
+    "title": "VOLAQUAS",
+    "bpm": 212,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/VOLAQUAS_EX"
+  },
+  {
+    "genre": "オイパンク",
+    "title": "悲しいね",
+    "bpm": 200,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%82%B2%E3%81%97%E3%81%84%E3%81%AD_EX"
+  },
+  {
+    "genre": "オイパンク∞",
+    "title": "限界食堂",
+    "bpm": 202,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E9%99%90%E7%95%8C%E9%A3%9F%E5%A0%82_EX"
+  },
+  {
+    "genre": "オイパンク0",
+    "title": "ブタパンチのテーマ",
+    "bpm": 360,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%96%E3%82%BF%E3%83%91%E3%83%B3%E3%83%81%E3%81%AE%E3%83%86%E3%83%BC%E3%83%9E_EX"
+  },
+  {
+    "genre": "オービタルスチームパンク",
+    "title": "未完成ノ蒸氣驅動乙女",
+    "bpm": 170,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%9C%AA%E5%AE%8C%E6%88%90%E3%83%8E%E8%92%B8%E6%B0%A3%E9%A9%85%E5%8B%95%E4%B9%99%E5%A5%B3_EX"
+  },
+  {
+    "genre": "カウボーイ",
+    "title": "Blue River",
+    "bpm": 134,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Blue_River_EX"
+  },
+  {
+    "genre": "カウボーイ2",
+    "title": "Red Mountain",
+    "bpm": 144,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Red_Mountain_EX"
+  },
+  {
+    "genre": "カオステイスト",
+    "title": "ジオメトリック∮ティーパーティー",
+    "bpm": 188,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%B8%E3%82%AA%E3%83%A1%E3%83%88%E3%83%AA%E3%83%83%E3%82%AF%E3%83%86%E3%82%A3%E3%83%BC%E3%83%91%E3%83%BC%E3%83%86%E3%82%A3%E3%83%BC_EX"
+  },
+  {
+    "genre": "カモフラージュプログレ",
+    "title": "the Chameleon",
+    "bpm": 126,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/the_Chameleon_EX"
+  },
+  {
+    "genre": "ギャラクティックマーチ",
+    "title": "MADSPEED狂信道",
+    "bpm": 240,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/MADSPEED%E7%8B%82%E4%BF%A1%E9%81%93_EX_U"
+  },
+  {
+    "genre": "クラシック11",
+    "title": "想い出をありがとう",
+    "bpm": "40-320",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%83%B3%E3%81%84%E5%87%BA%E3%82%92%E3%81%82%E3%82%8A%E3%81%8C%E3%81%A8%E3%81%86_EX"
+  },
+  {
+    "genre": "クラシック12",
+    "title": "Festum Duodecimum!",
+    "bpm": "70-200",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Festum_Duodecimum_EX"
+  },
+  {
+    "genre": "クラシック8",
+    "title": "Line Times",
+    "bpm": "60-210",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Line_Times_EX"
+  },
+  {
+    "genre": "クラシック9",
+    "title": "Hell? or Heaven?",
+    "bpm": "25-680",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Hell_or_Heaven_EX"
+  },
+  {
+    "genre": "クリティカルケルト",
+    "title": "竜を狩る者",
+    "bpm": 194,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%AB%9C%E3%82%92%E7%8B%A9%E3%82%8B%E8%80%85_EX"
+  },
+  {
+    "genre": "ジールコンチェルト",
+    "title": "zeeros",
+    "bpm": "146-187",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/zeeros_EX"
+  },
+  {
+    "genre": "ジャッジメント",
+    "title": "終末を追う者",
+    "bpm": 185,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%B5%82%E6%9C%AB%E3%82%92%E8%BF%BD%E3%81%86%E8%80%85_EX"
+  },
+  {
+    "genre": "ジャッジメントシンフォニックスピードコア",
+    "title": "断罪のミメシス",
+    "bpm": 250,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%96%AD%E7%BD%AA%E3%81%AE%E3%83%9F%E3%83%A1%E3%82%B7%E3%82%B9_EX"
+  },
+  {
+    "genre": "シュヴァルツァー",
+    "title": "Versa",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Versa_EX_U"
+  },
+  {
+    "genre": "シンフォニックセイバー",
+    "title": "RINИE",
+    "bpm": 198,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/RIN%D0%98E_EX"
+  },
+  {
+    "genre": "シンフォニックセイバー2",
+    "title": "K∀MUY",
+    "bpm": 265,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/KMUY_EX"
+  },
+  {
+    "genre": "スイーツプログレッシヴ",
+    "title": "ちくわパフェだよ☆CKP",
+    "bpm": 205,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%A1%E3%81%8F%E3%82%8F%E3%83%91%E3%83%95%E3%82%A7%E3%81%A0%E3%82%88CKP_EX_U"
+  },
+  {
+    "genre": "スクリーン",
+    "title": "GALAXY FOREST 11.6&12",
+    "bpm": 379,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/GALAXY_FOREST_11612_EX"
+  },
+  {
+    "genre": "スケールアウト",
+    "title": "BabeL ～Next Story～",
+    "bpm": 173,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/BabeL_Next_Story_EX"
+  },
+  {
+    "genre": "スターリーハイパートランス",
+    "title": "Acrux",
+    "bpm": 168,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Acrux_EX"
+  },
+  {
+    "genre": "スペースレクイエム",
+    "title": "Zirkfied",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Zirkfied_EX"
+  },
+  {
+    "genre": "スレノディ",
+    "title": "ピアノ独奏無言歌\"灰燼\"",
+    "bpm": "100-200",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%94%E3%82%A2%E3%83%8E%E7%8B%AC%E5%A5%8F%E7%84%A1%E8%A8%80%E6%AD%8C%E7%81%B0%E7%87%BC_EX"
+  },
+  {
+    "genre": "セレスタル",
+    "title": "Oort",
+    "bpm": 196,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Oort_EX"
+  },
+  {
+    "genre": "ゾディアックオラクル7",
+    "title": "アストライアの双皿",
+    "bpm": 173,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%A2%E3%82%B9%E3%83%88%E3%83%A9%E3%82%A4%E3%82%A2%E3%81%AE%E5%8F%8C%E7%9A%BF_EX"
+  },
+  {
+    "genre": "ゾディアックパラレル13",
+    "title": "trideca",
+    "bpm": 148,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/trideca_EX"
+  },
+  {
+    "genre": "デカダンブレイクス",
+    "title": "彼岸花",
+    "bpm": 189,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E5%BD%BC%E5%B2%B8%E8%8A%B1_EX"
+  },
+  {
+    "genre": "ドラムステップ",
+    "title": "Megalara Garuda",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Megalara_Garuda_EX"
+  },
+  {
+    "genre": "トランス",
+    "title": "No Border",
+    "bpm": 150,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/No_Border_EX"
+  },
+  {
+    "genre": "トランセンデンタルエチュード",
+    "title": "DIAVOLO",
+    "bpm": 160,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/DIAVOLO_EX"
+  },
+  {
+    "genre": "トランセンデンタルバリエーション",
+    "title": "virkatoの主題によるperson09風超絶技巧変奏曲",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/virkato%E3%81%AE%E4%B8%BB%E9%A1%8C%E3%81%AB%E3%82%88%E3%82%8Bperson09%E9%A2%A8%E8%B6%85%E7%B5%B6%E6%8A%80%E5%B7%A7%E5%A4%89%E5%A5%8F%E6%9B%B2_EX"
+  },
+  {
+    "genre": "ナイトメアプリマ",
+    "title": "Candy Crime Toe Shoes",
+    "bpm": "72-202",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Candy_Crime_Toe_Shoes_EX"
+  },
+  {
+    "genre": "ニエンテ",
+    "title": "neu",
+    "bpm": 199,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/neu_EX"
+  },
+  {
+    "genre": "パーカッシヴ3",
+    "title": "西馬込交通曲",
+    "bpm": "80-380",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E8%A5%BF%E9%A6%AC%E8%BE%BC%E4%BA%A4%E9%80%9A%E6%9B%B2_EX"
+  },
+  {
+    "genre": "ハードサイスピードコア",
+    "title": "RUINA",
+    "bpm": 160,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/RUINA_EX"
+  },
+  {
+    "genre": "ハードルネッサンス",
+    "title": "Elemental Creation",
+    "bpm": 212,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Elemental_Creation_EX"
+  },
+  {
+    "genre": "ハイスピードラブ一首",
+    "title": "恋歌疾風！かるたクイーンいろは",
+    "bpm": 168,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%81%8B%E6%AD%8C%E7%96%BE%E9%A2%A8%E3%81%8B%E3%82%8B%E3%81%9F%E3%82%AF%E3%82%A4%E3%83%BC%E3%83%B3%E3%81%84%E3%82%8D%E3%81%AF_EX"
+  },
+  {
+    "genre": "ハイテックレイヴ",
+    "title": "ΩVERSOUL",
+    "bpm": 155,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%CE%A9VERSOUL_EX"
+  },
+  {
+    "genre": "バトルダンス",
+    "title": "シャムシールの舞",
+    "bpm": "100-155",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%B7%E3%83%A3%E3%83%A0%E3%82%B7%E3%83%BC%E3%83%AB%E3%81%AE%E8%88%9E_EX_U"
+  },
+  {
+    "genre": "バトルプログレッシブ",
+    "title": "Step forward",
+    "bpm": 145,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Step_forward_EX"
+  },
+  {
+    "genre": "パワーダンプ",
+    "title": "激走！！ヤング☆ダンプ！",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%BF%80%E8%B5%B0%E3%83%A4%E3%83%B3%E3%82%B0%E3%83%80%E3%83%B3%E3%83%97_EX"
+  },
+  {
+    "genre": "ピアノクロニクル",
+    "title": "バッドエンド・シンドローム",
+    "bpm": 126,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%90%E3%83%83%E3%83%89%E3%82%A8%E3%83%B3%E3%83%89%E3%82%B7%E3%83%B3%E3%83%89%E3%83%AD%E3%83%BC%E3%83%A0_EX"
+  },
+  {
+    "genre": "ビーストナイトメア",
+    "title": "CHERNOBOG",
+    "bpm": 200,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/CHERNOBOG_EX"
+  },
+  {
+    "genre": "ピタゴラス的不完全性破壊衝動音律(ハンマーによる)",
+    "title": "最小三倍完全数",
+    "bpm": 220,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%9C%80%E5%B0%8F%E4%B8%89%E5%80%8D%E5%AE%8C%E5%85%A8%E6%95%B0_EX"
+  },
+  {
+    "genre": "ファンタジー",
+    "title": "StrayedCatz",
+    "bpm": 303,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/StrayedCatz_EX"
+  },
+  {
+    "genre": "フードファイト",
+    "title": "ホットドッグドカぐいレース!!!!",
+    "bpm": "35-210",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9B%E3%83%83%E3%83%88%E3%83%89%E3%83%83%E3%82%B0%E3%83%89%E3%82%AB%E3%81%90%E3%81%84%E3%83%AC%E3%83%BC%E3%82%B9_EX"
+  },
+  {
+    "genre": "フォレストファンク",
+    "title": "嵐の唄",
+    "bpm": 174,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E5%B5%90%E3%81%AE%E5%94%84_EX"
+  },
+  {
+    "genre": "ブラッドメタル",
+    "title": "IX",
+    "bpm": 198,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/IX_EX"
+  },
+  {
+    "genre": "ブレイヴセイバー",
+    "title": "世界の果てに約束の凱歌を -Advent-",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E4%B8%96%E7%95%8C%E3%81%AE%E6%9E%9C%E3%81%A6%E3%81%AB%E7%B4%84%E6%9D%9F%E3%81%AE%E5%87%B1%E6%AD%8C%E3%82%92_Advent_EX"
+  },
+  {
+    "genre": "ブレイヴファンファーレ",
+    "title": "世界の果てに約束の凱歌を",
+    "bpm": "192-195",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E4%B8%96%E7%95%8C%E3%81%AE%E6%9E%9C%E3%81%A6%E3%81%AB%E7%B4%84%E6%9D%9F%E3%81%AE%E5%87%B1%E6%AD%8C%E3%82%92_EX"
+  },
+  {
+    "genre": "プレデターコア",
+    "title": "Prey",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Prey_EX"
+  },
+  {
+    "genre": "プログレッシブ",
+    "title": "天泣",
+    "bpm": 150,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%A9%E6%B3%A3_EX"
+  },
+  {
+    "genre": "プログレッシブバロック",
+    "title": "Übertreffen",
+    "bpm": 174,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%C3%9Cbertreffen_EX"
+  },
+  {
+    "genre": "プログレッシブロック",
+    "title": "Timepiece phase II",
+    "bpm": 287,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Timepiece_phase_II_EX"
+  },
+  {
+    "genre": "ヘビーメタル",
+    "title": "I'm on Fire",
+    "bpm": 150,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Im_on_Fire_EX"
+  },
+  {
+    "genre": "ヘルメタル",
+    "title": "Satan",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Satan_EX"
+  },
+  {
+    "genre": "ポストロック",
+    "title": "moon_child",
+    "bpm": "130-160",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/moon_child_EX"
+  },
+  {
+    "genre": "ボッサガバ",
+    "title": "Bossa Gabba",
+    "bpm": 200,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Bossa_Gabba_EX"
+  },
+  {
+    "genre": "ボルテックスクロスオーバー",
+    "title": "XROSS INFECTION",
+    "bpm": 194,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/XROSS_INFECTION_EX"
+  },
+  {
+    "genre": "マッスルガバ",
+    "title": "pump up dA CORE",
+    "bpm": 186,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/pump_up_dA_CORE_EX"
+  },
+  {
+    "genre": "ミュージックゲームトラディショナル",
+    "title": "Triple Cross",
+    "bpm": 196,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Triple_Cross_EX"
+  },
+  {
+    "genre": "メカニカルアートコア",
+    "title": "Last Twilight",
+    "bpm": 198,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Last_Twilight_EX"
+  },
+  {
+    "genre": "メタリックオペラ",
+    "title": "Geiselhaus",
+    "bpm": 180,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Geiselhaus_EX"
+  },
+  {
+    "genre": "モノノケプログレッシヴ",
+    "title": "魍魎乱舞",
+    "bpm": 132,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E9%AD%8D%E9%AD%8E%E4%B9%B1%E8%88%9E_EX"
+  },
+  {
+    "genre": "ヤマトスピリット",
+    "title": "粋 -IKI-",
+    "bpm": 190,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%B2%8B_IKI_EX"
+  },
+  {
+    "genre": "ヨーロピアンブレイクコア2",
+    "title": "真夜中のun thé noir",
+    "bpm": 192,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%9C%9F%E5%A4%9C%E4%B8%AD%E3%81%AEun_th%C3%A9_noir_EX"
+  },
+  {
+    "genre": "ラップロック",
+    "title": "鎬",
+    "bpm": "134-185",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E9%8E%AC_EX"
+  },
+  {
+    "genre": "ラメント",
+    "title": "雫",
+    "bpm": 210,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E9%9B%AB_EX_U"
+  },
+  {
+    "genre": "リスク+バキューム",
+    "title": "Triple Counter",
+    "bpm": 216,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Triple_Counter_EX"
+  },
+  {
+    "genre": "リナシタ",
+    "title": "uən",
+    "bpm": 200,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/u%C9%99n_EX"
+  },
+  {
+    "genre": "リベリオンメタル",
+    "title": "明滅の果てに",
+    "bpm": 264,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E6%98%8E%E6%BB%85%E3%81%AE%E6%9E%9C%E3%81%A6%E3%81%AB_EX"
+  },
+  {
+    "genre": "ルイナススピリチュアル",
+    "title": "Remain",
+    "bpm": 150,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Remain_EX"
+  },
+  {
+    "genre": "レヴェラチューン",
+    "title": "Fate No.23",
+    "bpm": 195,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/Fate_No23_EX_U"
+  },
+  {
+    "genre": "レジェンダリ",
+    "title": "精霊都市リトラ・ミュネ",
+    "bpm": "170-188",
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E7%B2%BE%E9%9C%8A%E9%83%BD%E5%B8%82%E3%83%AA%E3%83%88%E3%83%A9%E3%83%9F%E3%83%A5%E3%83%8D_EX"
+  },
+  {
+    "genre": "激辛コア",
+    "title": "MAX KARAI",
+    "bpm": 195,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/MAX_KARAI_EX"
+  },
+  {
+    "genre": "重奏戦記",
+    "title": "葬送のエウロパ",
+    "bpm": 148,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E8%91%AC%E9%80%81%E3%81%AE%E3%82%A8%E3%82%A6%E3%83%AD%E3%83%91_EX"
+  },
+  {
+    "genre": "萌えおこし電波ソング",
+    "title": "めうめうぺったんたん！！",
+    "bpm": 185,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%81%E3%81%86%E3%82%81%E3%81%86%E3%81%BA%E3%81%A3%E3%81%9F%E3%82%93%E3%81%9F%E3%82%93_EX_U"
+  },
+  {
+    "genre": "和風歌謡硬核音楽",
+    "title": "儚キ戀ノ幻想譚",
+    "bpm": 175,
+    "level": 49,
+    "url": "https://pop-toriaezu.com/chart/%E5%84%9A%E3%82%AD%E6%88%80%E3%83%8E%E5%B9%BB%E6%83%B3%E8%AD%9A_EX"
+  },
+  {
+    "genre": "",
+    "title": "Battle Against a True Hero/本物のヒーローとの戦い",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Battle_Against_a_True_Hero%E6%9C%AC%E7%89%A9%E3%81%AE%E3%83%92_EX"
+  },
+  {
+    "genre": "",
+    "title": "MEGALOVANIA",
+    "bpm": 120,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/MEGALOVANIA_EX"
+  },
+  {
+    "genre": "",
+    "title": "初音ミクの消失",
+    "bpm": 240,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%88%9D%E9%9F%B3%E3%83%9F%E3%82%AF%E3%81%AE%E6%B6%88%E5%A4%B1_EX"
+  },
+  {
+    "genre": "",
+    "title": "金縛りの逢を",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%87%91%E7%B8%9B%E3%82%8A%E3%81%AE%E9%80%A2%E3%82%92_EX"
+  },
+  {
+    "genre": "DDR",
+    "title": "DDR MEGAMIX",
+    "bpm": "65-333",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/DDR_MEGAMIX_EX"
+  },
+  {
+    "genre": "FMジャジーテック",
+    "title": "BitRacer",
+    "bpm": 158,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/BitRacer__red_glasses_EX"
+  },
+  {
+    "genre": "IDM",
+    "title": "ZETA～素数の世界と超越者～",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/ZETA%E7%B4%A0%E6%95%B0%E3%81%AE%E4%B8%96%E7%95%8C%E3%81%A8%E8%B6%85%E8%B6%8A%E8%80%85_EX"
+  },
+  {
+    "genre": "IIDXサウンド",
+    "title": "DUAL STRIKER",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/DUAL_STRIKER_EX"
+  },
+  {
+    "genre": "J-サイバーデジロック",
+    "title": "青天ノ霹レキ",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9D%92%E5%A4%A9%E3%83%8E%E9%9C%B9%E3%83%AC%E3%82%AD_EX"
+  },
+  {
+    "genre": "PSGブレイクコア",
+    "title": "CHIP'N'RIDDIM",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/CHIPNRIDDIM_EX"
+  },
+  {
+    "genre": "Xハードコア",
+    "title": "Xジェネの逆襲",
+    "bpm": 192,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/X%E3%82%B8%E3%82%A7%E3%83%8D%E3%81%AE%E9%80%86%E8%A5%B2_EX"
+  },
+  {
+    "genre": "アートコア",
+    "title": "Valanga",
+    "bpm": 186,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Valanga_EX"
+  },
+  {
+    "genre": "アジアンメタル",
+    "title": "霊魂爆砕 -SOUL EXPLOSION-",
+    "bpm": 163,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9C%8A%E9%AD%82%E7%88%86%E7%A0%95_SOUL_EXPLOSION_EX"
+  },
+  {
+    "genre": "アストラルクワイア",
+    "title": "Raison d'être～交差する宿命～",
+    "bpm": "155-175",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Raison_d%C3%AAtre%E4%BA%A4%E5%B7%AE%E3%81%99%E3%82%8B%E5%AE%BF%E5%91%BD_EX"
+  },
+  {
+    "genre": "アラビアンハードダンス",
+    "title": "High & Low",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/High_Low_EX"
+  },
+  {
+    "genre": "アルパカトロニカ",
+    "title": "Life is beautiful",
+    "bpm": 155,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Life_is_beautiful_EX"
+  },
+  {
+    "genre": "アレテイア",
+    "title": "Leaf",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Leaf_EX"
+  },
+  {
+    "genre": "アンサラー",
+    "title": "Fragarach",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Fragarach_EX"
+  },
+  {
+    "genre": "イニティウム",
+    "title": "KETER",
+    "bpm": 153,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/KETER_EX"
+  },
+  {
+    "genre": "インサニティ",
+    "title": "Dracophobia",
+    "bpm": "108-178",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Dracophobia_EX"
+  },
+  {
+    "genre": "ヴァイオリンプログレッシブ",
+    "title": "ポルターガイスト",
+    "bpm": 128,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9D%E3%83%AB%E3%82%BF%E3%83%BC%E3%82%AC%E3%82%A4%E3%82%B9%E3%83%88_EX_U"
+  },
+  {
+    "genre": "ヴァルキリーブレイクス2",
+    "title": "Celsus II",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Celsus_II_EX"
+  },
+  {
+    "genre": "エッセンシャリー",
+    "title": "True Blue",
+    "bpm": 164,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/True_Blue_EX"
+  },
+  {
+    "genre": "エピックプログレ",
+    "title": "量子の海のリントヴルム",
+    "bpm": 280,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%87%8F%E5%AD%90%E3%81%AE%E6%B5%B7%E3%81%AE%E3%83%AA%E3%83%B3%E3%83%88%E3%83%B4%E3%83%AB%E3%83%A0_EX"
+  },
+  {
+    "genre": "エモホップ",
+    "title": "滲 ever since that moment",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%BB%B2_ever_since_that_moment_EX"
+  },
+  {
+    "genre": "エレクトロショック2",
+    "title": "forever under construction",
+    "bpm": 170,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/forever_under_construction_EX"
+  },
+  {
+    "genre": "オービタリックアニバーサリー",
+    "title": "ANNIVERSARY ∴∵∴ ←↓↑→",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/ANNIVERSARY_EX"
+  },
+  {
+    "genre": "オールドスタイルゲームミュージック",
+    "title": "リリーゼと炎龍レーヴァテイン",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%BC%E3%81%A8%E7%82%8E%E9%BE%8D%E3%83%AC%E3%83%BC%E3%83%B4%E3%82%A1%E3%83%86%E3%82%A4%E3%83%B3_EX"
+  },
+  {
+    "genre": "おしゃまスウィング",
+    "title": "なまいきプリンセス",
+    "bpm": 125,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%AA%E3%81%BE%E3%81%84%E3%81%8D%E3%83%97%E3%83%AA%E3%83%B3%E3%82%BB%E3%82%B9_EX_U"
+  },
+  {
+    "genre": "オリエンタルミソロジー",
+    "title": "蛇神",
+    "bpm": 170,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%9B%87%E7%A5%9E_EX"
+  },
+  {
+    "genre": "オルタナティブアビス",
+    "title": "Klopfgeist",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Klopfgeist_EX"
+  },
+  {
+    "genre": "オンセン♨ヒーロー",
+    "title": "スーパー戦湯ババンバーン",
+    "bpm": 187,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E6%88%A6%E6%B9%AF%E3%83%90%E3%83%90%E3%83%B3%E3%83%90%E3%83%BC%E3%83%B3_EX"
+  },
+  {
+    "genre": "カーホップベース",
+    "title": "Yum Yum OYACHU",
+    "bpm": 192,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Yum_Yum_OYACHU_EX"
+  },
+  {
+    "genre": "カオティックテンポ",
+    "title": "混乱少女♥そふらんちゃん!!",
+    "bpm": "32-259",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%B7%B7%E4%B9%B1%E5%B0%91%E5%A5%B3%E3%81%9D%E3%81%B5%E3%82%89%E3%82%93%E3%81%A1%E3%82%83%E3%82%93_EX"
+  },
+  {
+    "genre": "カグランジ",
+    "title": "生きてこそ～特別版～",
+    "bpm": 127,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%94%9F%E3%81%8D%E3%81%A6%E3%81%93%E3%81%9D%E7%89%B9%E5%88%A5%E7%89%88_EX"
+  },
+  {
+    "genre": "ガチャメタル",
+    "title": "OVERDUE DEADEND",
+    "bpm": "120-220",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/OVERDUE_DEADEND_EX"
+  },
+  {
+    "genre": "ガムランガバ",
+    "title": "Gabbalungang",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Gabbalungang_EX"
+  },
+  {
+    "genre": "カラープログレッシブ -灰-",
+    "title": "Gray clouds",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Gray_clouds_EX"
+  },
+  {
+    "genre": "ギャラクティックシンフォニー",
+    "title": "革命パッショネイト",
+    "bpm": 194,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9D%A9%E5%91%BD%E3%83%91%E3%83%83%E3%82%B7%E3%83%A7%E3%83%8D%E3%82%A4%E3%83%88_EX_U"
+  },
+  {
+    "genre": "ギャラクティックマーチ",
+    "title": "MADSPEED狂信道",
+    "bpm": 240,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/MADSPEED%E7%8B%82%E4%BF%A1%E9%81%93_EX"
+  },
+  {
+    "genre": "グラヴィオール",
+    "title": "STULTI",
+    "bpm": 182,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/STULTI_EX"
+  },
+  {
+    "genre": "クラシック10",
+    "title": "Doll's sight",
+    "bpm": "50-200",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Dolls_sight_EX"
+  },
+  {
+    "genre": "クラシック4",
+    "title": "Concertare",
+    "bpm": 179,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Concertare_H"
+  },
+  {
+    "genre": "グランヂデス",
+    "title": "ULTRA BUTTERFLY(坤剛力)",
+    "bpm": "140-175",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/ULTRA_BUTTERFLY%E5%9D%A4%E5%89%9B%E5%8A%9B_EX"
+  },
+  {
+    "genre": "クリエイター",
+    "title": "創世ノート",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%89%B5%E4%B8%96%E3%83%8E%E3%83%BC%E3%83%88_EX"
+  },
+  {
+    "genre": "クロスオーバーオーケストラ",
+    "title": "saQrifice",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/saQrifice_EX"
+  },
+  {
+    "genre": "グロッソラリア",
+    "title": "万物快楽理論",
+    "bpm": 135,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E4%B8%87%E7%89%A9%E5%BF%AB%E6%A5%BD%E7%90%86%E8%AB%96_EX"
+  },
+  {
+    "genre": "ケルティックヴァース",
+    "title": "朔望",
+    "bpm": 194,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%9C%94%E6%9C%9B_EX"
+  },
+  {
+    "genre": "ケルティックトランスステップ",
+    "title": "Dawn Saga",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Dawn_Saga_EX"
+  },
+  {
+    "genre": "ゴシックナイトメア",
+    "title": "ZADAMGA",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/ZADAMGA_EX"
+  },
+  {
+    "genre": "ゴシックナイトメア2",
+    "title": "JADAMGA",
+    "bpm": "185-249",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/JADAMGA_EX"
+  },
+  {
+    "genre": "コンテンポラリーネイション8",
+    "title": "祭ノ痕、君ヲ憶フ。",
+    "bpm": 152,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%A5%AD%E3%83%8E%E7%97%95%E5%90%9B%E3%83%B2%E6%86%B6%E3%83%95_EX"
+  },
+  {
+    "genre": "サーキュラーシンフォニカ",
+    "title": "夜虹",
+    "bpm": 174,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%9C%E8%99%B9_EX"
+  },
+  {
+    "genre": "サイバーガガク",
+    "title": "Vairocana",
+    "bpm": 290,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Vairocana_EX"
+  },
+  {
+    "genre": "サイバーフラメンコ",
+    "title": "hora de verdad",
+    "bpm": 280,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/hora_de_verdad_EX"
+  },
+  {
+    "genre": "サイファイプログレッシヴ",
+    "title": "賢聖シリウスの采配",
+    "bpm": 270,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%B3%A2%E8%81%96%E3%82%B7%E3%83%AA%E3%82%A6%E3%82%B9%E3%81%AE%E9%87%87%E9%85%8D_EX"
+  },
+  {
+    "genre": "サディスティックブレイクコア",
+    "title": "灰の羽搏",
+    "bpm": 240,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%81%B0%E3%81%AE%E7%BE%BD%E6%90%8F_EX"
+  },
+  {
+    "genre": "サミダレ",
+    "title": "霖が哭く",
+    "bpm": 154,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9C%96%E3%81%8C%E5%93%AD%E3%81%8F_EX"
+  },
+  {
+    "genre": "ジェネシスプログレッシブ",
+    "title": "SYMPHONY FROM ZERO",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/SYMPHONY_FROM_ZERO_EX"
+  },
+  {
+    "genre": "ジャックポット",
+    "title": "Hold the Pickles!!",
+    "bpm": "220-242",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Hold_the_Pickles_EX"
+  },
+  {
+    "genre": "シンフォニックメタルop.2",
+    "title": "Sanctum Crusade",
+    "bpm": "170-180",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Sanctum_Crusade_EX"
+  },
+  {
+    "genre": "スイーツプログレメタル",
+    "title": "ちくわパフェだよ☆CKP (Yvya Remix)",
+    "bpm": 205,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%A1%E3%81%8F%E3%82%8F%E3%83%91%E3%83%95%E3%82%A7%E3%81%A0%E3%82%88CKP_Yvya_Remix_EX"
+  },
+  {
+    "genre": "スターリーPDM",
+    "title": "Trixxxter",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Trixxxter_EX"
+  },
+  {
+    "genre": "スターリートランス",
+    "title": "Southern Cross",
+    "bpm": 155,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Southern_Cross_EX"
+  },
+  {
+    "genre": "スターリートランス2",
+    "title": "Northern Cross",
+    "bpm": 155,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Northern_Cross_EX"
+  },
+  {
+    "genre": "スパイラルステアーズ",
+    "title": "BabeL ～Grand Story～",
+    "bpm": 163,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/BabeL_Grand_Story_EX"
+  },
+  {
+    "genre": "スピードコア",
+    "title": "MVA",
+    "bpm": 270,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/MVA_EX"
+  },
+  {
+    "genre": "スピードダンス",
+    "title": "GAIA",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/GAIA_EX"
+  },
+  {
+    "genre": "スピリチュアルコア",
+    "title": "輪廻の鴉",
+    "bpm": 198,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%BC%AA%E5%BB%BB%E3%81%AE%E9%B4%89_EX"
+  },
+  {
+    "genre": "スムースコンテンポラリー",
+    "title": "Indigo Nocturne",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Indigo_Nocturne_EX"
+  },
+  {
+    "genre": "スラッシュメタル",
+    "title": "The Metalist",
+    "bpm": "185-210",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/The_Metalist_EX"
+  },
+  {
+    "genre": "スレイヤーメタル",
+    "title": "Dragon Blade -The Arrange-",
+    "bpm": 130,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Dragon_Blade_The_Arrange_EX"
+  },
+  {
+    "genre": "セルメタル",
+    "title": "多極性ニューロンの崩壊による人間の末路",
+    "bpm": 165,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%9A%E6%A5%B5%E6%80%A7%E3%83%8B%E3%83%A5%E3%83%BC%E3%83%AD%E3%83%B3%E3%81%AE%E5%B4%A9%E5%A3%8A%E3%81%AB%E3%82%88%E3%82%8B%E4%BA%BA%E9%96%93%E3%81%AE%E6%9C%AB%E8%B7%AF_EX"
+  },
+  {
+    "genre": "ソーサリーメタル",
+    "title": "Hexer",
+    "bpm": 165,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Hexer_EX"
+  },
+  {
+    "genre": "ソニックパンク",
+    "title": "Funky sonic World",
+    "bpm": 400,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Funky_sonic_World_EX"
+  },
+  {
+    "genre": "ダークオーラ",
+    "title": "Metamorphose",
+    "bpm": 201,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Metamorphose_EX"
+  },
+  {
+    "genre": "ダークナイト",
+    "title": "その闇を薙いで",
+    "bpm": 151,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%9D%E3%81%AE%E9%97%87%E3%82%92%E8%96%99%E3%81%84%E3%81%A7_EX"
+  },
+  {
+    "genre": "タイムスパイラル",
+    "title": "少女と時の花",
+    "bpm": 112,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%B0%91%E5%A5%B3%E3%81%A8%E6%99%82%E3%81%AE%E8%8A%B1_EX"
+  },
+  {
+    "genre": "たまごのことがよくわかる",
+    "title": "たまごの物理科学的 及び調理特性に関しての調査、そしてその考察",
+    "bpm": 160,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%9F%E3%81%BE%E3%81%94%E3%81%AE%E7%89%A9%E7%90%86%E7%A7%91%E5%AD%A6%E7%9A%84_%E5%8F%8A%E3%81%B3%E8%AA%BF%E7%90%86%E7%89%B9%E6%80%A7%E3%81%AB%E9%96%A2%E3%81%97%E3%81%A6%E3%81%AE%E8%AA%BF%E6%9F%BB%E3%81%9D%E3%81%97%E3%81%A6%E3%81%9D%E3%81%AE%E8%80%83%E5%AF%9F_EX"
+  },
+  {
+    "genre": "チャイニーズラッシュ",
+    "title": "満漢全席火花ノ舞",
+    "bpm": 166,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%BA%80%E6%BC%A2%E5%85%A8%E5%B8%AD%E7%81%AB%E8%8A%B1%E3%83%8E%E8%88%9E_EX"
+  },
+  {
+    "genre": "ティーラプソディ",
+    "title": "Russian Caravan Rhapsody",
+    "bpm": 158,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Russian_Caravan_Rhapsody_EX_U"
+  },
+  {
+    "genre": "ディプレッシヴロック",
+    "title": "Puberty Dysthymia",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Puberty_Dysthymia_EX"
+  },
+  {
+    "genre": "テクノ",
+    "title": "GOLDEN CROSS",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/GOLDEN_CROSS_EX"
+  },
+  {
+    "genre": "デジタルサイバーロック",
+    "title": "ONYX",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/ONYX_EX"
+  },
+  {
+    "genre": "デスレゲエ",
+    "title": "夜間行",
+    "bpm": "102-205",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%9C%E9%96%93%E8%A1%8C_EX"
+  },
+  {
+    "genre": "デンパズルビート",
+    "title": "ちくたく²ちく²ぱ",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%A1%E3%81%8F%E3%81%9F%E3%81%8F2%E3%81%A1%E3%81%8F2%E3%81%B1_EX"
+  },
+  {
+    "genre": "テンペスタ",
+    "title": "La fame di Adria",
+    "bpm": "190-241",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/La_fame_di_Adria_EX"
+  },
+  {
+    "genre": "テンペストコア",
+    "title": "TYPHØN",
+    "bpm": 225,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/TYPH%C3%98N_EX"
+  },
+  {
+    "genre": "ドミナントフルオン",
+    "title": "Majestaria",
+    "bpm": 147,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Majestaria_EX"
+  },
+  {
+    "genre": "トラウマパンク",
+    "title": "大釈迦",
+    "bpm": 171,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%A7%E9%87%88%E8%BF%A6_EX"
+  },
+  {
+    "genre": "ドラムンコアダスト2",
+    "title": "ラピストリアの約束",
+    "bpm": 186,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%A9%E3%83%94%E3%82%B9%E3%83%88%E3%83%AA%E3%82%A2%E3%81%AE%E7%B4%84%E6%9D%9F_EX_U"
+  },
+  {
+    "genre": "ドラムンフライ",
+    "title": "テンプラ揚三",
+    "bpm": 171,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%86%E3%83%B3%E3%83%97%E3%83%A9%E6%8F%9A%E4%B8%89_EX"
+  },
+  {
+    "genre": "ドラムンベース",
+    "title": "encounter",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/encounter_EX"
+  },
+  {
+    "genre": "トランスコア",
+    "title": "FLOWER",
+    "bpm": 173,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/FLOWER_EX_U"
+  },
+  {
+    "genre": "トランスコア BAND",
+    "title": "Flower-Band ver.-",
+    "bpm": 173,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/FlowerBand_ver_EX"
+  },
+  {
+    "genre": "ドリームゲイザー",
+    "title": "Little prayer",
+    "bpm": 174,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Little_prayer_EX_U"
+  },
+  {
+    "genre": "ドリームチャンプル",
+    "title": "Dimensiva Vulnus",
+    "bpm": 140,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Dimensiva_Vulnus_EX"
+  },
+  {
+    "genre": "ドリームチャンプル2",
+    "title": "Alia Dimensiva",
+    "bpm": 141,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Alia_Dimensiva_EX"
+  },
+  {
+    "genre": "ナイトメアカルーセル",
+    "title": "カーニバルの主題による人形のためのいびつな狂想曲",
+    "bpm": "80-150",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%AB%E3%83%BC%E3%83%8B%E3%83%90%E3%83%AB%E3%81%AE%E4%B8%BB%E9%A1%8C%E3%81%AB%E3%82%88%E3%82%8B%E4%BA%BA%E5%BD%A2%E3%81%AE%E3%81%9F%E3%82%81%E3%81%AE%E3%81%84%E3%81%B3%E3%81%A4%E3%81%AA%E7%8B%82%E6%83%B3%E6%9B%B2_EX"
+  },
+  {
+    "genre": "ナイトメアメタル",
+    "title": "背徳と邪悪のエピタフ",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%83%8C%E5%BE%B3%E3%81%A8%E9%82%AA%E6%82%AA%E3%81%AE%E3%82%A8%E3%83%94%E3%82%BF%E3%83%95_EX"
+  },
+  {
+    "genre": "ニューエイジ合掌コア",
+    "title": "御千手メディテーション",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%BE%A1%E5%8D%83%E6%89%8B%E3%83%A1%E3%83%87%E3%82%A3%E3%83%86%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3_EX"
+  },
+  {
+    "genre": "ネオクラシカル・ヘヴィメタル",
+    "title": "Aithon",
+    "bpm": 126,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Aithon_EX_U"
+  },
+  {
+    "genre": "ノスタルジア",
+    "title": "nostos",
+    "bpm": "86-144",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/nostos_EX_U"
+  },
+  {
+    "genre": "ノマディックネイション",
+    "title": "カラルの月",
+    "bpm": 135,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%AB%E3%83%A9%E3%83%AB%E3%81%AE%E6%9C%88_EX"
+  },
+  {
+    "genre": "ノマディックネイション2",
+    "title": "Esperanza",
+    "bpm": 135,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Esperanza_EX"
+  },
+  {
+    "genre": "パーガトリーフュージョン",
+    "title": "煉獄事変",
+    "bpm": 280,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%85%89%E7%8D%84%E4%BA%8B%E5%A4%89_EX"
+  },
+  {
+    "genre": "パーティーフュージョン",
+    "title": "あまるがむ",
+    "bpm": 160,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%82%E3%81%BE%E3%82%8B%E3%81%8C%E3%82%80_EX"
+  },
+  {
+    "genre": "ハードPf",
+    "title": "fffff",
+    "bpm": 138,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/fffff_EX"
+  },
+  {
+    "genre": "ハードPf+",
+    "title": "fffff op.2",
+    "bpm": 266,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/fffff_op2_EX"
+  },
+  {
+    "genre": "ハードアートコア",
+    "title": "Grand Chariot",
+    "bpm": 191,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Grand_Chariot_EX"
+  },
+  {
+    "genre": "ハートオブアジア",
+    "title": "Asian Trinity",
+    "bpm": 220,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Asian_Trinity_EX"
+  },
+  {
+    "genre": "ハードルネッサンス2",
+    "title": "Evans",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Evans_EX"
+  },
+  {
+    "genre": "ハードルネッサンス3",
+    "title": "JOMANDA",
+    "bpm": 195,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/JOMANDA_EX"
+  },
+  {
+    "genre": "バイキング",
+    "title": "バイキングマン",
+    "bpm": 133,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%90%E3%82%A4%E3%82%AD%E3%83%B3%E3%82%B0%E3%83%9E%E3%83%B3_EX"
+  },
+  {
+    "genre": "ハイドロコア",
+    "title": "海神",
+    "bpm": 159,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%B5%B7%E7%A5%9E_EX"
+  },
+  {
+    "genre": "バイナリーpf",
+    "title": "零と弌の鍵の唄",
+    "bpm": 178,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9B%B6%E3%81%A8%E5%BC%8C%E3%81%AE%E9%8D%B5%E3%81%AE%E5%94%84_EX_U"
+  },
+  {
+    "genre": "ハイパーデジメタル",
+    "title": "FUZIN RIZIN",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/FUZIN_RIZIN_EX"
+  },
+  {
+    "genre": "バガボンド",
+    "title": "流離",
+    "bpm": 168,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%B5%81%E9%9B%A2_EX"
+  },
+  {
+    "genre": "バグステップ",
+    "title": "蟲の棲む処",
+    "bpm": 161,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%9F%B2%E3%81%AE%E6%A3%B2%E3%82%80%E5%87%A6_EX"
+  },
+  {
+    "genre": "ハッピーエモ",
+    "title": "asteer",
+    "bpm": 205,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/asteer_EX"
+  },
+  {
+    "genre": "ハッピーノエル",
+    "title": "good night , mommy",
+    "bpm": 182,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/good_night_mommy_EX"
+  },
+  {
+    "genre": "ハムパラドックス",
+    "title": "Smintheus",
+    "bpm": 228,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Smintheus_EX"
+  },
+  {
+    "genre": "パンダフュージョン",
+    "title": "遊戯大熊猫",
+    "bpm": 145,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%81%8A%E6%88%AF%E5%A4%A7%E7%86%8A%E7%8C%AB_EX"
+  },
+  {
+    "genre": "ピアノコンテンポラリー",
+    "title": "Macuilxochitl",
+    "bpm": 148,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Macuilxochitl_EX"
+  },
+  {
+    "genre": "ビーストメタル",
+    "title": "野獣ワイルド",
+    "bpm": 249,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%87%8E%E7%8D%A3%E3%83%AF%E3%82%A4%E3%83%AB%E3%83%89_EX"
+  },
+  {
+    "genre": "ヒップロック3",
+    "title": "雪上断火",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9B%AA%E4%B8%8A%E6%96%AD%E7%81%AB_EX"
+  },
+  {
+    "genre": "ヒップロック4",
+    "title": "路男",
+    "bpm": 171,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%B7%AF%E7%94%B7_EX_U"
+  },
+  {
+    "genre": "ヒップロック5",
+    "title": "一激必翔",
+    "bpm": 213,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E4%B8%80%E6%BF%80%E5%BF%85%E7%BF%94_EX"
+  },
+  {
+    "genre": "ヒップロック6",
+    "title": "火風陸空",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%81%AB%E9%A2%A8%E9%99%B8%E7%A9%BA_EX"
+  },
+  {
+    "genre": "ヒップロック7",
+    "title": "令和の国",
+    "bpm": 176,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E4%BB%A4%E5%92%8C%E3%81%AE%E5%9B%BD_EX"
+  },
+  {
+    "genre": "ヒップロック8",
+    "title": "狼弦暴威",
+    "bpm": 179,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%8B%BC%E5%BC%A6%E6%9A%B4%E5%A8%81_EX"
+  },
+  {
+    "genre": "ファンタジートイポップ",
+    "title": "魔法のかくれんぼ",
+    "bpm": "178-208",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%AD%94%E6%B3%95%E3%81%AE%E3%81%8B%E3%81%8F%E3%82%8C%E3%82%93%E3%81%BC_EX"
+  },
+  {
+    "genre": "ファンタジックトイパレード",
+    "title": "カラフルトイズ・ワンダーランド",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%AB%E3%83%A9%E3%83%95%E3%83%AB%E3%83%88%E3%82%A4%E3%82%BA%E3%83%AF%E3%83%B3%E3%83%80%E3%83%BC%E3%83%A9%E3%83%B3%E3%83%89_EX"
+  },
+  {
+    "genre": "フィーバーロボ",
+    "title": "踊るフィーバーロボ",
+    "bpm": 160,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%B8%8A%E3%82%8B%E3%83%95%E3%82%A3%E3%83%BC%E3%83%90%E3%83%BC%E3%83%AD%E3%83%9C_EX"
+  },
+  {
+    "genre": "ブラックアルバム",
+    "title": "OVERHEAT -Type P-",
+    "bpm": 155,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/OVERHEAT_Type_P_EX"
+  },
+  {
+    "genre": "フリージングコア",
+    "title": "Zt!ri△",
+    "bpm": 260,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Ztri_EX"
+  },
+  {
+    "genre": "ふること",
+    "title": "序",
+    "bpm": "175-195",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%BA%8F_EX"
+  },
+  {
+    "genre": "ブロークンサンバブレイク",
+    "title": "灼熱Beach Side Bunny",
+    "bpm": 153,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%81%BC%E7%86%B1Beach_Side_Bunny_EX"
+  },
+  {
+    "genre": "プログレ",
+    "title": "子供の落書き帳",
+    "bpm": 280,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%AD%90%E4%BE%9B%E3%81%AE%E8%90%BD%E6%9B%B8%E3%81%8D%E5%B8%B3_EX_U"
+  },
+  {
+    "genre": "プログレタンゴ",
+    "title": "Red Roses",
+    "bpm": "136-170",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Red_Roses_EX"
+  },
+  {
+    "genre": "プログレッシブ",
+    "title": "Concertino In Blue",
+    "bpm": "103-155",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Concertino_In_Blue_EX"
+  },
+  {
+    "genre": "プログレッシブ",
+    "title": "The Least 100 sec",
+    "bpm": 263,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/The_Least_100_sec_EX"
+  },
+  {
+    "genre": "ベースボールヒロイン",
+    "title": "轟け！恋のビーンボール！！",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%BD%9F%E3%81%91%E6%81%8B%E3%81%AE%E3%83%93%E3%83%BC%E3%83%B3%E3%83%9C%E3%83%BC%E3%83%AB_EX"
+  },
+  {
+    "genre": "ベジグレッシブ",
+    "title": "Primitive Whimsical Chopped Salad",
+    "bpm": 206,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Primitive_Whimsical_Chopped_Sa_EX"
+  },
+  {
+    "genre": "ベルセルクハードコア",
+    "title": "Warriors Aboot",
+    "bpm": 175,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Warriors_Aboot_EX"
+  },
+  {
+    "genre": "ポストルネッサンス",
+    "title": "少年A",
+    "bpm": "90-192",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%B0%91%E5%B9%B4A_EX"
+  },
+  {
+    "genre": "ポップコーンパーティー2",
+    "title": "ミラクル☆喫茶",
+    "bpm": 280,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9F%E3%83%A9%E3%82%AF%E3%83%AB%E5%96%AB%E8%8C%B6_EX"
+  },
+  {
+    "genre": "ポップンポップ3",
+    "title": "Knockin' on Red Button",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Knockin_on_Red_Button_EX"
+  },
+  {
+    "genre": "ポルカ2020",
+    "title": "POLꞰAMAИIA",
+    "bpm": 160,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/POL%EA%9E%B0AMA%D0%98IA_EX"
+  },
+  {
+    "genre": "ボルテッシモ",
+    "title": "voltississimo",
+    "bpm": 225,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/voltississimo_EX"
+  },
+  {
+    "genre": "マグナムユーロ",
+    "title": "BOMBER!BOMBER!BABY!",
+    "bpm": 169,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/BOMBERBOMBERBABY_EX"
+  },
+  {
+    "genre": "マスロック",
+    "title": "Mirage Age",
+    "bpm": 154,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Mirage_Age_EX"
+  },
+  {
+    "genre": "ミュージカルファンタジー",
+    "title": "円環のヴァルキュリア -lopulla tragedia-",
+    "bpm": 200,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%86%86%E7%92%B0%E3%81%AE%E3%83%B4%E3%82%A1%E3%83%AB%E3%82%AD%E3%83%A5%E3%83%AA%E3%82%A2_lopulla_tragedia_EX"
+  },
+  {
+    "genre": "ミュージックゲームズハードコア",
+    "title": "Trill auf G",
+    "bpm": 188,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Trill_auf_G_EX"
+  },
+  {
+    "genre": "メイドメタル",
+    "title": "ホーンテッド★メイドランチ",
+    "bpm": 188,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9B%E3%83%BC%E3%83%B3%E3%83%86%E3%83%83%E3%83%89%E3%83%A1%E3%82%A4%E3%83%89%E3%83%A9%E3%83%B3%E3%83%81_EX_U"
+  },
+  {
+    "genre": "メロン",
+    "title": "cucumis melo",
+    "bpm": 192,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/cucumis_melo_EX"
+  },
+  {
+    "genre": "モダンパンク",
+    "title": "夢について TYPE C",
+    "bpm": 148,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%A2%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6_TYPE_C_EX"
+  },
+  {
+    "genre": "ライフストリーム",
+    "title": "SOLID STATE SQUAD -RISEN RELIC REMIX-",
+    "bpm": 186,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/SOLID_STATE_SQUAD_RISEN_RELIC__EX"
+  },
+  {
+    "genre": "ラジカルクラブジャズ",
+    "title": "Jazz is Rad",
+    "bpm": 160,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Jazz_is_Rad_EX"
+  },
+  {
+    "genre": "ラボテクノ",
+    "title": "左脳スパーク",
+    "bpm": 192,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%B7%A6%E8%84%B3%E3%82%B9%E3%83%91%E3%83%BC%E3%82%AF_EX_U"
+  },
+  {
+    "genre": "ラメント",
+    "title": "雫",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%9B%AB_EX"
+  },
+  {
+    "genre": "リズミンコア",
+    "title": "LEAD Gravity(M)",
+    "bpm": 188,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/LEAD_GravityM_EX"
+  },
+  {
+    "genre": "レイヴステップ",
+    "title": "Globe Glitter",
+    "bpm": 190,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Globe_Glitter_EX"
+  },
+  {
+    "genre": "レイニーアートコア",
+    "title": "翠雨の祷",
+    "bpm": 197,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%BF%A0%E9%9B%A8%E3%81%AE%E7%A5%B7_EX"
+  },
+  {
+    "genre": "レゾン",
+    "title": "ただ、それだけの理由で",
+    "bpm": 134,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%81%9F%E3%81%A0%E3%81%9D%E3%82%8C%E3%81%A0%E3%81%91%E3%81%AE%E7%90%86%E7%94%B1%E3%81%A7_EX"
+  },
+  {
+    "genre": "レッスン",
+    "title": "POP-STEP-UP",
+    "bpm": 130,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/POPSTEPUP_EX"
+  },
+  {
+    "genre": "レトロスペクティブエピックミュージック",
+    "title": "龍王の霊廟(Mausoleum Of The Primal Dragon)",
+    "bpm": 144,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%BE%8D%E7%8E%8B%E3%81%AE%E9%9C%8A%E5%BB%9FMausoleum_Of_The_Primal_D_EX"
+  },
+  {
+    "genre": "レプリカントコア",
+    "title": "Idola",
+    "bpm": 201,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Idola_EX"
+  },
+  {
+    "genre": "ロック",
+    "title": "閉塞的フレーション",
+    "bpm": 176,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%96%89%E5%A1%9E%E7%9A%84%E3%83%95%E3%83%AC%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3_EX"
+  },
+  {
+    "genre": "ワラベステップ",
+    "title": "コドモライブ",
+    "bpm": 146,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%82%B3%E3%83%89%E3%83%A2%E3%83%A9%E3%82%A4%E3%83%96_EX"
+  },
+  {
+    "genre": "ワンダークエスト",
+    "title": "Chronoxia",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Chronoxia_EX"
+  },
+  {
+    "genre": "わんわんコアREMIX",
+    "title": "ポチコの幸せな日常 (狂犬U`x´UばうわうHARDCORE Remix)",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9D%E3%83%81%E3%82%B3%E3%81%AE%E5%B9%B8%E3%81%9B%E3%81%AA%E6%97%A5%E5%B8%B8_%E7%8B%82%E7%8A%ACUxU%E3%81%B0%E3%81%86%E3%82%8F%E3%81%86HARDCORE_Re_EX"
+  },
+  {
+    "genre": "亜空間ジャズ",
+    "title": "Ergosphere",
+    "bpm": 170,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/Ergosphere_EX"
+  },
+  {
+    "genre": "敬老パンク",
+    "title": "進め！爺ちゃん！",
+    "bpm": 356,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%80%B2%E3%82%81%E7%88%BA%E3%81%A1%E3%82%83%E3%82%93_EX"
+  },
+  {
+    "genre": "呪エモ??",
+    "title": "ミサコの告白(みーつけたっ♥)",
+    "bpm": 215,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E3%83%9F%E3%82%B5%E3%82%B3%E3%81%AE%E5%91%8A%E7%99%BD%E3%81%BF%E3%83%BC%E3%81%A4%E3%81%91%E3%81%9F%E3%81%A3_EX"
+  },
+  {
+    "genre": "人妖絵巻3",
+    "title": "人妖絵巻其の三「鴉天狗」～ 鞍馬のHAYATE ～",
+    "bpm": 185,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E4%BA%BA%E5%A6%96%E7%B5%B5%E5%B7%BB%E5%85%B6%E3%81%AE%E4%B8%89%E9%B4%89%E5%A4%A9%E7%8B%97_%E9%9E%8D%E9%A6%AC%E3%81%AEHAYATE_EX"
+  },
+  {
+    "genre": "陣旗プログレッシブ",
+    "title": "風林火山",
+    "bpm": "92-162",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E9%A2%A8%E6%9E%97%E7%81%AB%E5%B1%B1_EX"
+  },
+  {
+    "genre": "戦乙女ロック",
+    "title": "乙女繚乱 舞い咲き誇れ",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E4%B9%99%E5%A5%B3%E7%B9%9A%E4%B9%B1_%E8%88%9E%E3%81%84%E5%92%B2%E3%81%8D%E8%AA%87%E3%82%8C_EX_U"
+  },
+  {
+    "genre": "戦乱絵巻",
+    "title": "西軍‖∴⊂SEKIGAHARA⊃∴‖東軍",
+    "bpm": "120-210",
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%A5%BF%E8%BB%8DSEKIGAHARA%E6%9D%B1%E8%BB%8D_EX"
+  },
+  {
+    "genre": "超進化系原始的伝統音楽",
+    "title": "現代のヘイヨエ祭り",
+    "bpm": 155,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E7%8F%BE%E4%BB%A3%E3%81%AE%E3%83%98%E3%82%A4%E3%83%A8%E3%82%A8%E7%A5%AD%E3%82%8A_EX"
+  },
+  {
+    "genre": "忍者メタル ポプコネ",
+    "title": "背水之陣 (Kagutsuchi Remix)",
+    "bpm": 210,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E8%83%8C%E6%B0%B4%E4%B9%8B%E9%99%A3_Kagutsuchi_Remix_EX"
+  },
+  {
+    "genre": "謀叛トランス",
+    "title": "NOBUNAGA",
+    "bpm": 150,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/NOBUNAGA_EX"
+  },
+  {
+    "genre": "揚げ揚げメタル",
+    "title": "天ぷらイントロドン！！",
+    "bpm": 180,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E5%A4%A9%E3%81%B7%E3%82%89%E3%82%A4%E3%83%B3%E3%83%88%E3%83%AD%E3%83%89%E3%83%B3_EX"
+  },
+  {
+    "genre": "理系ポップ",
+    "title": "恋はどう？モロ◎波動OK☆方程式！！",
+    "bpm": 128,
+    "level": 48,
+    "url": "https://pop-toriaezu.com/chart/%E6%81%8B%E3%81%AF%E3%81%A9%E3%81%86%E3%83%A2%E3%83%AD%E6%B3%A2%E5%8B%95OK%E6%96%B9%E7%A8%8B%E5%BC%8F_EX_U"
+  }
+]
