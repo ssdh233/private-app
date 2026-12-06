@@ -80,6 +80,23 @@ function Stat({ songs }: { songs: Song[] }) {
         : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
     }`;
 
+  // Level chip filled left-to-right with the marked ratio (same colors as the bars).
+  // Selection is shown with a ring since the background is taken by the ratio.
+  const ratioChip = (active: boolean) =>
+    `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-[box-shadow,opacity] hover:opacity-80
+     [--m:#257de0] [--u:#e5e5e5] dark:[--m:#338ced] dark:[--u:#404040] ${
+       active
+         ? "border-neutral-900 ring-2 ring-neutral-900 ring-offset-1 ring-offset-background font-bold dark:border-neutral-100 dark:ring-neutral-100"
+         : "border-transparent"
+     }`;
+  const ratioStyle = (lv: number) => {
+    const c = levelCounts.get(lv);
+    const pct = c && c.total > 0 ? (c.marked / c.total) * 100 : 0;
+    return {
+      background: `linear-gradient(to right, var(--m) ${pct}%, var(--u) ${pct}%)`,
+    };
+  };
+
   return (
     <>
       <div className="mb-4">
@@ -97,7 +114,8 @@ function Stat({ songs }: { songs: Song[] }) {
             <button
               key={lv}
               type="button"
-              className={chip(selected.has(lv))}
+              className={signedIn ? ratioChip(selected.has(lv)) : chip(selected.has(lv))}
+              style={signedIn ? ratioStyle(lv) : undefined}
               aria-pressed={selected.has(lv)}
               title={
                 signedIn
