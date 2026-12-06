@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useMarks } from "./use-marks";
 import { useEditor } from "./edit-dialog";
 import { SongRow } from "./song-row";
@@ -155,6 +156,14 @@ function SongListView({
     return () => io.disconnect();
   }, []);
 
+  // "ここまでへ": render rows down to the divider, then scroll it into view.
+  const dividerEl = useRef<HTMLLIElement>(null);
+  const jumpToDivider = () => {
+    if (dividerIndex === null) return;
+    flushSync(() => setLimit((n) => Math.max(n, dividerIndex + PAGE)));
+    dividerEl.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
   const resetScroll = () => {
     setLimit(PAGE);
     scroller.current?.scrollTo({ top: 0 });
@@ -162,7 +171,7 @@ function SongListView({
 
   const divider =
     level !== null && dividerIndex !== null ? (
-      <li className="flex items-center gap-2 py-1 text-xs text-neutral-500">
+      <li ref={dividerEl} className="flex items-center gap-2 py-1 text-xs text-neutral-500">
         <span className="h-px flex-1 bg-neutral-400 dark:bg-neutral-600" aria-hidden="true" />
         <span className="font-semibold">ここまで</span>
         <span className="font-mono tabular-nums">
@@ -267,7 +276,18 @@ function SongListView({
       )}
       {error && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {error}</p>}
 
-      <p className="mb-2 text-sm text-neutral-500">{filtered.length} 曲</p>
+      <div className="mb-2 flex items-center gap-3 text-sm text-neutral-500">
+        <p>{filtered.length} 曲</p>
+        {dividerIndex !== null && (
+          <button
+            type="button"
+            onClick={jumpToDivider}
+            className="rounded border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          >
+            ここまでへ ↓
+          </button>
+        )}
+      </div>
 
       {/* The only scrolling area: the controls above stay in place. */}
       <div
