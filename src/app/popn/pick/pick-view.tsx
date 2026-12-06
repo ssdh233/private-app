@@ -8,10 +8,10 @@ import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
-/** BPM bin width: 110-119 -> "110+" (same as the stat page). */
+/** BPM bins centered on multiples of 10: 96-105 -> "100", 106-115 -> "110". */
 const BIN = 10;
 
-const binOf = (s: Song) => Math.floor(s.realBpm / BIN) * BIN;
+const binOf = (s: Song) => Math.floor((s.realBpm + 4) / BIN) * BIN;
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
@@ -94,10 +94,10 @@ function Pick({
               type="button"
               className={chip(selected.has(bin))}
               aria-pressed={selected.has(bin)}
-              title={`BPM ${bin}〜${bin + BIN - 1}`}
+              title={`BPM ${bin - 4}〜${bin + 5}`}
               onClick={() => toggleBin(bin)}
             >
-              {bin}+
+              {bin}
             </button>
           ))}
         </div>
