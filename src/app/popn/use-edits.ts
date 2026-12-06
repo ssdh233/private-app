@@ -5,54 +5,73 @@ import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
 const TABLE = "popn_chart_edits";
+const READINGS_TABLE = "popn_genre_readings";
 
+/** What the edit dialog saves for one chart. */
 export type ChartEdit = {
   /** Hand-entered real BPM; null = use the computed one. */
   realBpm: number | null;
   tags: string[];
+  /** Corrected genre reading (hiragana), shared by every chart of the genre; null = auto. */
+  reading: string | null;
 };
 
-const EMPTY: ReadonlyMap<string, ChartEdit> = new Map();
+type StoredEdit = Omit<ChartEdit, "reading">;
 
-/** Per-chart edits (real BPM override, tags) stored in Supabase. Only while signed in. */
+const EMPTY_EDITS: ReadonlyMap<string, StoredEdit> = new Map();
+const EMPTY_READINGS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * Per-chart edits (real BPM override, tags) and per-genre reading corrections,
+ * stored in Supabase. Only while signed in.
+ */
 export function useEdits() {
   const session = useSession();
   const userId = session?.user.id;
-  const [state, setState] = useState<{ userId: string; edits: Map<string, ChartEdit> } | null>(
-    null,
-  );
-  const edits = state && state.userId === userId ? state.edits : EMPTY;
+  const [state, setState] = useState<{
+    userId: string;
+    edits: Map<string, StoredEdit>;
+    /** genre name (title when no genre) -> corrected reading */
+    readings: Map<string, string>;
+  } | null>(null);
+  const mine = state && state.userId === userId ? state : null;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase || !userId) return;
     let cancelled = false;
-    supabase
-      .from(TABLE)
-      .select("chart_id, real_bpm, tags")
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error) setError(error.message);
-        else
-          setState({
-            userId,
-            edits: new Map(
-              data.map((r) => [
-                r.chart_id as string,
-                { realBpm: r.real_bpm as number | null, tags: (r.tags as string[]) ?? [] },
-              ]),
-            ),
-          });
-      });
+    Promise.all([
+      supabase.from(TABLE).select("chart_id, real_bpm, tags"),
+      supabase.from(READINGS_TABLE).select("genre, reading"),
+    ]).then(([edits, readings]) => {
+      if (cancelled) return;
+      const err = edits.error ?? readings.error;
+      if (err) setError(err.message);
+      else
+        setState({
+          userId,
+          edits: new Map(
+            (edits.data ?? []).map((r) => [
+              r.chart_id as string,
+              { realBpm: r.real_bpm as number | null, tags: (r.tags as string[]) ?? [] },
+            ]),
+          ),
+          readings: new Map((readings.data ?? []).map((r) => [r.genre as string, r.reading as string])),
+        });
+    });
     return () => {
       cancelled = true;
     };
   }, [userId]);
 
-  /** Saves (or clears, when empty) one chart's edit. Resolves to an error message or null. */
+  /**
+   * Saves (or clears, when empty) one chart's edit, and the reading of its genre
+   * (`genre`: genre name, or title when it has none). Resolves to an error message or null.
+   */
   const save = useCallback(
-    async (chartId: string, edit: ChartEdit): Promise<string | null> => {
+    async (chartId: string, genre: string, edit: ChartEdit): Promise<string | null> => {
       if (!supabase || !userId) return "ログインしていません";
+      const now = new Date().toISOString();
       const empty = edit.realBpm === null && edit.tags.length === 0;
       const { error } = empty
         ? await supabase.from(TABLE).delete().eq("chart_id", chartId)
@@ -61,24 +80,37 @@ export function useEdits() {
             chart_id: chartId,
             real_bpm: edit.realBpm,
             tags: edit.tags,
-            updated_at: new Date().toISOString(),
+            updated_at: now,
           });
       if (error) return error.message;
+      const { error: readingError } =
+        edit.reading === null
+          ? await supabase.from(READINGS_TABLE).delete().eq("genre", genre)
+          : await supabase
+              .from(READINGS_TABLE)
+              .upsert({ user_id: userId, genre, reading: edit.reading, updated_at: now });
       setState((prev) => {
-        const next = new Map(prev?.userId === userId ? prev.edits : []);
-        if (empty) next.delete(chartId);
-        else next.set(chartId, edit);
-        return { userId, edits: next };
+        const base = prev?.userId === userId ? prev : null;
+        const edits = new Map(base?.edits);
+        if (empty) edits.delete(chartId);
+        else edits.set(chartId, { realBpm: edit.realBpm, tags: edit.tags });
+        const readings = new Map(base?.readings);
+        if (!readingError) {
+          if (edit.reading === null) readings.delete(genre);
+          else readings.set(genre, edit.reading);
+        }
+        return { userId, edits, readings };
       });
-      return null;
+      return readingError ? readingError.message : null;
     },
     [userId],
   );
 
   return {
-    edits,
+    edits: mine?.edits ?? EMPTY_EDITS,
+    readings: mine?.readings ?? EMPTY_READINGS,
     /** true while signed in but this user's edits are not fetched yet */
-    loading: !!userId && state?.userId !== userId && !error,
+    loading: !!userId && !mine && !error,
     save,
     error,
   };

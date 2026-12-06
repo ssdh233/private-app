@@ -4,7 +4,14 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChartEdit } from "./use-edits";
 import type { Song } from "./use-songs";
 
-/** Modal editor for one chart: real BPM override and tags. Render with a key per chart. */
+/** Katakana -> hiragana, so a reading can be typed either way. */
+const toHiragana = (text: string) =>
+  text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+/**
+ * Modal editor for one chart: real BPM override, tags and the genre's reading.
+ * Render with a key per chart.
+ */
 export function EditDialog({
   song,
   allTags,
@@ -20,6 +27,7 @@ export function EditDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const listId = useId();
   const [bpm, setBpm] = useState(song.bpmEdited ? String(song.realBpm) : "");
+  const [reading, setReading] = useState(song.readingEdited ? song.reading : "");
   const [tags, setTags] = useState(song.tags);
   const [tagInput, setTagInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -43,7 +51,10 @@ export function EditDialog({
     const pending = tagInput.trim();
     const nextTags = pending && !tags.includes(pending) ? [...tags, pending] : tags;
     setSaving(true);
-    const err = await onSave(song.chartId, { realBpm: bpmValue, tags: nextTags });
+    // Empty, or the same as the auto reading = no correction.
+    const r = toHiragana(reading.normalize("NFKC").trim());
+    const nextReading = r === "" || r === song.autoReading ? null : r;
+    const err = await onSave(song.chartId, { realBpm: bpmValue, tags: nextTags, reading: nextReading });
     setSaving(false);
     if (err) setError(err);
     else onClose();
@@ -90,6 +101,19 @@ export function EditDialog({
             {bpmInvalid
               ? "正の整数を入力してください"
               : `空欄なら自動計算の値（${song.autoRealBpm}）を使います`}
+          </span>
+        </label>
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>ジャンル名の読み方</span>
+          <input
+            value={reading}
+            onChange={(e) => setReading(e.target.value)}
+            placeholder={song.autoReading}
+            className="rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+          />
+          <span className="text-xs text-neutral-500">
+            並び順（あいうえお順）に使います。空欄なら自動の読み方。同じジャンルの全譜面に適用
           </span>
         </label>
 

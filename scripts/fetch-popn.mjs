@@ -54,13 +54,15 @@ function reading(text) {
 
 const collator = new Intl.Collator("ja");
 const KANA_START = /^[ぁ-ゟ]/;
-/** あいうえお順 by reading; names starting with kana first, then latin/digits/symbols. */
+/**
+ * あいうえお順 by reading; names starting with kana first, then latin/digits/symbols.
+ * Keep in sync with compareSongs in src/app/popn/use-songs.ts (which re-sorts with the
+ * user's reading corrections).
+ */
 function compareGenre(a, b) {
-  const ra = reading(a);
-  const rb = reading(b);
-  const ga = KANA_START.test(ra) ? 0 : 1;
-  const gb = KANA_START.test(rb) ? 0 : 1;
-  return ga - gb || collator.compare(ra, rb) || collator.compare(a, b);
+  const ga = KANA_START.test(a.reading) ? 0 : 1;
+  const gb = KANA_START.test(b.reading) ? 0 : 1;
+  return ga - gb || collator.compare(a.reading, b.reading) || collator.compare(a.name, b.name);
 }
 
 // --- Fetch & transform --------------------------------------------------------
@@ -78,9 +80,17 @@ const songs = charts
     realBpm: realBpm(c.bpm),
     level: c.level,
     difficulty: c.difficulty,
+    // Some charts have no genre; fall back to the title for ordering.
+    reading: reading(c.genre || c.title),
   }))
-  // Some charts have no genre; fall back to the title for ordering.
-  .sort((a, b) => b.level - a.level || compareGenre(a.genre || a.title, b.genre || b.title));
+  .sort(
+    (a, b) =>
+      b.level - a.level ||
+      compareGenre(
+        { name: a.genre || a.title, reading: a.reading },
+        { name: b.genre || b.title, reading: b.reading },
+      ),
+  );
 
 await mkdir(new URL(".", OUT), { recursive: true });
 // One chart per line: compact but still diff/grep friendly.

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
-import { useEdits } from "./use-edits";
+import { type ChartEdit, useEdits } from "./use-edits";
 
 /** One chart as stored in public/data/popn.json. */
 type RawSong = {
@@ -14,6 +14,8 @@ type RawSong = {
   level: number;
   /** E (Easy) / N (Normal) / H (Hyper) / EX */
   difficulty: "E" | "N" | "H" | "EX";
+  /** Auto (kuromoji) hiragana reading of the genre (title when no genre), for sorting. */
+  reading: string;
 };
 
 /** A chart with the user's edits applied. */
@@ -23,16 +25,41 @@ export type Song = RawSong & {
   /** True when realBpm is a hand-entered override. */
   bpmEdited: boolean;
   tags: string[];
+  /** Reading before any hand-entered correction. */
+  autoReading: string;
+  /** True when reading is a hand-entered correction. */
+  readingEdited: boolean;
 };
+
+/** Genre name used as the sort / reading key: the title for charts without a genre. */
+export const sortName = (s: Pick<RawSong, "genre" | "title">) => s.genre || s.title;
+
+const collator = new Intl.Collator("ja");
+const KANA_START = /^[ぁ-ゟ]/;
+/**
+ * Level (high first), then あいうえお順 by reading: kana first, then latin/digits/symbols.
+ * Same order as compareGenre in scripts/fetch-popn.mjs.
+ */
+function compareSongs(a: Song, b: Song) {
+  const ga = KANA_START.test(a.reading) ? 0 : 1;
+  const gb = KANA_START.test(b.reading) ? 0 : 1;
+  return (
+    b.level - a.level ||
+    ga - gb ||
+    collator.compare(a.reading, b.reading) ||
+    collator.compare(sortName(a), sortName(b))
+  );
+}
 
 /**
  * Loads public/data/popn.json (all charts) and applies the signed-in user's edits
- * (real BPM override, tags). songs is null until both are ready.
+ * (real BPM override, tags, genre readings; sorted by the corrected readings).
+ * songs is null until both are ready.
  */
 export function useSongs() {
   const [raw, setRaw] = useState<RawSong[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { edits, loading, save, error: editError } = useEdits();
+  const { edits, readings, loading, save, error: editError } = useEdits();
 
   useEffect(() => {
     fetch(withBasePath("/data/popn.json"))
@@ -54,9 +81,26 @@ export function useSongs() {
           autoRealBpm: s.realBpm,
           bpmEdited: e?.realBpm != null,
           tags: e?.tags ?? [],
+          reading: readings.get(sortName(s)) ?? s.reading,
+          autoReading: s.reading,
+          readingEdited: readings.has(sortName(s)),
         };
       }) ?? null,
-    [raw, edits],
+    [raw, edits, readings],
+  );
+  // The JSON is already in auto-reading order: re-sort only when corrections exist.
+  const sorted = useMemo(
+    () => (songs && readings.size > 0 ? [...songs].sort(compareSongs) : songs),
+    [songs, readings],
+  );
+
+  const saveEdit = useCallback(
+    (chartId: string, edit: ChartEdit) => {
+      const song = raw?.find((s) => s.chartId === chartId);
+      if (!song) return Promise.resolve("譜面が見つかりません");
+      return save(chartId, sortName(song), edit);
+    },
+    [raw, save],
   );
 
   // Every tag in use, most used first (for suggestions).
@@ -67,10 +111,10 @@ export function useSongs() {
   }, [edits]);
 
   return {
-    songs: loading ? null : songs,
+    songs: loading ? null : sorted,
     error,
     allTags,
-    saveEdit: save,
+    saveEdit,
     editError,
   };
 }
