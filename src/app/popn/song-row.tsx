@@ -8,65 +8,101 @@ const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
   EX: "bg-red-600",
 };
 
-/** One chart row (level, genre/title, BPM, chart link). Click toggles the mark. */
+/**
+ * One chart row (level, genre/title, tags, BPM).
+ * Clicking the row toggles the mark; genre/title opens the chart page; the pencil opens the editor.
+ */
 export function SongRow({
   song: s,
   marked,
   canMark,
   onToggle,
+  onEdit,
 }: {
   song: Song;
   marked: boolean;
   canMark: boolean;
   onToggle: (chartId: string) => void;
+  /** Omit to hide the edit button. */
+  onEdit?: (song: Song) => void;
 }) {
   return (
+    // The whole row toggles for mouse/touch; the level button is the keyboard-accessible toggle
+    // (its click bubbles here). The link and the edit button stop propagation.
     <li
-      className={`flex items-center rounded-lg border-2 ${
-        marked ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40" : "border-transparent"
-      }`}
+      onClick={() => canMark && onToggle(s.chartId)}
+      className={`flex items-center gap-3 rounded-lg border-2 px-1 ${
+        canMark ? "cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-900" : ""
+      } ${marked ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40" : "border-transparent"}`}
     >
       <button
         type="button"
         aria-pressed={marked}
+        aria-label={`${s.title} をマーク`}
         disabled={!canMark}
-        onClick={() => onToggle(s.chartId)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-1 py-2 text-left enabled:hover:bg-neutral-100 dark:enabled:hover:bg-neutral-900"
+        className="flex w-9 shrink-0 flex-col items-center gap-0.5 self-stretch rounded-md py-2"
       >
-        <span className="flex w-9 shrink-0 flex-col items-center gap-0.5">
-          <span className="font-mono text-sm font-semibold leading-none">{s.level}</span>
-          <span
-            className={`rounded px-1 font-mono text-[10px] font-bold leading-4 text-white ${DIFFICULTY_COLOR[s.difficulty]}`}
-          >
-            {s.difficulty}
-          </span>
+        <span className="font-mono text-sm font-semibold leading-none">{s.level}</span>
+        <span
+          className={`rounded px-1 font-mono text-[10px] font-bold leading-4 text-white ${DIFFICULTY_COLOR[s.difficulty]}`}
+        >
+          {s.difficulty}
         </span>
-        <span className="min-w-0 flex-1">
+      </button>
+      <span className="min-w-0 flex-1 py-2">
+        <a
+          href={CHART_URL + encodeURIComponent(s.chartId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className="block min-w-0 hover:underline"
+        >
           {/* Some charts have no genre: show the title as the main line instead. */}
           <span className="block truncate">{s.genre || s.title}</span>
           {s.genre && <span className="block truncate text-xs text-neutral-500">{s.title}</span>}
+        </a>
+        {s.tags.length > 0 && (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {s.tags.map((t) => (
+              <span
+                key={t}
+                className="rounded bg-neutral-200 px-1.5 text-[11px] leading-4 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+              >
+                {t}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 text-right font-mono text-sm">
+        <span
+          className={`block ${s.bpmEdited ? "text-sky-600 dark:text-sky-400" : ""}`}
+          title={s.bpmEdited ? `手入力（自動計算: ${s.autoRealBpm}）` : undefined}
+        >
+          {s.realBpm}
         </span>
-        <span className="shrink-0 text-right font-mono text-sm">
-          <span className="block">{s.realBpm}</span>
-          {s.bpm !== String(s.realBpm) && (
-            <span className="block text-xs text-neutral-500">{s.bpm}</span>
-          )}
-        </span>
-      </button>
-      <a
-        href={CHART_URL + encodeURIComponent(s.chartId)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${s.title} の譜面を開く`}
-        className="shrink-0 rounded-md p-3 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
-      >
-        <ExternalLinkIcon />
-      </a>
+        {s.bpm !== String(s.realBpm) && (
+          <span className="block text-xs text-neutral-500">{s.bpm}</span>
+        )}
+      </span>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(s);
+          }}
+          aria-label={`${s.title} を編集`}
+          className="shrink-0 rounded-md p-3 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+        >
+          <PencilIcon />
+        </button>
+      )}
     </li>
   );
 }
 
-function ExternalLinkIcon() {
+function PencilIcon() {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -80,9 +116,8 @@ function ExternalLinkIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M15 3h6v6" />
-      <path d="M10 14 21 3" />
-      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </svg>
   );
 }

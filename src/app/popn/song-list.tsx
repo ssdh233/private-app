@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMarks } from "./use-marks";
+import { EditDialog } from "./edit-dialog";
 import { SongRow } from "./song-row";
+import type { ChartEdit } from "./use-edits";
 import { type Song, useSongs } from "./use-songs";
 import { type PopnFilter, usePopnSettings } from "./use-popn-settings";
 
@@ -25,7 +27,7 @@ const normalize = (text: string) =>
 const PAGE = 200;
 
 export function SongList() {
-  const { songs, error: loadError } = useSongs();
+  const { songs, error: loadError, allTags, saveEdit, editError } = useSongs();
 
   const settings = usePopnSettings();
 
@@ -36,17 +38,30 @@ export function SongList() {
       {settings.error && (
         <p className="mb-2 text-sm text-red-600">フィルタ設定の保存/読み込みに失敗しました: {settings.error}</p>
       )}
-      <SongListView songs={songs} initialFilter={settings.initial} onFilterChange={settings.save} />
+      {editError && (
+        <p className="mb-2 text-sm text-red-600">編集内容の読み込みに失敗しました: {editError}</p>
+      )}
+      <SongListView
+        songs={songs}
+        allTags={allTags}
+        saveEdit={saveEdit}
+        initialFilter={settings.initial}
+        onFilterChange={settings.save}
+      />
     </>
   );
 }
 
 function SongListView({
   songs,
+  allTags,
+  saveEdit,
   initialFilter,
   onFilterChange,
 }: {
   songs: Song[];
+  allTags: string[];
+  saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
   initialFilter: PopnFilter;
   onFilterChange: (filter: PopnFilter) => void;
 }) {
@@ -63,13 +78,19 @@ function SongListView({
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
-  // Precomputed "genre title" search text per song.
+  // Precomputed "genre title tags" search text per song.
   const searchText = useMemo(
-    () => new Map(songs.map((s) => [s.chartId, normalize(`${s.genre} ${s.title}`)])),
+    () =>
+      new Map(
+        songs.map((s) => [s.chartId, normalize(`${s.genre} ${s.title} ${s.tags.join(" ")}`)]),
+      ),
     [songs],
   );
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
+  // Chart being edited; looked up in songs so it reflects saved edits.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId ? songs.find((s) => s.chartId === editingId) : undefined;
 
   // With "marked only", charts unmarked here stay listed (shown unmarked) so a
   // misclick can be undone right away. Cleared when the display filter changes.
@@ -123,8 +144,8 @@ function SongListView({
           setQuery(e.target.value);
           resetScroll();
         }}
-        placeholder="ジャンル名・曲名で検索"
-        aria-label="ジャンル名・曲名で検索"
+        placeholder="ジャンル名・曲名・タグで検索"
+        aria-label="ジャンル名・曲名・タグで検索"
         className="mb-3 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 text-base dark:border-neutral-700"
       />
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm">
@@ -213,11 +234,22 @@ function SongListView({
               marked={marked.has(s.chartId)}
               canMark={!!signedIn}
               onToggle={toggleListed}
+              onEdit={signedIn ? (song) => setEditingId(song.chartId) : undefined}
             />
           ))}
         </ul>
         <div ref={sentinel} aria-hidden="true" />
       </div>
+
+      {editing && (
+        <EditDialog
+          key={editing.chartId}
+          song={editing}
+          allTags={allTags}
+          onSave={saveEdit}
+          onClose={() => setEditingId(null)}
+        />
+      )}
     </>
   );
 }
