@@ -71,6 +71,14 @@ function SongListView({
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
 
+  // With "marked only", charts unmarked here stay listed (shown unmarked) so a
+  // misclick can be undone right away. Cleared when the display filter changes.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  const toggleListed = (chartId: string) => {
+    if (markedOnly && marked.has(chartId)) setKept((prev) => new Set(prev).add(chartId));
+    toggleMark(chartId);
+  };
+
   const filtered = useMemo(() => {
     // Every space-separated word must appear in genre or title.
     const words = normalize(deferredQuery).split(" ").filter(Boolean);
@@ -79,9 +87,9 @@ function SongListView({
         words.every((w) => searchText.get(s.chartId)!.includes(w)) &&
         (level === null || s.level === level) &&
         (difficulty === null || s.difficulty === difficulty) &&
-        (!markedOnly || marked.has(s.chartId)),
+        (!markedOnly || marked.has(s.chartId) || kept.has(s.chartId)),
     );
-  }, [songs, searchText, deferredQuery, level, difficulty, markedOnly, marked]);
+  }, [songs, searchText, deferredQuery, level, difficulty, markedOnly, marked, kept]);
 
   const visible = filtered.slice(0, limit);
 
@@ -168,6 +176,7 @@ function SongListView({
             onChange={(e) => {
               const next = e.target.value === "marked";
               setMarkedOnly(next);
+              setKept(new Set());
               onFilterChange({ level, difficulty, markedOnly: next });
               resetScroll();
             }}
@@ -203,7 +212,7 @@ function SongListView({
               song={s}
               marked={marked.has(s.chartId)}
               canMark={!!signedIn}
-              onToggle={toggleMark}
+              onToggle={toggleListed}
             />
           ))}
         </ul>
