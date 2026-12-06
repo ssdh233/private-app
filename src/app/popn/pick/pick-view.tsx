@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SongRow } from "../song-row";
 import { useMarks } from "../use-marks";
@@ -18,10 +19,10 @@ export function PickView() {
 }
 
 function Pick({ songs }: { songs: Song[] }) {
-  const { signedIn, marked, toggle: toggleMark, error: markError } = useMarks();
-  // EX charts only.
-  const ex = useMemo(() => songs.filter((s) => s.difficulty === "EX"), [songs]);
-  const bins = useMemo(() => [...new Set(ex.map(binOf))].sort((a, b) => a - b), [ex]);
+  const { signedIn, marked, loading, toggle: toggleMark, error: markError } = useMarks();
+  // Marked charts only (any difficulty).
+  const pool = useMemo(() => songs.filter((s) => marked.has(s.chartId)), [songs, marked]);
+  const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [picked, setPicked] = useState<Song[] | null>(null);
 
@@ -36,7 +37,7 @@ function Pick({ songs }: { songs: Song[] }) {
   // One random chart per level from the selected BPM bins, highest level first.
   const pick = () => {
     const byLevel = new Map<number, Song[]>();
-    for (const s of ex) {
+    for (const s of pool) {
       if (!selected.has(binOf(s))) continue;
       byLevel.set(s.level, [...(byLevel.get(s.level) ?? []), s]);
     }
@@ -53,6 +54,20 @@ function Pick({ songs }: { songs: Song[] }) {
         ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
         : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
     }`;
+
+  if (signedIn === false)
+    return (
+      <p className="text-sm text-neutral-500">
+        <Link href="/login" className="underline underline-offset-4">
+          ログイン
+        </Link>
+        するとマークした譜面から選曲できます
+      </p>
+    );
+  if (signedIn === undefined || loading)
+    return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  if (bins.length === 0)
+    return <p className="text-sm text-neutral-500">マークした譜面がありません</p>;
 
   return (
     <>
@@ -85,7 +100,7 @@ function Pick({ songs }: { songs: Song[] }) {
 
       {picked && (
         <section>
-          <h2 className="text-base font-semibold">選曲結果（EX譜面・各レベル1曲）</h2>
+          <h2 className="text-base font-semibold">選曲結果（マーク済み譜面・各レベル1曲）</h2>
           <p className="mb-2 text-sm text-neutral-500">{picked.length} 曲</p>
           {markError && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>}
           {picked.length === 0 ? (

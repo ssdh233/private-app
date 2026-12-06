@@ -62,6 +62,8 @@ export function useMarks() {
     /** undefined while the session is loading */
     signedIn: session === undefined ? undefined : !!session,
     marked,
+    /** true while signed in but this user's marks are not fetched yet */
+    loading: !!userId && state?.userId !== userId,
     toggle,
     error,
   };
