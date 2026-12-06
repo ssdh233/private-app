@@ -445,3 +445,8 @@
 .lol-root .memo-list li.archived .memo-text {
   color: #666;
 }
+
+.lol-root .sync-status {
+  font-size: 12px;
+  opacity: 0.6;
+}

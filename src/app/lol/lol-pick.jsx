@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { POOL, championId, OPGG_POSITION } from "./pool.mjs";
 // OP.GG の対面勝率データ (npm run fetch:lol で更新)
 import counters from "./counters.json";
+import { useLolSync } from "./use-lol-sync";
 import "./lol.css";
 
 // 入力された敵チャンピオン名 (日本語 / 英語) を OP.GG の key に変換する
@@ -146,6 +147,20 @@ export function LolPick() {
       );
     } catch {}
   }, [projects, currentId, memos, loaded]);
+
+  // ログイン中は Supabase (lol_pick) とも同期する。localStorage は未ログイン時・オフライン用
+  const syncState = useMemo(
+    () => ({ projects, currentId, memos }),
+    [projects, currentId, memos]
+  );
+  const sync = useLolSync(loaded, syncState, (data) => {
+    const id = data.projects.some((p) => p.id === data.currentId)
+      ? data.currentId
+      : data.projects[0].id;
+    setProjects(data.projects);
+    setCurrentId(id);
+    setMemos(data.memos && typeof data.memos === "object" ? data.memos : {});
+  });
 
   const project = projects.find((p) => p.id === currentId);
   const records = project?.records || {};
@@ -353,7 +368,18 @@ export function LolPick() {
   return (
     <div className="lol-root">
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "16px 16px 32px" }}>
-      <h1 style={{ fontSize: 24, margin: "16px 0 24px" }}>LoL ランダムピック</h1>
+      <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL ランダムピック</h1>
+      <p className="sync-status" style={{ margin: "0 0 20px" }}>
+        {sync.error
+          ? `同期エラー: ${sync.error}`
+          : sync.signedIn === false
+            ? "未ログイン (この端末にだけ保存)"
+            : !sync.synced
+              ? "読み込み中…"
+              : sync.saving
+                ? "保存中…"
+                : "Supabase に保存済み"}
+      </p>
 
       <div
         style={{
