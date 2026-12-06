@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SongRow } from "../song-row";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
@@ -21,7 +22,7 @@ export function StatView() {
 type Row = { bin: number; marked: number; total: number };
 
 function Stat({ songs }: { songs: Song[] }) {
-  const { signedIn, marked } = useMarks();
+  const { signedIn, marked, toggle: toggleMark, error: markError } = useMarks();
   // EX charts only.
   const ex = useMemo(() => songs.filter((s) => s.difficulty === "EX"), [songs]);
   // Signed in: only levels that have at least one marked chart.
@@ -60,6 +61,15 @@ function Stat({ songs }: { songs: Song[] }) {
     }
     return [...byBin.values()].sort((a, b) => a.bin - b.bin);
   }, [ex, selected, marked]);
+
+  // Marked EX charts in the selected levels, listed below the chart.
+  const markedSongs = useMemo(
+    () =>
+      ex.filter(
+        (s) => marked.has(s.chartId) && (selected.size === 0 || selected.has(s.level)),
+      ),
+    [ex, marked, selected],
+  );
 
   const max = Math.max(1, ...rows.map((r) => r.total));
   const totalMarked = rows.reduce((n, r) => n + r.marked, 0);
@@ -211,6 +221,19 @@ function Stat({ songs }: { songs: Song[] }) {
             })}
           </tbody>
         </table>
+      )}
+
+      {signedIn && (
+        <section className="mt-8">
+          <h2 className="text-base font-semibold">マーク済み譜面</h2>
+          <p className="mb-2 text-sm text-neutral-500">{markedSongs.length} 曲</p>
+          {markError && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>}
+          <ul className="flex flex-col gap-1">
+            {markedSongs.map((s) => (
+              <SongRow key={s.chartId} song={s} marked canMark onToggle={toggleMark} />
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );
