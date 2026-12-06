@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMarks } from "./use-marks";
 import { useEditor } from "./edit-dialog";
 import { SongRow } from "./song-row";
 import type { ChartEdit } from "./use-edits";
 import { type Song, useSongs } from "./use-songs";
-import { type PopnFilter, usePopnSettings } from "./use-popn-settings";
+import { type PopnFilter, type PopnProgress, usePopnSettings } from "./use-popn-settings";
 
 const DIFFICULTIES: Song["difficulty"][] = ["EX", "H", "N", "E"];
 
@@ -47,6 +47,8 @@ export function SongList() {
         saveEdit={saveEdit}
         initialFilter={settings.initial}
         onFilterChange={settings.save}
+        initialProgress={settings.initialProgress}
+        onProgressChange={settings.saveProgress}
       />
     </>
   );
@@ -58,12 +60,16 @@ function SongListView({
   saveEdit,
   initialFilter,
   onFilterChange,
+  initialProgress,
+  onProgressChange,
 }: {
   songs: Song[];
   allTags: string[];
   saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
   initialFilter: PopnFilter;
   onFilterChange: (filter: PopnFilter) => void;
+  initialProgress: PopnProgress;
+  onProgressChange: (progress: PopnProgress) => void;
 }) {
   const levels = useMemo(
     () => [...new Set(songs.map((s) => s.level))].sort((a, b) => b - a),
@@ -93,8 +99,26 @@ function SongListView({
   // With "marked only", charts unmarked here stay listed (shown unmarked) so a
   // misclick can be undone right away. Cleared when the display filter changes.
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  // "---ここまで---" divider, per level: the chart just above it (missing = at the top).
+  // Marking a chart below the divider moves the divider to just below that chart.
+  const [progress, setProgress] = useState(initialProgress);
+  const order = useMemo(() => new Map(songs.map((s, i) => [s.chartId, i])), [songs]);
+  const dividerAfter = level === null ? undefined : progress[level];
+  // Position of the divider in the full song order (-1 = top).
+  const dividerPos = dividerAfter === undefined ? -1 : (order.get(dividerAfter) ?? -1);
+  const updateProgress = (lv: number, chartId: string | null) => {
+    const next = { ...progress };
+    if (chartId === null) delete next[lv];
+    else next[lv] = chartId;
+    setProgress(next);
+    onProgressChange(next);
+  };
+
   const toggleListed = (chartId: string) => {
-    if (markedOnly && marked.has(chartId)) setKept((prev) => new Set(prev).add(chartId));
+    const wasMarked = marked.has(chartId);
+    if (markedOnly && wasMarked) setKept((prev) => new Set(prev).add(chartId));
+    if (!wasMarked && level !== null && order.get(chartId)! > dividerPos)
+      updateProgress(level, chartId);
     toggleMark(chartId);
   };
 
@@ -111,6 +135,9 @@ function SongListView({
   }, [songs, searchText, deferredQuery, level, difficulty, markedOnly, marked, kept]);
 
   const visible = filtered.slice(0, limit);
+  // Index in filtered where the divider goes (charts above it are "done").
+  const dividerIndex =
+    level === null ? null : filtered.filter((s) => order.get(s.chartId)! <= dividerPos).length;
 
   // Render more rows when the sentinel below the list scrolls into view.
   const scroller = useRef<HTMLDivElement>(null);
@@ -132,6 +159,29 @@ function SongListView({
     setLimit(PAGE);
     scroller.current?.scrollTo({ top: 0 });
   };
+
+  const divider =
+    level !== null && dividerIndex !== null ? (
+      <li className="flex items-center gap-2 py-1 text-xs text-neutral-500">
+        <span className="h-px flex-1 bg-neutral-400 dark:bg-neutral-600" aria-hidden="true" />
+        <span className="font-semibold">ここまで</span>
+        <span className="font-mono tabular-nums">
+          {dividerIndex}/{filtered.length}
+          {filtered.length > 0 && `（${Math.round((dividerIndex / filtered.length) * 100)}%）`}
+        </span>
+        <button
+          type="button"
+          disabled={dividerAfter === undefined}
+          onClick={() => {
+            if (confirm(`Lv${level} の「ここまで」を先頭に戻しますか？`)) updateProgress(level, null);
+          }}
+          className="rounded border border-neutral-300 px-1.5 py-0.5 hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
+        >
+          リセット
+        </button>
+        <span className="h-px flex-1 bg-neutral-400 dark:bg-neutral-600" aria-hidden="true" />
+      </li>
+    ) : null;
 
   return (
     <>
@@ -225,16 +275,19 @@ function SongListView({
         className="-mx-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4"
       >
         <ul className="flex flex-col gap-1">
-          {visible.map((s) => (
-            <SongRow
-              key={s.chartId}
-              song={s}
-              marked={marked.has(s.chartId)}
-              canMark={!!signedIn}
-              onToggle={toggleListed}
-              onEdit={signedIn ? editor.open : undefined}
-            />
+          {visible.map((s, i) => (
+            <Fragment key={s.chartId}>
+              {i === dividerIndex && divider}
+              <SongRow
+                song={s}
+                marked={marked.has(s.chartId)}
+                canMark={!!signedIn}
+                onToggle={toggleListed}
+                onEdit={signedIn ? editor.open : undefined}
+              />
+            </Fragment>
           ))}
+          {dividerIndex === filtered.length && visible.length === filtered.length && divider}
         </ul>
         <div ref={sentinel} aria-hidden="true" />
       </div>
