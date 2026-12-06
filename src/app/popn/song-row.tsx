@@ -55,11 +55,12 @@ export function SongRow({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="block min-w-0 hover:underline"
+          // Only the text itself is the link; the rest of the row stays a mark toggle.
+          className="inline-flex max-w-full flex-col items-start align-top hover:underline"
         >
           {/* Some charts have no genre: show the title as the main line instead. */}
-          <span className="block truncate">{s.genre || s.title}</span>
-          {s.genre && <span className="block truncate text-xs text-neutral-500">{s.title}</span>}
+          <span className="max-w-full truncate">{s.genre || s.title}</span>
+          {s.genre && <span className="max-w-full truncate text-xs text-neutral-500">{s.title}</span>}
         </a>
         {s.tags.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
