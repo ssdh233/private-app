@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "icons": "node scripts/generate-icons.mjs",
-    "fetch:popn": "node scripts/fetch-popn.mjs"
+    "fetch:popn": "node scripts/fetch-popn.mjs",
+    "fetch:lol": "node scripts/fetch-lol-counters.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

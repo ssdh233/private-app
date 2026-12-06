@@ -11,6 +11,11 @@ export default function Home() {
               popn
             </Link>
           </li>
+          <li>
+            <Link href="/lol" className="underline underline-offset-4">
+              lol
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>
