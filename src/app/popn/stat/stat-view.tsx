@@ -24,9 +24,15 @@ function Stat({ songs }: { songs: Song[] }) {
   const { signedIn, marked } = useMarks();
   // EX charts only.
   const ex = useMemo(() => songs.filter((s) => s.difficulty === "EX"), [songs]);
+  // Signed in: only levels that have at least one marked chart.
   const levels = useMemo(
-    () => [...new Set(ex.map((s) => s.level))].sort((a, b) => b - a),
-    [ex],
+    () =>
+      [
+        ...new Set(
+          ex.filter((s) => signedIn !== true || marked.has(s.chartId)).map((s) => s.level),
+        ),
+      ].sort((a, b) => b - a),
+    [ex, signedIn, marked],
   );
   // Empty = all levels.
   const [selected, setSelected] = useState<Set<number>>(new Set());
