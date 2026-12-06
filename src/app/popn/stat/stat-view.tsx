@@ -62,14 +62,25 @@ function Stat({ songs }: { songs: Song[] }) {
     return [...byBin.values()].sort((a, b) => a.bin - b.bin);
   }, [ex, selected, marked]);
 
+  // Charts unmarked on this page stay listed (shown unmarked) so a misclick can be
+  // undone right away. They drop out on reload / leaving the page.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  const toggleListed = (chartId: string) => {
+    if (marked.has(chartId)) setKept((prev) => new Set(prev).add(chartId));
+    toggleMark(chartId);
+  };
+
   // Marked EX charts in the selected levels, listed below the chart.
-  const markedSongs = useMemo(
+  const listedSongs = useMemo(
     () =>
       ex.filter(
-        (s) => marked.has(s.chartId) && (selected.size === 0 || selected.has(s.level)),
+        (s) =>
+          (marked.has(s.chartId) || kept.has(s.chartId)) &&
+          (selected.size === 0 || selected.has(s.level)),
       ),
-    [ex, marked, selected],
+    [ex, marked, kept, selected],
   );
+  const listedMarked = listedSongs.filter((s) => marked.has(s.chartId)).length;
 
   const max = Math.max(1, ...rows.map((r) => r.total));
   const totalMarked = rows.reduce((n, r) => n + r.marked, 0);
@@ -226,11 +237,17 @@ function Stat({ songs }: { songs: Song[] }) {
       {signedIn && (
         <section className="mt-8">
           <h2 className="text-base font-semibold">マーク済み譜面</h2>
-          <p className="mb-2 text-sm text-neutral-500">{markedSongs.length} 曲</p>
+          <p className="mb-2 text-sm text-neutral-500">{listedMarked} 曲</p>
           {markError && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>}
           <ul className="flex flex-col gap-1">
-            {markedSongs.map((s) => (
-              <SongRow key={s.chartId} song={s} marked canMark onToggle={toggleMark} />
+            {listedSongs.map((s) => (
+              <SongRow
+                key={s.chartId}
+                song={s}
+                marked={marked.has(s.chartId)}
+                canMark
+                onToggle={toggleListed}
+              />
             ))}
           </ul>
         </section>
