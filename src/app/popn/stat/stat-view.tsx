@@ -34,6 +34,17 @@ function Stat({ songs }: { songs: Song[] }) {
       ].sort((a, b) => b - a),
     [ex, signedIn, marked],
   );
+  // Marked / total EX charts per level, for chip tooltips.
+  const levelCounts = useMemo(() => {
+    const m = new Map<number, { marked: number; total: number }>();
+    for (const s of ex) {
+      const c = m.get(s.level) ?? { marked: 0, total: 0 };
+      c.total += 1;
+      if (marked.has(s.chartId)) c.marked += 1;
+      m.set(s.level, c);
+    }
+    return m;
+  }, [ex, marked]);
   // Empty = all levels.
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
@@ -88,6 +99,11 @@ function Stat({ songs }: { songs: Song[] }) {
               type="button"
               className={chip(selected.has(lv))}
               aria-pressed={selected.has(lv)}
+              title={
+                signedIn
+                  ? `Lv${lv}: マーク済み ${levelCounts.get(lv)?.marked ?? 0} / ${levelCounts.get(lv)?.total ?? 0} 譜面`
+                  : undefined
+              }
               onClick={() => toggle(lv)}
             >
               {lv}
