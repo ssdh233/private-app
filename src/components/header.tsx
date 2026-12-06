@@ -31,7 +31,8 @@ export function Header() {
               <span className="flex min-w-0 items-center gap-1.5">
                 <span className="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
                 <span className="truncate text-neutral-600 dark:text-neutral-400">
-                  {session.user.email}
+                  {/* Single-user site: show the handle instead of the email. */}
+                  ssdh233
                 </span>
               </span>
               <button
