@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useEditor } from "../edit-dialog";
 import { SongRow } from "../song-row";
+import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
@@ -13,16 +15,25 @@ const MARKED = "bg-[#257de0] dark:bg-[#338ced]";
 const UNMARKED = "bg-neutral-200 dark:bg-neutral-700";
 
 export function StatView() {
-  const { songs, error } = useSongs();
+  const { songs, error, allTags, saveEdit } = useSongs();
   if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
   if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  return <Stat songs={songs} />;
+  return <Stat songs={songs} allTags={allTags} saveEdit={saveEdit} />;
 }
 
 type Row = { bin: number; marked: number; total: number };
 
-function Stat({ songs }: { songs: Song[] }) {
+function Stat({
+  songs,
+  allTags,
+  saveEdit,
+}: {
+  songs: Song[];
+  allTags: string[];
+  saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+}) {
   const { signedIn, marked, toggle: toggleMark, error: markError } = useMarks();
+  const editor = useEditor(songs, allTags, saveEdit);
   // EX charts only.
   const ex = useMemo(() => songs.filter((s) => s.difficulty === "EX"), [songs]);
   // Signed in: only levels that have at least one marked chart.
@@ -247,11 +258,13 @@ function Stat({ songs }: { songs: Song[] }) {
                 marked={marked.has(s.chartId)}
                 canMark
                 onToggle={toggleListed}
+                onEdit={signedIn ? editor.open : undefined}
               />
             ))}
           </ul>
         </section>
       )}
+      {editor.dialog}
     </>
   );
 }

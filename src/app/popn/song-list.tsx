@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useMarks } from "./use-marks";
-import { EditDialog } from "./edit-dialog";
+import { useEditor } from "./edit-dialog";
 import { SongRow } from "./song-row";
 import type { ChartEdit } from "./use-edits";
 import { type Song, useSongs } from "./use-songs";
@@ -88,9 +88,7 @@ function SongListView({
   );
   const { signedIn, marked, toggle: toggleMark, error } = useMarks();
   const [limit, setLimit] = useState(PAGE);
-  // Chart being edited; looked up in songs so it reflects saved edits.
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const editing = editingId ? songs.find((s) => s.chartId === editingId) : undefined;
+  const editor = useEditor(songs, allTags, saveEdit);
 
   // With "marked only", charts unmarked here stay listed (shown unmarked) so a
   // misclick can be undone right away. Cleared when the display filter changes.
@@ -234,22 +232,14 @@ function SongListView({
               marked={marked.has(s.chartId)}
               canMark={!!signedIn}
               onToggle={toggleListed}
-              onEdit={signedIn ? (song) => setEditingId(song.chartId) : undefined}
+              onEdit={signedIn ? editor.open : undefined}
             />
           ))}
         </ul>
         <div ref={sentinel} aria-hidden="true" />
       </div>
 
-      {editing && (
-        <EditDialog
-          key={editing.chartId}
-          song={editing}
-          allTags={allTags}
-          onSave={saveEdit}
-          onClose={() => setEditingId(null)}
-        />
-      )}
+      {editor.dialog}
     </>
   );
 }

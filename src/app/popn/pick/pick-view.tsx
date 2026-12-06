@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useEditor } from "../edit-dialog";
 import { SongRow } from "../song-row";
+import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
@@ -12,19 +14,31 @@ const BIN = 10;
 const binOf = (s: Song) => Math.floor(s.realBpm / BIN) * BIN;
 
 export function PickView() {
-  const { songs, error } = useSongs();
+  const { songs, error, allTags, saveEdit } = useSongs();
   if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
   if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  return <Pick songs={songs} />;
+  return <Pick songs={songs} allTags={allTags} saveEdit={saveEdit} />;
 }
 
-function Pick({ songs }: { songs: Song[] }) {
+function Pick({
+  songs,
+  allTags,
+  saveEdit,
+}: {
+  songs: Song[];
+  allTags: string[];
+  saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+}) {
   const { signedIn, marked, loading, toggle: toggleMark, error: markError } = useMarks();
+  const editor = useEditor(songs, allTags, saveEdit);
   // Marked charts only (any difficulty).
   const pool = useMemo(() => songs.filter((s) => marked.has(s.chartId)), [songs, marked]);
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [picked, setPicked] = useState<Song[] | null>(null);
+  // Picked chart ids; rows are looked up in songs so they reflect edits.
+  const [pickedIds, setPickedIds] = useState<string[] | null>(null);
+  const byId = useMemo(() => new Map(songs.map((s) => [s.chartId, s])), [songs]);
+  const picked = pickedIds?.map((id) => byId.get(id)!) ?? null;
 
   const toggleBin = (bin: number) =>
     setSelected((prev) => {
@@ -41,10 +55,10 @@ function Pick({ songs }: { songs: Song[] }) {
       if (!selected.has(binOf(s))) continue;
       byLevel.set(s.level, [...(byLevel.get(s.level) ?? []), s]);
     }
-    setPicked(
+    setPickedIds(
       [...byLevel.entries()]
         .sort(([a], [b]) => b - a)
-        .map(([, list]) => list[Math.floor(Math.random() * list.length)]),
+        .map(([, list]) => list[Math.floor(Math.random() * list.length)].chartId),
     );
   };
 
@@ -114,12 +128,14 @@ function Pick({ songs }: { songs: Song[] }) {
                   marked={marked.has(s.chartId)}
                   canMark={!!signedIn}
                   onToggle={toggleMark}
+                  onEdit={signedIn ? editor.open : undefined}
                 />
               ))}
             </ul>
           )}
         </section>
       )}
+      {editor.dialog}
     </>
   );
 }

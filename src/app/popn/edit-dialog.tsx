@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChartEdit } from "./use-edits";
 import type { Song } from "./use-songs";
 
@@ -172,4 +172,28 @@ export function EditDialog({
       </form>
     </dialog>
   );
+}
+
+/**
+ * Edit-dialog state for a page: `open(song)` shows the editor, `dialog` is the element to render.
+ * The chart is looked up in songs, so the dialog reflects saved edits.
+ */
+export function useEditor(
+  songs: Song[],
+  allTags: string[],
+  onSave: (chartId: string, edit: ChartEdit) => Promise<string | null>,
+) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId ? songs.find((s) => s.chartId === editingId) : undefined;
+  const open = useCallback((song: Song) => setEditingId(song.chartId), []);
+  const dialog = editing ? (
+    <EditDialog
+      key={editing.chartId}
+      song={editing}
+      allTags={allTags}
+      onSave={onSave}
+      onClose={() => setEditingId(null)}
+    />
+  ) : null;
+  return { open, dialog };
 }
