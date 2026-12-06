@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { href: "/popn", label: "一覧", key: "list" },
   { href: "/popn/stat", label: "統計", key: "stat" },
+  { href: "/popn/pick", label: "選曲", key: "pick" },
 ] as const;
 
 export function PopnNav({ active }: { active: (typeof TABS)[number]["key"] }) {
