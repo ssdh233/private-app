@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useEditor } from "../edit-dialog";
+import { bpmBin, bpmBinRange } from "../bpm-bin";
 import { SongRow } from "../song-row";
 import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
-
-/** BPM bin width: 110-119 -> "110+". */
-const BIN = 10;
 
 const MARKED = "bg-[#257de0] dark:bg-[#338ced]";
 const UNMARKED = "bg-neutral-200 dark:bg-neutral-700";
@@ -64,7 +62,7 @@ function Stat({
     const byBin = new Map<number, Row>();
     for (const s of ex) {
       if (selected.size > 0 && !selected.has(s.level)) continue;
-      const bin = Math.floor(s.realBpm / BIN) * BIN;
+      const bin = bpmBin(s.realBpm);
       const row = byBin.get(bin) ?? { bin, marked: 0, total: 0 };
       row.total += 1;
       if (marked.has(s.chartId)) row.marked += 1;
@@ -207,13 +205,13 @@ function Stat({
                 <tr
                   key={r.bin}
                   className="group"
-                  title={`BPM ${r.bin}〜${r.bin + BIN - 1}: マーク済み ${r.marked} / 未マーク ${unmarked} / 合計 ${r.total}（${pct}%）`}
+                  title={`BPM ${bpmBinRange(r.bin)}: マーク済み ${r.marked} / 未マーク ${unmarked} / 合計 ${r.total}（${pct}%）`}
                 >
                   <th
                     scope="row"
                     className="w-12 pr-2 text-right font-mono text-xs font-normal text-neutral-600 dark:text-neutral-400"
                   >
-                    {r.bin}+
+                    {r.bin}
                   </th>
                   <td className="py-0.5">
                     <div

@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useEditor } from "../edit-dialog";
+import { bpmBin, bpmBinRange } from "../bpm-bin";
 import { SongRow } from "../song-row";
 import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
-/** BPM bins centered on multiples of 10: 96-105 -> "100", 106-115 -> "110". */
-const BIN = 10;
-
-const binOf = (s: Song) => Math.floor((s.realBpm + 4) / BIN) * BIN;
+const binOf = (s: Song) => bpmBin(s.realBpm);
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
@@ -94,7 +92,7 @@ function Pick({
               type="button"
               className={chip(selected.has(bin))}
               aria-pressed={selected.has(bin)}
-              title={`BPM ${bin - 4}〜${bin + 5}`}
+              title={`BPM ${bpmBinRange(bin)}`}
               onClick={() => toggleBin(bin)}
             >
               {bin}
