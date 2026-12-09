@@ -723,7 +723,7 @@ function WinLoss({ record: { w, l } }) {
     <span className="winloss">
       <b className="win">{w}勝</b> <b className="loss">{l}敗</b>
       <span className="label" style={{ marginLeft: 6 }}>
-        {n ? `勝率 ${Math.round((w / n) * 100)}%` : "-"}
+        {n ? `${n}試合 · 勝率 ${Math.round((w / n) * 100)}%` : "-"}
       </span>
     </span>
   );
