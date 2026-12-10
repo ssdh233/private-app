@@ -38,20 +38,39 @@ const airedKey = (a: Anime) => {
   return keys.length ? Math.max(...keys) : -1;
 };
 
-/** Header for the 放送時期 sort: the latest part aired, e.g. "2024年春". */
+/** Header of the 放送時期 sort, e.g. "2024年春"; null = no date. */
+const partLabel = (p: Part) => (p.airedYear === null ? null : `${p.airedYear}年${p.airedSeason ?? ""}`);
+const NO_DATE = "放送時期なし";
+
+/** Header for the 放送時期 sort: the latest part aired. */
 const airedLabel = (a: Anime) => {
   const dated = a.parts.filter((p) => p.airedYear !== null);
-  if (!dated.length) return "放送時期なし";
-  const p = dated.reduce((x, y) => (partKey(y) > partKey(x) ? y : x));
-  return `${p.airedYear}年${p.airedSeason ?? ""}`;
+  if (!dated.length) return NO_DATE;
+  return partLabel(dated.reduce((x, y) => (partKey(y) > partKey(x) ? y : x)))!;
 };
+
+/** One row of the list; sorted by 放送時期, an anime is listed under every season it aired in. */
+type Entry = { anime: Anime; label: string | null };
+
+const airedEntries = (list: Anime[]): Entry[] =>
+  list
+    .flatMap((anime) => {
+      const seen = new Map<string, number>();
+      for (const p of anime.parts) {
+        const label = partLabel(p);
+        if (label !== null && !seen.has(label)) seen.set(label, partKey(p));
+      }
+      return seen.size ? [...seen].map(([label, key]) => ({ anime, label, key })) : [{ anime, label: NO_DATE, key: -1 }];
+    })
+    // A year without a season ties with 冬 of that year; the label keeps each header in one block.
+    .sort((a, b) => b.key - a.key || a.label.localeCompare(b.label) || compare.added(a.anime, b.anime))
+    .map(({ anime, label }) => ({ anime, label }));
 
 const partText = (p: Part) =>
   [p.sub || null, p.airedYear && `${p.airedYear}${p.airedSeason ?? ""}`].filter(Boolean).join(" ");
 
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
-  // A year without a season ties with 冬 of that year; the label keeps each header in one block.
   aired: (a, b) => airedKey(b) - airedKey(a) || airedLabel(a).localeCompare(airedLabel(b)),
   watched: (a, b) =>
     (b.lastWatched ? 1 : 0) - (a.lastWatched ? 1 : 0) ||
@@ -93,6 +112,10 @@ export function AnimeList() {
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
   }, [items, query, flagFilter, sourceFilter, sort]);
+  const entries = useMemo<Entry[]>(
+    () => (sort === "aired" ? airedEntries(shown) : shown.map((anime) => ({ anime, label: null }))),
+    [shown, sort],
+  );
 
   if (signedOut)
     return (
@@ -190,17 +213,16 @@ export function AnimeList() {
         <p className="text-sm text-neutral-500">まだありません。「＋ 追加」から登録してください</p>
       ) : (
         <ul className="flex flex-col divide-y divide-neutral-200 pb-8 dark:divide-neutral-800">
-          {shown.map((a, i) => {
-            const label = sort === "aired" ? airedLabel(a) : null;
-            const header = label !== null && (i === 0 || airedLabel(shown[i - 1]) !== label);
+          {entries.map(({ anime: a, label }, i) => {
+            const header = label !== null && (i === 0 || entries[i - 1].label !== label);
             return (
-              <li key={a.id}>
+              <li key={`${a.id}-${label}`}>
                 {header && (
                   <h2 className="sticky top-0 z-10 -mb-px border-b border-neutral-200 bg-white/90 pt-3 pb-1 text-sm font-semibold backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
                     {label}
                   </h2>
                 )}
-                <AnimeRow anime={a} onClick={() => setEditing(a)} />
+                <AnimeRow anime={a} highlight={label} onClick={() => setEditing(a)} />
               </li>
             );
           })}
@@ -224,7 +246,7 @@ export function AnimeList() {
 /** Parts shown before "もっと見る". */
 const PARTS_SHOWN = 3;
 
-function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) {
+function AnimeRow({ anime: a, highlight, onClick }: { anime: Anime; highlight: string | null; onClick: () => void }) {
   const [open, setOpen] = useState(false);
   // Whether the clamped comment / title are cut off (measured, so short ones get no button).
   const commentRef = useRef<HTMLParagraphElement>(null);
@@ -236,8 +258,11 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
       !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
     setCut(over(commentRef.current) || over(titleRef.current));
   }, [open, a.comment, a.title]);
-  const more = a.parts.length > PARTS_SHOWN || cut;
-  const parts = open ? a.parts : a.parts.slice(0, PARTS_SHOWN);
+  const hit = (p: Part) => highlight !== null && partLabel(p) === highlight;
+  // Collapsed: the first few, plus the parts of this header so they are never hidden.
+  const parts = open ? a.parts : a.parts.filter((p, i) => i < PARTS_SHOWN || hit(p));
+  const hidden = a.parts.length - parts.length;
+  const more = hidden > 0 || (open && a.parts.length > PARTS_SHOWN) || cut;
 
   return (
     // The whole row opens the editor; the title button is the keyboard way in.
@@ -268,7 +293,10 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
         {parts.length > 0 && (
           <ul className="flex flex-col text-xs text-neutral-500">
             {parts.map((p, i) => (
-              <li key={i} className={open ? "" : "truncate"}>
+              <li
+                key={i}
+                className={`${open ? "" : "truncate"} ${hit(p) ? "font-semibold text-[#257de0]" : ""}`}
+              >
                 {partText(p) || "-"}
               </li>
             ))}
@@ -307,8 +335,8 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
           >
             {open
               ? "閉じる"
-              : a.parts.length > PARTS_SHOWN
-                ? `もっと見る（他 ${a.parts.length - PARTS_SHOWN} 件）`
+              : hidden > 0
+                ? `もっと見る（他 ${hidden} 件）`
                 : "もっと見る"}
           </button>
         )}
