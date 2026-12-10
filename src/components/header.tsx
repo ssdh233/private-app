@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
@@ -54,8 +55,68 @@ export function Header() {
               </button>
             </>
           )}
+
+          <SiteMenu />
         </div>
       </div>
     </header>
+  );
+}
+
+/** "⋯" popup: the top page and every section, from anywhere. */
+function SiteMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  // Close on navigation, outside click and Escape.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const links = [["/", "private（トップ）"], ...Object.entries(SECTIONS).map(([k, t]) => [`/${k}`, t])];
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-label="メニュー"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="rounded-md border border-neutral-300 px-2 py-1 dark:border-neutral-700"
+      >
+        ⋯
+      </button>
+      {open && (
+        <ul className="absolute right-0 mt-1 min-w-40 rounded-md border border-neutral-200 bg-white py-1 shadow-lg dark:border-neutral-800 dark:bg-neutral-950">
+          {links.map(([href, label]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                onClick={() => setOpen(false)}
+                className="block px-3 py-1.5 whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-900"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
