@@ -22,6 +22,7 @@ export type AnimeInput = {
   airedYear: number | null;
   airedSeason: Season | null;
   flags: string[];
+  comment: string | null;
   anilistId: number | null;
 };
 
@@ -37,6 +38,7 @@ type Row = {
   aired_year: number | null;
   aired_season: Season | null;
   flags: string[] | null;
+  comment: string | null;
   anilist_id: number | null;
   created_at: string;
 };
@@ -51,6 +53,7 @@ const fromRow = (r: Row): Anime => ({
   airedYear: r.aired_year,
   airedSeason: r.aired_season,
   flags: r.flags ?? [],
+  comment: r.comment,
   anilistId: r.anilist_id,
   createdAt: r.created_at,
 });
@@ -64,6 +67,7 @@ const toRow = (a: AnimeInput) => ({
   aired_year: a.airedYear,
   aired_season: a.airedSeason,
   flags: a.flags,
+  comment: a.comment,
   anilist_id: a.anilistId,
 });
 

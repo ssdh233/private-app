@@ -39,6 +39,7 @@ export function AnimeDialog({
   const [airedYear, setAiredYear] = useState(anime?.airedYear ? String(anime.airedYear) : "");
   const [airedSeason, setAiredSeason] = useState<Season | "">(anime?.airedSeason ?? "");
   const [flags, setFlags] = useState(anime?.flags ?? []);
+  const [comment, setComment] = useState(anime?.comment ?? "");
   const [anilistId, setAnilistId] = useState(anime?.anilistId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +110,7 @@ export function AnimeDialog({
       airedYear: yearValue,
       airedSeason: airedSeason || null,
       flags,
+      comment: comment.trim() || null,
       anilistId,
     });
     setBusy(false);
@@ -263,6 +265,16 @@ export function AnimeDialog({
         </div>
 
         <ChipInput label="フラグ" values={flags} onChange={setFlags} suggestions={suggestions.flags} />
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>コメント</span>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            rows={3}
+            className={`${INPUT_CLASS} resize-y`}
+          />
+        </label>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

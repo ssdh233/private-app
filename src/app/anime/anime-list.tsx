@@ -67,7 +67,9 @@ export function AnimeList() {
       .filter(
         (a) =>
           !q ||
-          normalize([a.title, a.sub, a.studio ?? "", a.source ?? "", ...a.flags].join(" ")).includes(q),
+          normalize(
+            [a.title, a.sub, a.studio ?? "", a.source ?? "", a.comment ?? "", ...a.flags].join(" "),
+          ).includes(q),
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
   }, [items, query, flagFilter, sourceFilter, sort]);
@@ -211,6 +213,11 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
                 {f}
               </span>
             ))}
+          </span>
+        )}
+        {a.comment && (
+          <span className="mt-0.5 line-clamp-2 text-xs whitespace-pre-line text-neutral-700 dark:text-neutral-300">
+            {a.comment}
           </span>
         )}
       </span>
