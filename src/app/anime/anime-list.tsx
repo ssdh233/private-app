@@ -218,7 +218,7 @@ export function AnimeList() {
             return (
               <li key={`${a.id}-${label}`}>
                 {header && (
-                  <h2 className="sticky top-0 z-10 -mb-px border-b border-neutral-200 bg-white/90 pt-3 pb-1 text-sm font-semibold backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
+                  <h2 className="sticky top-[49px] z-10 -mb-px border-b border-neutral-200 bg-white/90 pt-3 pb-1 text-sm font-semibold backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
                     {label}
                   </h2>
                 )}

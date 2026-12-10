@@ -19,7 +19,7 @@ export function Header() {
   const title = SECTIONS[section];
 
   return (
-    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
+    <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
       <div className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 px-4">
         <Link href={title ? `/${section}` : "/"} className="truncate font-semibold">
           {title ?? "private"}
