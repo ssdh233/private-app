@@ -38,25 +38,16 @@ export function Header() {
           )}
 
           {session && (
-            <>
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span className="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
-                <span className="truncate text-neutral-600 dark:text-neutral-400">
-                  {/* Single-user site: show the handle instead of the email. */}
-                  ssdh233
-                </span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
+              <span className="truncate text-neutral-600 dark:text-neutral-400">
+                {/* Single-user site: show the handle instead of the email. */}
+                ssdh233
               </span>
-              <button
-                type="button"
-                onClick={() => supabase?.auth.signOut()}
-                className="shrink-0 rounded-md border border-neutral-300 px-3 py-1 dark:border-neutral-700"
-              >
-                ログアウト
-              </button>
-            </>
+            </span>
           )}
 
-          <SiteMenu />
+          <SiteMenu signedIn={!!session} />
         </div>
       </div>
     </header>
@@ -64,7 +55,7 @@ export function Header() {
 }
 
 /** "⋯" popup: the top page and every section, from anywhere. */
-function SiteMenu() {
+function SiteMenu({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -115,6 +106,20 @@ function SiteMenu() {
               </Link>
             </li>
           ))}
+          {signedIn && (
+            <li className="mt-1 border-t border-neutral-200 pt-1 dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  supabase?.auth.signOut();
+                }}
+                className="block w-full px-3 py-1.5 text-left whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-900"
+              >
+                ログアウト
+              </button>
+            </li>
+          )}
         </ul>
       )}
     </div>
