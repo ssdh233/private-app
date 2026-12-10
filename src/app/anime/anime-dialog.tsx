@@ -15,11 +15,6 @@ export type Suggestions = {
   flags: string[];
 };
 
-const thisMonth = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
-
 /** Add or edit one anime. `anime` null = new entry. Render with a key per entry. */
 export function AnimeDialog({
   anime,
@@ -43,7 +38,6 @@ export function AnimeDialog({
   const [studio, setStudio] = useState(anime?.studio ?? "");
   const [airedYear, setAiredYear] = useState(anime?.airedYear ? String(anime.airedYear) : "");
   const [airedSeason, setAiredSeason] = useState<Season | "">(anime?.airedSeason ?? "");
-  const [watched, setWatched] = useState(anime?.watched ?? (anime ? "" : thisMonth()));
   const [flags, setFlags] = useState(anime?.flags ?? []);
   const [anilistId, setAnilistId] = useState(anime?.anilistId ?? null);
   const [busy, setBusy] = useState(false);
@@ -114,7 +108,6 @@ export function AnimeDialog({
       studio: studio.trim() || null,
       airedYear: yearValue,
       airedSeason: airedSeason || null,
-      watched: watched.trim() || null,
       flags,
       anilistId,
     });
@@ -240,44 +233,33 @@ export function AnimeDialog({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex min-w-0 flex-col gap-1 text-sm">
-            <span>放送時期</span>
-            <div className="flex gap-1">
-              <input
-                type="number"
-                inputMode="numeric"
-                aria-label="放送年"
-                value={airedYear}
-                onChange={(e) => setAiredYear(e.target.value)}
-                placeholder="年"
-                className={`${INPUT_CLASS} font-mono`}
-              />
-              <select
-                aria-label="放送クール"
-                value={airedSeason}
-                onChange={(e) => setAiredSeason(e.target.value as Season | "")}
-                className={`${INPUT_CLASS} w-auto`}
-              >
-                <option value="">-</option>
-                {SEASONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {yearInvalid && <span className="text-xs text-red-600">年が正しくありません</span>}
-          </div>
-          <label className="flex min-w-0 flex-col gap-1 text-sm">
-            <span>見た時期</span>
+        <div className="flex flex-col gap-1 text-sm">
+          <span>放送時期</span>
+          <div className="flex w-48 gap-1">
             <input
-              value={watched}
-              onChange={(e) => setWatched(e.target.value)}
-              placeholder="2024-03"
+              type="number"
+              inputMode="numeric"
+              aria-label="放送年"
+              value={airedYear}
+              onChange={(e) => setAiredYear(e.target.value)}
+              placeholder="年"
               className={`${INPUT_CLASS} font-mono`}
             />
-          </label>
+            <select
+              aria-label="放送クール"
+              value={airedSeason}
+              onChange={(e) => setAiredSeason(e.target.value as Season | "")}
+              className={`${INPUT_CLASS} w-auto`}
+            >
+              <option value="">-</option>
+              {SEASONS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          {yearInvalid && <span className="text-xs text-red-600">年が正しくありません</span>}
         </div>
 
         <ChipInput label="フラグ" values={flags} onChange={setFlags} suggestions={suggestions.flags} />

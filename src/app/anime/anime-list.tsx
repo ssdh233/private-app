@@ -8,9 +8,8 @@ import { type Anime, SEASONS, SOURCES, useAnime } from "./use-anime";
 const SELECT_CLASS =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
 
-type Sort = "watched" | "aired" | "added" | "title";
+type Sort = "aired" | "added" | "title";
 const SORTS: { value: Sort; label: string }[] = [
-  { value: "watched", label: "見た時期" },
   { value: "aired", label: "放送時期" },
   { value: "added", label: "追加順" },
   { value: "title", label: "名前" },
@@ -37,8 +36,6 @@ const airedKey = (a: Anime) =>
 
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
-  watched: (a, b) =>
-    (b.watched ? 1 : 0) - (a.watched ? 1 : 0) || (b.watched ?? "").localeCompare(a.watched ?? ""),
   aired: (a, b) => airedKey(b) - airedKey(a),
   added: (a, b) => b.createdAt.localeCompare(a.createdAt),
   title: (a, b) => a.title.localeCompare(b.title, "ja") || a.sub.localeCompare(b.sub, "ja", { numeric: true }),
@@ -50,7 +47,7 @@ export function AnimeList() {
   const [query, setQuery] = useState("");
   const [flagFilter, setFlagFilter] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState("");
-  const [sort, setSort] = useState<Sort>("watched");
+  const [sort, setSort] = useState<Sort>("aired");
 
   const suggestions = useMemo<Suggestions>(() => {
     const list = items ?? [];
@@ -207,16 +204,15 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
             .filter(Boolean)
             .join(" / ")}
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-1">
-          {a.watched && (
-            <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">視聴 {a.watched}</span>
-          )}
-          {a.flags.map((f) => (
-            <span key={f} className="rounded bg-neutral-200 px-1.5 text-xs dark:bg-neutral-800">
-              {f}
-            </span>
-          ))}
-        </span>
+        {a.flags.length > 0 && (
+          <span className="mt-0.5 flex flex-wrap items-center gap-1">
+            {a.flags.map((f) => (
+              <span key={f} className="rounded bg-neutral-200 px-1.5 text-xs dark:bg-neutral-800">
+                {f}
+              </span>
+            ))}
+          </span>
+        )}
       </span>
     </button>
   );
