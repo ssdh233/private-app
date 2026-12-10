@@ -87,14 +87,16 @@ export function AnimeDialog({
     list: Candidate[] | null;
     error: string | null;
   } | null>(null);
+  // The search keyword follows the title until it is edited (null = follows).
+  const [ownKeyword, setOwnKeyword] = useState<string | null>(null);
+  const keyword = (ownKeyword ?? title).trim();
   useEffect(() => {
-    const t = title.trim();
-    if (!t || (anime && t === anime.title)) return;
+    if (!keyword || (anime && ownKeyword === null && keyword === anime.title)) return;
     // Already searched (this effect re-runs when query changes).
-    if (query?.title === t) return;
-    const timer = setTimeout(() => setQuery({ title: t }), 1000);
+    if (query?.title === keyword) return;
+    const timer = setTimeout(() => setQuery({ title: keyword }), 1000);
     return () => clearTimeout(timer);
-  }, [title, anime, query]);
+  }, [keyword, anime, ownKeyword, query]);
   useEffect(() => {
     if (!query) return;
     let cancelled = false;
@@ -119,7 +121,7 @@ export function AnimeDialog({
       return;
     }
     const part: Part = {
-      sub: subFor(c, title) ?? c.title,
+      sub: subFor(c, title) ?? subFor(c, keyword) ?? c.title,
       studio: c.studio,
       airedYear: c.airedYear,
       airedSeason: c.airedSeason,
@@ -191,12 +193,42 @@ export function AnimeDialog({
           <Datalist id={`${id}-titles`} values={suggestions.titles} />
         </label>
 
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor={`${id}-keyword`}>候補の検索キーワード</label>
+          <div className="flex gap-1">
+            <input
+              id={`${id}-keyword`}
+              type="search"
+              value={ownKeyword ?? title}
+              onChange={(e) => setOwnKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter searches now instead of saving the form.
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  if (keyword) setQuery({ title: keyword });
+                }
+              }}
+              placeholder="アニメの名前で検索します"
+              className={INPUT_CLASS}
+            />
+            {ownKeyword !== null && (
+              <button
+                type="button"
+                onClick={() => setOwnKeyword(null)}
+                className="shrink-0 rounded-md border border-neutral-300 px-2 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+              >
+                名前に戻す
+              </button>
+            )}
+          </div>
+        </div>
+
         <CandidateList
           candidates={candidates?.title === query?.title ? candidates : null}
           searching={searching}
           selectedIds={selectedIds}
           onToggle={toggle}
-          onSearch={anime && title.trim() && !query ? () => setQuery({ title: title.trim() }) : null}
+          onSearch={anime && keyword && !query ? () => setQuery({ title: keyword }) : null}
           onRetry={() => {
             if (!query) return;
             setCandidates(null);
