@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { type Candidate, findCandidates, subFor } from "./anilist";
-import { type Anime, type AnimeInput, type Season, SEASONS, SOURCES } from "./use-anime";
+import { type Anime, type AnimeInput, type Part, partKey, type Season, SEASONS, SOURCES } from "./use-anime";
 
 const INPUT_CLASS =
   "w-full min-w-0 rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
@@ -14,6 +14,41 @@ export type Suggestions = {
   studios: string[];
   flags: string[];
 };
+
+/** A part as edited in the form (year as typed). */
+type PartDraft = {
+  /** React key */
+  key: number;
+  sub: string;
+  studio: string;
+  airedYear: string;
+  airedSeason: Season | "";
+  anilistId: number | null;
+};
+
+let nextKey = 0;
+const toDraft = (p: Part): PartDraft => ({
+  key: nextKey++,
+  sub: p.sub,
+  studio: p.studio ?? "",
+  airedYear: p.airedYear === null ? "" : String(p.airedYear),
+  airedSeason: p.airedSeason ?? "",
+  anilistId: p.anilistId,
+});
+
+const parseYear = (text: string): number | null | undefined => {
+  if (text.trim() === "") return null;
+  const y = Number(text);
+  return Number.isInteger(y) && y >= 1900 && y <= 2200 ? y : undefined; // undefined = invalid
+};
+
+const fromDraft = (d: PartDraft): Part => ({
+  sub: d.sub.trim(),
+  studio: d.studio.trim() || null,
+  airedYear: parseYear(d.airedYear) ?? null,
+  airedSeason: d.airedSeason || null,
+  anilistId: d.anilistId,
+});
 
 /** Add or edit one anime. `anime` null = new entry. Render with a key per entry. */
 export function AnimeDialog({
@@ -32,15 +67,11 @@ export function AnimeDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [title, setTitle] = useState(anime?.title ?? "");
-  const [sub, setSub] = useState(anime?.sub ?? "");
   const [thumbnail, setThumbnail] = useState(anime?.thumbnail ?? "");
   const [source, setSource] = useState(anime?.source ?? "");
-  const [studio, setStudio] = useState(anime?.studio ?? "");
-  const [airedYear, setAiredYear] = useState(anime?.airedYear ? String(anime.airedYear) : "");
-  const [airedSeason, setAiredSeason] = useState<Season | "">(anime?.airedSeason ?? "");
+  const [parts, setParts] = useState<PartDraft[]>(() => (anime?.parts ?? []).map(toDraft));
   const [flags, setFlags] = useState(anime?.flags ?? []);
   const [comment, setComment] = useState(anime?.comment ?? "");
-  const [anilistId, setAnilistId] = useState(anime?.anilistId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,73 +79,74 @@ export function AnimeDialog({
     dialog.current?.showModal();
   }, []);
 
-  // Autofill candidates: searched shortly after the title/sub stop changing.
-  // An existing entry is not searched until its title/sub is edited (or on demand).
-  const [query, setQuery] = useState<{ title: string; sub: string } | null>(null);
+  // Autofill candidates: searched shortly after the title stops changing.
+  // An existing entry is not searched until its title is edited (or on demand).
+  const [query, setQuery] = useState<{ title: string } | null>(null);
   const [candidates, setCandidates] = useState<{
-    key: string;
+    title: string;
     list: Candidate[] | null;
     error: string | null;
   } | null>(null);
-  // The sub last filled in from a candidate; it is replaced by the next pick unless edited.
-  const [autoSub, setAutoSub] = useState<string | null>(null);
   useEffect(() => {
     const t = title.trim();
-    if (!t || (anime && t === anime.title && sub.trim() === anime.sub)) return;
+    if (!t || (anime && t === anime.title)) return;
     // Already searched (this effect re-runs when query changes).
-    if (query?.title === t && query.sub === sub.trim()) return;
-    // Filling the sub from a candidate does not search again.
-    if (query?.title === t && autoSub !== null && sub === autoSub) return;
-    const timer = setTimeout(() => setQuery({ title: t, sub: sub.trim() }), 1000);
+    if (query?.title === t) return;
+    const timer = setTimeout(() => setQuery({ title: t }), 1000);
     return () => clearTimeout(timer);
-  }, [title, sub, anime, query, autoSub]);
-  const queryKey = query ? `${query.title}\n${query.sub}` : null;
+  }, [title, anime, query]);
   useEffect(() => {
     if (!query) return;
     let cancelled = false;
-    const key = `${query.title}\n${query.sub}`;
-    findCandidates(query.title, query.sub).then(
-      (list) => !cancelled && setCandidates({ key, list, error: null }),
+    findCandidates(query.title).then(
+      (list) => !cancelled && setCandidates({ title: query.title, list, error: null }),
       (e: unknown) =>
-        !cancelled && setCandidates({ key, list: null, error: e instanceof Error ? e.message : String(e) }),
+        !cancelled &&
+        setCandidates({ title: query.title, list: null, error: e instanceof Error ? e.message : String(e) }),
     );
     return () => {
       cancelled = true;
     };
   }, [query]);
-  const searching = queryKey !== null && candidates?.key !== queryKey;
+  const searching = query !== null && candidates?.title !== query.title;
 
-  const apply = (c: Candidate) => {
-    setAnilistId(c.anilistId);
-    const s = subFor(c, title);
-    if (s !== null && (sub.trim() === "" || sub === autoSub)) {
-      setSub(s);
-      setAutoSub(s);
+  const selectedIds = new Set(parts.map((p) => p.anilistId).filter((x): x is number => x !== null));
+
+  /** Selecting a candidate adds it as a part (in broadcast order); selecting it again removes it. */
+  const toggle = (c: Candidate) => {
+    if (selectedIds.has(c.anilistId)) {
+      setParts(parts.filter((p) => p.anilistId !== c.anilistId));
+      return;
     }
-    if (c.thumbnail) setThumbnail(c.thumbnail);
-    if (c.source) setSource(c.source);
-    if (c.studio) setStudio(c.studio);
-    if (c.airedYear) setAiredYear(String(c.airedYear));
-    if (c.airedSeason) setAiredSeason(c.airedSeason);
+    const part: Part = {
+      sub: subFor(c, title) ?? c.title,
+      studio: c.studio,
+      airedYear: c.airedYear,
+      airedSeason: c.airedSeason,
+      anilistId: c.anilistId,
+    };
+    setParts(
+      [...parts, toDraft(part)].sort((a, b) => partKey(fromDraft(a)) - partKey(fromDraft(b))),
+    );
+    if (!thumbnail.trim() && c.thumbnail) setThumbnail(c.thumbnail);
+    if (!source && c.source) setSource(c.source);
   };
 
-  const yearValue = airedYear.trim() === "" ? null : Number(airedYear);
-  const yearInvalid = yearValue !== null && !(Number.isInteger(yearValue) && yearValue >= 1900 && yearValue <= 2200);
+  const updatePart = (key: number, change: Partial<PartDraft>) =>
+    setParts(parts.map((p) => (p.key === key ? { ...p, ...change } : p)));
+
+  const yearInvalid = parts.some((p) => parseYear(p.airedYear) === undefined);
   const canSave = title.trim() !== "" && !yearInvalid && !busy;
 
   const save = async () => {
     setBusy(true);
     const err = await onSave(anime?.id ?? null, {
       title: title.trim(),
-      sub: sub.trim(),
       thumbnail: thumbnail.trim() || null,
       source: source || null,
-      studio: studio.trim() || null,
-      airedYear: yearValue,
-      airedSeason: airedSeason || null,
+      parts: parts.map(fromDraft),
       flags,
       comment: comment.trim() || null,
-      anilistId,
     });
     setBusy(false);
     if (err) setError(`保存に失敗しました: ${err}`);
@@ -122,7 +154,7 @@ export function AnimeDialog({
   };
 
   const del = async () => {
-    if (!anime || !confirm(`「${anime.title}${anime.sub ? ` ${anime.sub}` : ""}」を削除しますか？`)) return;
+    if (!anime || !confirm(`「${anime.title}」を削除しますか？`)) return;
     setBusy(true);
     const err = await onDelete(anime.id);
     setBusy(false);
@@ -146,48 +178,112 @@ export function AnimeDialog({
       >
         <p className="font-semibold">{anime ? "編集" : "アニメを追加"}</p>
 
-        <div className="grid grid-cols-[2fr_1fr] gap-2">
-          <label className="flex min-w-0 flex-col gap-1 text-sm">
-            <span>アニメの名前</span>
-            <input
-              list={`${id}-titles`}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              autoFocus={!anime}
-              className={INPUT_CLASS}
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-sm">
-            <span>サブ</span>
-            <input
-              list={`${id}-subs`}
-              value={sub}
-              onChange={(e) => setSub(e.target.value)}
-              placeholder="第2期 など"
-              className={INPUT_CLASS}
-            />
-          </label>
+        <label className="flex min-w-0 flex-col gap-1 text-sm">
+          <span>アニメの名前</span>
+          <input
+            list={`${id}-titles`}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            autoFocus={!anime}
+            className={INPUT_CLASS}
+          />
           <Datalist id={`${id}-titles`} values={suggestions.titles} />
-          <Datalist id={`${id}-subs`} values={suggestions.subs} />
-        </div>
+        </label>
 
         <CandidateList
-          candidates={candidates?.key === queryKey ? candidates : null}
+          candidates={candidates?.title === query?.title ? candidates : null}
           searching={searching}
-          selectedId={anilistId}
-          onApply={apply}
-          onSearch={
-            anime && title.trim() && !query
-              ? () => setQuery({ title: title.trim(), sub: sub.trim() })
-              : null
-          }
+          selectedIds={selectedIds}
+          onToggle={toggle}
+          onSearch={anime && title.trim() && !query ? () => setQuery({ title: title.trim() }) : null}
           onRetry={() => {
             if (!query) return;
             setCandidates(null);
             setQuery({ ...query });
           }}
         />
+
+        <div className="flex flex-col gap-1 text-sm">
+          <span>サブ・制作会社・放送時期</span>
+          {parts.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {parts.map((p) => (
+                <li
+                  key={p.key}
+                  className="flex flex-col gap-1 rounded-md border border-neutral-200 p-2 dark:border-neutral-800"
+                >
+                  <div className="flex gap-1">
+                    <input
+                      list={`${id}-subs`}
+                      aria-label="サブ"
+                      value={p.sub}
+                      onChange={(e) => updatePart(p.key, { sub: e.target.value })}
+                      placeholder="サブ（第2期 など、空欄可）"
+                      className={INPUT_CLASS}
+                    />
+                    <button
+                      type="button"
+                      aria-label="この行を削除"
+                      onClick={() => setParts(parts.filter((x) => x.key !== p.key))}
+                      className="shrink-0 rounded px-2 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="flex gap-1">
+                    <input
+                      list={`${id}-studios`}
+                      aria-label="制作会社"
+                      value={p.studio}
+                      onChange={(e) => updatePart(p.key, { studio: e.target.value })}
+                      placeholder="制作会社"
+                      className={INPUT_CLASS}
+                    />
+                    <div className="flex w-36 shrink-0 gap-1">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        aria-label="放送年"
+                        value={p.airedYear}
+                        onChange={(e) => updatePart(p.key, { airedYear: e.target.value })}
+                        placeholder="年"
+                        className={`${INPUT_CLASS} font-mono ${
+                          parseYear(p.airedYear) === undefined ? "border-red-500 dark:border-red-500" : ""
+                        }`}
+                      />
+                      <select
+                        aria-label="放送クール"
+                        value={p.airedSeason}
+                        onChange={(e) => updatePart(p.key, { airedSeason: e.target.value as Season | "" })}
+                        className={`${INPUT_CLASS} w-auto`}
+                      >
+                        <option value="">-</option>
+                        {SEASONS.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Datalist id={`${id}-subs`} values={suggestions.subs} />
+          <Datalist id={`${id}-studios`} values={suggestions.studios} />
+          {yearInvalid && <span className="text-xs text-red-600">年が正しくありません</span>}
+          <button
+            type="button"
+            onClick={() =>
+              setParts([...parts, toDraft({ sub: "", studio: null, airedYear: null, airedSeason: null, anilistId: null })])
+            }
+            className="self-start rounded border border-dashed border-neutral-400 px-2 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-600 dark:text-neutral-400 dark:hover:bg-neutral-900"
+          >
+            ＋ 手動で追加
+          </button>
+        </div>
 
         <div className="flex gap-3">
           <div className="aspect-[2/3] w-20 shrink-0 overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
@@ -207,69 +303,29 @@ export function AnimeDialog({
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span>制作会社</span>
-              <input
-                list={`${id}-studios`}
-                value={studio}
-                onChange={(e) => setStudio(e.target.value)}
-                className={INPUT_CLASS}
-              />
-              <Datalist id={`${id}-studios`} values={suggestions.studios} />
-            </label>
+            <div className="flex flex-col gap-1 text-sm">
+              <span>分類</span>
+              <div role="radiogroup" aria-label="分類" className="flex flex-wrap gap-1">
+                {SOURCES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={source === s}
+                    // Tapping the selected one clears it.
+                    onClick={() => setSource(source === s ? "" : s)}
+                    className={`rounded-md border px-2 py-0.5 text-xs ${
+                      source === s
+                        ? "border-[#257de0] bg-[#257de0] text-white"
+                        : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div className="flex flex-col gap-1 text-sm">
-          <span>分類</span>
-          <div role="radiogroup" aria-label="分類" className="flex flex-wrap gap-1">
-            {SOURCES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={source === s}
-                // Tapping the selected one clears it.
-                onClick={() => setSource(source === s ? "" : s)}
-                className={`rounded-md border px-2 py-0.5 text-xs ${
-                  source === s
-                    ? "border-[#257de0] bg-[#257de0] text-white"
-                    : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1 text-sm">
-          <span>放送時期</span>
-          <div className="flex w-48 gap-1">
-            <input
-              type="number"
-              inputMode="numeric"
-              aria-label="放送年"
-              value={airedYear}
-              onChange={(e) => setAiredYear(e.target.value)}
-              placeholder="年"
-              className={`${INPUT_CLASS} font-mono`}
-            />
-            <select
-              aria-label="放送クール"
-              value={airedSeason}
-              onChange={(e) => setAiredSeason(e.target.value as Season | "")}
-              className={`${INPUT_CLASS} w-auto`}
-            >
-              <option value="">-</option>
-              {SEASONS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-          {yearInvalid && <span className="text-xs text-red-600">年が正しくありません</span>}
         </div>
 
         <ChipInput label="フラグ" values={flags} onChange={setFlags} suggestions={suggestions.flags} />
@@ -320,15 +376,15 @@ export function AnimeDialog({
 function CandidateList({
   candidates,
   searching,
-  selectedId,
-  onApply,
+  selectedIds,
+  onToggle,
   onSearch,
   onRetry,
 }: {
   candidates: { list: Candidate[] | null; error: string | null } | null;
   searching: boolean;
-  selectedId: number | null;
-  onApply: (c: Candidate) => void;
+  selectedIds: ReadonlySet<number>;
+  onToggle: (c: Candidate) => void;
   /** Shown as a button when no search has run yet. */
   onSearch: (() => void) | null;
   onRetry: () => void;
@@ -362,7 +418,7 @@ function CandidateList({
   if (!candidates.list?.length) return <p className="text-xs text-neutral-500">候補が見つかりません</p>;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-neutral-500">候補（タップで入力）</p>
+      <p className="text-xs text-neutral-500">候補（タップで追加／もう一度タップで外す。複数選べます）</p>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {candidates.list.map((c) => {
           const meta = [c.airedYear && `${c.airedYear}${c.airedSeason ?? ""}`, c.format]
@@ -372,26 +428,29 @@ function CandidateList({
           <li key={c.anilistId} className="w-20 shrink-0">
             <button
               type="button"
-              onClick={() => onApply(c)}
+              onClick={() => onToggle(c)}
+              aria-pressed={selectedIds.has(c.anilistId)}
               // Full text on hover (the name is clamped to 2 lines).
               title={[c.title, c.romaji !== c.title && c.romaji, meta, c.studio].filter(Boolean).join("\n")}
               className={`group flex w-full flex-col gap-1 rounded p-0.5 text-left ${
-                c.anilistId === selectedId ? "ring-2 ring-[#257de0]" : "hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                selectedIds.has(c.anilistId) ? "ring-2 ring-[#257de0]" : "hover:bg-neutral-100 dark:hover:bg-neutral-900"
               }`}
             >
-              <span className="aspect-[2/3] w-full overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
+              <span className="relative aspect-[2/3] w-full overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
                 {c.thumbnail && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={c.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
+                )}
+                {selectedIds.has(c.anilistId) && (
+                  <span className="absolute top-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-[#257de0] text-xs text-white">
+                    ✓
+                  </span>
                 )}
               </span>
               <span className="line-clamp-2 text-[11px] leading-tight break-all group-hover:line-clamp-none">
                 {c.title}
               </span>
               <span className="font-mono text-[10px] text-neutral-500">{meta}</span>
-              {c.match && (
-                <span className="self-start rounded bg-[#257de0] px-1 text-[10px] text-white">一致</span>
-              )}
             </button>
           </li>
           );

@@ -7,23 +7,30 @@ import { useSession } from "@/lib/use-session";
 const TABLE = "anime";
 
 export const SEASONS = ["冬", "春", "夏", "秋"] as const;
+export type Season = (typeof SEASONS)[number];
 
 /** 分類 (what the anime is adapted from), in the order offered. */
 export const SOURCES = ["オリジナル", "漫画", "ラノベ", "ゲーム", "その他"] as const;
-export type Season = (typeof SEASONS)[number];
+
+/** One season / sequel / movie of an anime. */
+export type Part = {
+  /** 第2期 / subtitle of a sequel; "" = none (e.g. the first season) */
+  sub: string;
+  studio: string | null;
+  airedYear: number | null;
+  airedSeason: Season | null;
+  /** The AniList entry it was filled from. */
+  anilistId: number | null;
+};
 
 /** What the form edits. */
 export type AnimeInput = {
   title: string;
-  sub: string;
   thumbnail: string | null;
   source: string | null;
-  studio: string | null;
-  airedYear: number | null;
-  airedSeason: Season | null;
+  parts: Part[];
   flags: string[];
   comment: string | null;
-  anilistId: number | null;
 };
 
 export type Anime = AnimeInput & { id: string; createdAt: string };
@@ -31,45 +38,43 @@ export type Anime = AnimeInput & { id: string; createdAt: string };
 type Row = {
   id: string;
   title: string;
-  sub: string;
   thumbnail: string | null;
   source: string | null;
-  studio: string | null;
-  aired_year: number | null;
-  aired_season: Season | null;
+  parts: Partial<Part>[] | null;
   flags: string[] | null;
   comment: string | null;
-  anilist_id: number | null;
   created_at: string;
 };
 
 const fromRow = (r: Row): Anime => ({
   id: r.id,
   title: r.title,
-  sub: r.sub,
   thumbnail: r.thumbnail,
   source: r.source,
-  studio: r.studio,
-  airedYear: r.aired_year,
-  airedSeason: r.aired_season,
+  parts: (r.parts ?? []).map((p) => ({
+    sub: p.sub ?? "",
+    studio: p.studio ?? null,
+    airedYear: p.airedYear ?? null,
+    airedSeason: p.airedSeason ?? null,
+    anilistId: p.anilistId ?? null,
+  })),
   flags: r.flags ?? [],
   comment: r.comment,
-  anilistId: r.anilist_id,
   createdAt: r.created_at,
 });
 
 const toRow = (a: AnimeInput) => ({
   title: a.title,
-  sub: a.sub,
   thumbnail: a.thumbnail,
   source: a.source,
-  studio: a.studio,
-  aired_year: a.airedYear,
-  aired_season: a.airedSeason,
+  parts: a.parts,
   flags: a.flags,
   comment: a.comment,
-  anilist_id: a.anilistId,
 });
+
+/** Broadcast order key of a part; unknown sorts last. */
+export const partKey = (p: Part) =>
+  p.airedYear === null ? Infinity : p.airedYear * 4 + (p.airedSeason ? SEASONS.indexOf(p.airedSeason) : 0);
 
 /** The signed-in user's anime list, stored in Supabase. */
 export function useAnime() {

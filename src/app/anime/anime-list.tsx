@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AnimeDialog, type Suggestions } from "./anime-dialog";
-import { type Anime, SEASONS, SOURCES, useAnime } from "./use-anime";
+import { type Anime, type Part, partKey, SOURCES, useAnime } from "./use-anime";
 
 const SELECT_CLASS =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
@@ -31,14 +31,20 @@ const byUse = (values: string[]) => {
   return [...count].sort((a, b) => b[1] - a[1]).map(([v]) => v);
 };
 
-const airedKey = (a: Anime) =>
-  a.airedYear === null ? -1 : a.airedYear * 4 + (a.airedSeason ? SEASONS.indexOf(a.airedSeason) : 0);
+/** Sorts by the latest part aired; an anime with no known date goes last. */
+const airedKey = (a: Anime) => {
+  const keys = a.parts.map(partKey).filter((k) => k !== Infinity);
+  return keys.length ? Math.max(...keys) : -1;
+};
+
+const partText = (p: Part) =>
+  [p.sub || null, p.airedYear && `${p.airedYear}${p.airedSeason ?? ""}`, p.studio].filter(Boolean).join(" ");
 
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
   aired: (a, b) => airedKey(b) - airedKey(a),
   added: (a, b) => b.createdAt.localeCompare(a.createdAt),
-  title: (a, b) => a.title.localeCompare(b.title, "ja") || a.sub.localeCompare(b.sub, "ja", { numeric: true }),
+  title: (a, b) => a.title.localeCompare(b.title, "ja"),
 };
 
 export function AnimeList() {
@@ -53,8 +59,8 @@ export function AnimeList() {
     const list = items ?? [];
     return {
       titles: byUse(list.map((a) => a.title)),
-      subs: byUse(list.map((a) => a.sub)),
-      studios: byUse(list.flatMap((a) => (a.studio ? [a.studio] : []))),
+      subs: byUse(list.flatMap((a) => a.parts.map((p) => p.sub))),
+      studios: byUse(list.flatMap((a) => a.parts.flatMap((p) => (p.studio ? [p.studio] : [])))),
       flags: byUse(list.flatMap((a) => a.flags)),
     };
   }, [items]);
@@ -68,7 +74,7 @@ export function AnimeList() {
         (a) =>
           !q ||
           normalize(
-            [a.title, a.sub, a.studio ?? "", a.source ?? "", a.comment ?? "", ...a.flags].join(" "),
+            [a.title, ...a.parts.map(partText), a.source ?? "", a.comment ?? "", ...a.flags].join(" "),
           ).includes(q),
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
@@ -199,13 +205,17 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-semibold">
           {a.title}
-          {a.sub && <span className="ml-1.5 text-sm font-normal text-neutral-500">{a.sub}</span>}
+          {a.source && <span className="ml-1.5 text-xs font-normal text-neutral-500">{a.source}</span>}
         </span>
-        <span className="truncate text-xs text-neutral-500">
-          {[a.airedYear && `${a.airedYear}${a.airedSeason ?? ""}`, a.studio, a.source]
-            .filter(Boolean)
-            .join(" / ")}
-        </span>
+        {a.parts.length > 0 && (
+          <span className="flex flex-col text-xs text-neutral-500">
+            {a.parts.map((p, i) => (
+              <span key={i} className="truncate">
+                {partText(p) || "-"}
+              </span>
+            ))}
+          </span>
+        )}
         {a.flags.length > 0 && (
           <span className="mt-0.5 flex flex-wrap items-center gap-1">
             {a.flags.map((f) => (
