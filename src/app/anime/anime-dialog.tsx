@@ -170,7 +170,6 @@ export function AnimeDialog({
     <dialog
       ref={dialog}
       onClose={onClose}
-      onClick={(e) => e.target === dialog.current && dialog.current.close()}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] rounded-lg border border-neutral-300 bg-white p-0 text-neutral-900 backdrop:bg-black/40 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
     >
       <form
@@ -180,7 +179,18 @@ export function AnimeDialog({
           if (canSave) save();
         }}
       >
-        <p className="font-semibold">{anime ? "編集" : "アニメを追加"}</p>
+        <div className="flex items-center justify-between">
+          <p className="font-semibold">{anime ? "編集" : "アニメを追加"}</p>
+          {/* Only this button (or Esc / キャンセル) closes it: a click outside does not. */}
+          <button
+            type="button"
+            aria-label="閉じる"
+            onClick={() => dialog.current?.close()}
+            className="-m-1 rounded px-2 py-0.5 text-lg leading-none text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+          >
+            ×
+          </button>
+        </div>
 
         <label className="flex min-w-0 flex-col gap-1 text-sm">
           <span>アニメの名前</span>
