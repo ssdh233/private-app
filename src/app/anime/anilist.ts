@@ -18,9 +18,16 @@ export type Candidate = {
   match?: boolean;
 };
 
-const QUERY = `query ($search: String) {
-  Page(perPage: 15) {
-    media(search: $search, type: ANIME, isAdult: false) {
+// Both searches (title alone, title + sub) in one request: AniList allows ~30 requests a minute.
+const QUERY = `query ($title: String, $withSub: String, $hasSub: Boolean!) {
+  titleOnly: Page(perPage: 15) {
+    media(search: $title, type: ANIME, isAdult: false) { ...m }
+  }
+  withSub: Page(perPage: 15) @include(if: $hasSub) {
+    media(search: $withSub, type: ANIME, isAdult: false) { ...m }
+  }
+}
+fragment m on Media {
       id
       title { native romaji }
       synonyms
@@ -31,8 +38,6 @@ const QUERY = `query ($search: String) {
       source(version: 3)
       studios(isMain: true) { nodes { name } }
       coverImage { large }
-    }
-  }
 }`;
 
 type Media = {
@@ -96,15 +101,45 @@ const seasonNumber = (text: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-async function search(search: string): Promise<Media[]> {
-  const res = await fetch("https://graphql.anilist.co", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ query: QUERY, variables: { search } }),
-  });
-  if (!res.ok) throw new Error(`AniList ${res.status}`);
-  const json = await res.json();
-  return json.data?.Page?.media ?? [];
+/** Thrown when AniList cannot be reached (usually its rate limit: a 429 without CORS headers). */
+export class AniListError extends Error {}
+
+type Found = { titleOnly: Media[]; withSub: Media[] };
+
+/** Results per title + sub for this page session, so the same search is not sent again. */
+const cache = new Map<string, Promise<Found>>();
+
+function search(title: string, sub: string): Promise<Found> {
+  const key = `${title}\n${sub}`;
+  let found = cache.get(key);
+  if (!found) {
+    found = (async () => {
+      let res: Response;
+      try {
+        res = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            query: QUERY,
+            variables: { title, withSub: `${title} ${sub}`, hasSub: sub !== "" },
+          }),
+        });
+      } catch {
+        throw new AniListError("AniList に接続できません（利用制限の可能性があります）");
+      }
+      if (res.status === 429) throw new AniListError("AniList の利用制限中です");
+      if (!res.ok) throw new AniListError(`AniList エラー (${res.status})`);
+      const json = await res.json();
+      return {
+        titleOnly: json.data?.titleOnly?.media ?? [],
+        withSub: json.data?.withSub?.media ?? [],
+      };
+    })();
+    cache.set(key, found);
+    // Failures are not cached, so a retry sends the request again.
+    found.catch(() => cache.delete(key));
+  }
+  return found;
 }
 
 const toCandidate = (m: Media): Candidate => ({
@@ -158,10 +193,7 @@ const startKey = (m: Media) =>
  * first, then other hits. The entry that best matches the sub (when given) is `match`.
  */
 export async function findCandidates(title: string, sub: string): Promise<Candidate[]> {
-  const [withSub, titleOnly] = await Promise.all([
-    sub ? search(`${title} ${sub}`).catch(() => []) : Promise.resolve([]),
-    search(title),
-  ]);
+  const { withSub, titleOnly } = await search(title, sub);
   const seen = new Set<number>();
   const media = [...withSub, ...titleOnly].filter((m) => !seen.has(m.id) && seen.add(m.id));
 

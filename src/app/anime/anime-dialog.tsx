@@ -61,9 +61,11 @@ export function AnimeDialog({
   useEffect(() => {
     const t = title.trim();
     if (!t || (anime && t === anime.title && sub.trim() === anime.sub)) return;
+    // Already searched (this effect re-runs when query changes).
+    if (query?.title === t && query.sub === sub.trim()) return;
     // Filling the sub from a candidate does not search again.
     if (query?.title === t && autoSub !== null && sub === autoSub) return;
-    const timer = setTimeout(() => setQuery({ title: t, sub: sub.trim() }), 700);
+    const timer = setTimeout(() => setQuery({ title: t, sub: sub.trim() }), 1000);
     return () => clearTimeout(timer);
   }, [title, sub, anime, query, autoSub]);
   const queryKey = query ? `${query.title}\n${query.sub}` : null;
@@ -73,7 +75,8 @@ export function AnimeDialog({
     const key = `${query.title}\n${query.sub}`;
     findCandidates(query.title, query.sub).then(
       (list) => !cancelled && setCandidates({ key, list, error: null }),
-      (e: unknown) => !cancelled && setCandidates({ key, list: null, error: String(e) }),
+      (e: unknown) =>
+        !cancelled && setCandidates({ key, list: null, error: e instanceof Error ? e.message : String(e) }),
     );
     return () => {
       cancelled = true;
@@ -179,6 +182,11 @@ export function AnimeDialog({
               ? () => setQuery({ title: title.trim(), sub: sub.trim() })
               : null
           }
+          onRetry={() => {
+            if (!query) return;
+            setCandidates(null);
+            setQuery({ ...query });
+          }}
         />
 
         <div className="flex gap-3">
@@ -315,6 +323,7 @@ function CandidateList({
   selectedId,
   onApply,
   onSearch,
+  onRetry,
 }: {
   candidates: { list: Candidate[] | null; error: string | null } | null;
   searching: boolean;
@@ -322,6 +331,7 @@ function CandidateList({
   onApply: (c: Candidate) => void;
   /** Shown as a button when no search has run yet. */
   onSearch: (() => void) | null;
+  onRetry: () => void;
 }) {
   if (onSearch)
     return (
@@ -336,7 +346,19 @@ function CandidateList({
   if (searching) return <p className="text-xs text-neutral-500">候補を検索中…</p>;
   if (!candidates) return null;
   if (candidates.error)
-    return <p className="text-xs text-red-600">候補の取得に失敗しました: {candidates.error}</p>;
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-xs text-red-600">
+        候補の取得に失敗しました: {candidates.error}
+        <button
+          type="button"
+          onClick={onRetry}
+          className="rounded border border-neutral-400 px-2 py-0.5 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:text-neutral-300 dark:hover:bg-neutral-900"
+        >
+          再試行
+        </button>
+        <span className="w-full text-neutral-500">1分ほど待ってから再試行してください</span>
+      </p>
+    );
   if (!candidates.list?.length) return <p className="text-xs text-neutral-500">候補が見つかりません</p>;
   return (
     <div className="flex flex-col gap-1">
