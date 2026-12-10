@@ -55,7 +55,8 @@ export function AnimeList() {
   const { items, signedOut, loading, error, save, remove } = useAnime();
   const [editing, setEditing] = useState<Anime | "new" | null>(null);
   const [query, setQuery] = useState("");
-  const [flagFilter, setFlagFilter] = useState<string[]>([]);
+  /** Click a tag: must have it → must not have it → no condition. */
+  const [flagFilter, setFlagFilter] = useState<Record<string, "in" | "out">>({});
   const [sourceFilter, setSourceFilter] = useState("");
   const [sort, setSort] = useState<Sort>("aired");
 
@@ -72,7 +73,7 @@ export function AnimeList() {
   const shown = useMemo(() => {
     const q = normalize(query);
     return (items ?? [])
-      .filter((a) => flagFilter.every((f) => a.flags.includes(f)))
+      .filter((a) => Object.entries(flagFilter).every(([f, m]) => a.flags.includes(f) === (m === "in")))
       .filter((a) => !sourceFilter || a.source === sourceFilter)
       .filter(
         (a) =>
@@ -143,16 +144,25 @@ export function AnimeList() {
       {suggestions.flags.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {suggestions.flags.map((f) => {
-            const on = flagFilter.includes(f);
+            const mode = flagFilter[f];
             return (
               <button
                 key={f}
                 type="button"
-                aria-pressed={on}
-                onClick={() => setFlagFilter(on ? flagFilter.filter((x) => x !== f) : [...flagFilter, f])}
+                aria-pressed={mode === "in" ? true : mode === "out" ? "mixed" : false}
+                title={mode === "in" ? "含む" : mode === "out" ? "含まない" : undefined}
+                onClick={() => {
+                  const next = { ...flagFilter };
+                  if (mode === "in") next[f] = "out";
+                  else if (mode === "out") delete next[f];
+                  else next[f] = "in";
+                  setFlagFilter(next);
+                }}
                 className={`rounded border px-1.5 text-xs ${
-                  on
+                  mode === "in"
                     ? "border-[#257de0] bg-[#257de0] text-white"
+                    : mode === "out"
+                    ? "border-red-500 bg-red-500 text-white line-through"
                     : "border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-900"
                 }`}
               >
