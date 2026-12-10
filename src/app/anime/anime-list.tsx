@@ -1,0 +1,210 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { AnimeDialog, type Suggestions } from "./anime-dialog";
+import { type Anime, SEASONS, useAnime } from "./use-anime";
+
+const SELECT_CLASS =
+  "rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
+
+type Sort = "watched" | "aired" | "added" | "title";
+const SORTS: { value: Sort; label: string }[] = [
+  { value: "watched", label: "見た時期" },
+  { value: "aired", label: "放送時期" },
+  { value: "added", label: "追加順" },
+  { value: "title", label: "名前" },
+];
+
+/** Loose matching: full/half width, case, katakana/hiragana are ignored. */
+const normalize = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Distinct values, most used first. */
+const byUse = (values: string[]) => {
+  const count = new Map<string, number>();
+  for (const v of values) if (v) count.set(v, (count.get(v) ?? 0) + 1);
+  return [...count].sort((a, b) => b[1] - a[1]).map(([v]) => v);
+};
+
+const airedKey = (a: Anime) =>
+  a.airedYear === null ? -1 : a.airedYear * 4 + (a.airedSeason ? SEASONS.indexOf(a.airedSeason) : 0);
+
+/** Missing values always go last. */
+const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
+  watched: (a, b) =>
+    (b.watched ? 1 : 0) - (a.watched ? 1 : 0) || (b.watched ?? "").localeCompare(a.watched ?? ""),
+  aired: (a, b) => airedKey(b) - airedKey(a),
+  added: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  title: (a, b) => a.title.localeCompare(b.title, "ja") || a.sub.localeCompare(b.sub, "ja", { numeric: true }),
+};
+
+export function AnimeList() {
+  const { items, signedOut, loading, error, save, remove } = useAnime();
+  const [editing, setEditing] = useState<Anime | "new" | null>(null);
+  const [query, setQuery] = useState("");
+  const [flagFilter, setFlagFilter] = useState<string[]>([]);
+  const [sort, setSort] = useState<Sort>("watched");
+
+  const suggestions = useMemo<Suggestions>(() => {
+    const list = items ?? [];
+    return {
+      titles: byUse(list.map((a) => a.title)),
+      subs: byUse(list.map((a) => a.sub)),
+      genres: byUse(list.flatMap((a) => a.genres)),
+      studios: byUse(list.flatMap((a) => (a.studio ? [a.studio] : []))),
+      flags: byUse(list.flatMap((a) => a.flags)),
+    };
+  }, [items]);
+
+  const shown = useMemo(() => {
+    const q = normalize(query);
+    return (items ?? [])
+      .filter((a) => flagFilter.every((f) => a.flags.includes(f)))
+      .filter(
+        (a) =>
+          !q ||
+          normalize([a.title, a.sub, a.studio ?? "", ...a.genres, ...a.flags].join(" ")).includes(q),
+      )
+      .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
+  }, [items, query, flagFilter, sort]);
+
+  if (signedOut)
+    return (
+      <p className="text-sm text-neutral-500">
+        <Link href="/login" className="underline underline-offset-4">
+          ログイン
+        </Link>
+        すると使えます
+      </p>
+    );
+  if (error) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
+  if (loading || !items) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="rounded-md bg-[#257de0] px-3 py-1 font-semibold text-white hover:opacity-90 dark:bg-[#338ced]"
+        >
+          ＋ 追加
+        </button>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="検索"
+          className={`${SELECT_CLASS} min-w-0 flex-1`}
+        />
+        <select
+          aria-label="並び順"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as Sort)}
+          className={SELECT_CLASS}
+        >
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {suggestions.flags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {suggestions.flags.map((f) => {
+            const on = flagFilter.includes(f);
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFlagFilter(on ? flagFilter.filter((x) => x !== f) : [...flagFilter, f])}
+                className={`rounded border px-1.5 text-xs ${
+                  on
+                    ? "border-[#257de0] bg-[#257de0] text-white"
+                    : "border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-900"
+                }`}
+              >
+                {f}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <p className="mt-3 mb-1 font-mono text-xs text-neutral-500">
+        {shown.length === items.length ? `${items.length} 件` : `${shown.length} / ${items.length} 件`}
+      </p>
+
+      {items.length === 0 ? (
+        <p className="text-sm text-neutral-500">まだありません。「＋ 追加」から登録してください</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-neutral-200 pb-8 dark:divide-neutral-800">
+          {shown.map((a) => (
+            <li key={a.id}>
+              <AnimeRow anime={a} onClick={() => setEditing(a)} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <AnimeDialog
+          key={editing === "new" ? "new" : editing.id}
+          anime={editing === "new" ? null : editing}
+          suggestions={suggestions}
+          onSave={save}
+          onDelete={remove}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full gap-3 py-2 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900"
+    >
+      <span className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
+        {a.thumbnail && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={a.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-semibold">
+          {a.title}
+          {a.sub && <span className="ml-1.5 text-sm font-normal text-neutral-500">{a.sub}</span>}
+        </span>
+        <span className="truncate text-xs text-neutral-500">
+          {[a.airedYear && `${a.airedYear}${a.airedSeason ?? ""}`, a.studio].filter(Boolean).join(" / ")}
+        </span>
+        {a.genres.length > 0 && (
+          <span className="truncate text-xs text-neutral-500">{a.genres.join("・")}</span>
+        )}
+        <span className="mt-0.5 flex flex-wrap items-center gap-1">
+          {a.watched && (
+            <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">視聴 {a.watched}</span>
+          )}
+          {a.flags.map((f) => (
+            <span key={f} className="rounded bg-neutral-200 px-1.5 text-xs dark:bg-neutral-800">
+              {f}
+            </span>
+          ))}
+        </span>
+      </span>
+    </button>
+  );
+}

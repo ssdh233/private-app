@@ -16,6 +16,11 @@ export default function Home() {
               lol
             </Link>
           </li>
+          <li>
+            <Link href="/anime" className="underline underline-offset-4">
+              anime
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>
