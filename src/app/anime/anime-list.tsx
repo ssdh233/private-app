@@ -39,7 +39,7 @@ const airedKey = (a: Anime) => {
 };
 
 const partText = (p: Part) =>
-  [p.sub || null, p.airedYear && `${p.airedYear}${p.airedSeason ?? ""}`, p.studio].filter(Boolean).join(" ");
+  [p.sub || null, p.airedYear && `${p.airedYear}${p.airedSeason ?? ""}`].filter(Boolean).join(" ");
 
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
@@ -78,7 +78,7 @@ export function AnimeList() {
         (a) =>
           !q ||
           normalize(
-            [a.title, ...a.parts.map(partText), a.source ?? "", a.comment ?? "", a.lastWatched ?? "", ...a.flags].join(" "),
+            [a.title, ...a.parts.map(partText), ...a.parts.map((p) => p.studio ?? ""), a.source ?? "", a.comment ?? "", a.lastWatched ?? "", ...a.flags].join(" "),
           ).includes(q),
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
