@@ -72,6 +72,7 @@ export function AnimeDialog({
   const [parts, setParts] = useState<PartDraft[]>(() => (anime?.parts ?? []).map(toDraft));
   const [flags, setFlags] = useState(anime?.flags ?? []);
   const [comment, setComment] = useState(anime?.comment ?? "");
+  const [lastWatched, setLastWatched] = useState(anime?.lastWatched ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,6 +150,7 @@ export function AnimeDialog({
       parts: parts.map(fromDraft),
       flags,
       comment: comment.trim() || null,
+      lastWatched: lastWatched.trim() || null,
     });
     setBusy(false);
     if (err) setError(`保存に失敗しました: ${err}`);
@@ -360,6 +362,8 @@ export function AnimeDialog({
           </div>
         </div>
 
+        <LastWatchedInput value={lastWatched} onChange={setLastWatched} />
+
         <ChipInput label="フラグ" values={flags} onChange={setFlags} suggestions={suggestions.flags} />
 
         <label className="flex flex-col gap-1 text-sm">
@@ -488,6 +492,45 @@ function CandidateList({
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** Today as YYYY-MM-DD (local time). */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+/** Empty by default; today's date is offered as the placeholder and taken with Tab (or 今日). */
+function LastWatchedInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      <label htmlFor={id}>最後に見た時期</label>
+      <div className="flex gap-1">
+        <input
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            // Tab on an empty field fills in today (and stays); Tab again moves on.
+            if (e.key === "Tab" && !e.shiftKey && value === "") {
+              e.preventDefault();
+              onChange(today());
+            }
+          }}
+          placeholder={`${today()}（Tab で入力）`}
+          className={`${INPUT_CLASS} font-mono`}
+        />
+        <button
+          type="button"
+          onClick={() => onChange(today())}
+          className="shrink-0 rounded-md border border-neutral-300 px-2 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+        >
+          今日
+        </button>
+      </div>
     </div>
   );
 }

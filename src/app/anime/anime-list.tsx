@@ -8,9 +8,10 @@ import { type Anime, type Part, partKey, SOURCES, useAnime } from "./use-anime";
 const SELECT_CLASS =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
 
-type Sort = "aired" | "added" | "title";
+type Sort = "aired" | "watched" | "added" | "title";
 const SORTS: { value: Sort; label: string }[] = [
   { value: "aired", label: "放送時期" },
+  { value: "watched", label: "最後に見た時期" },
   { value: "added", label: "追加順" },
   { value: "title", label: "名前" },
 ];
@@ -43,6 +44,9 @@ const partText = (p: Part) =>
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
   aired: (a, b) => airedKey(b) - airedKey(a),
+  watched: (a, b) =>
+    (b.lastWatched ? 1 : 0) - (a.lastWatched ? 1 : 0) ||
+    (b.lastWatched ?? "").localeCompare(a.lastWatched ?? ""),
   added: (a, b) => b.createdAt.localeCompare(a.createdAt),
   title: (a, b) => a.title.localeCompare(b.title, "ja"),
 };
@@ -74,7 +78,7 @@ export function AnimeList() {
         (a) =>
           !q ||
           normalize(
-            [a.title, ...a.parts.map(partText), a.source ?? "", a.comment ?? "", ...a.flags].join(" "),
+            [a.title, ...a.parts.map(partText), a.source ?? "", a.comment ?? "", a.lastWatched ?? "", ...a.flags].join(" "),
           ).includes(q),
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
@@ -241,6 +245,9 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
               </li>
             ))}
           </ul>
+        )}
+        {a.lastWatched && (
+          <p className="font-mono text-xs text-neutral-600 dark:text-neutral-400">最後に見た {a.lastWatched}</p>
         )}
         {a.flags.length > 0 && (
           <div className="mt-0.5 flex flex-wrap items-center gap-1">

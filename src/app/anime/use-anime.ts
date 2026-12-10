@@ -31,6 +31,8 @@ export type AnimeInput = {
   parts: Part[];
   flags: string[];
   comment: string | null;
+  /** Free form, e.g. "2026-12-10" or "2019頃". */
+  lastWatched: string | null;
 };
 
 export type Anime = AnimeInput & { id: string; createdAt: string };
@@ -43,6 +45,7 @@ type Row = {
   parts: Partial<Part>[] | null;
   flags: string[] | null;
   comment: string | null;
+  last_watched: string | null;
   created_at: string;
 };
 
@@ -60,6 +63,7 @@ const fromRow = (r: Row): Anime => ({
   })),
   flags: r.flags ?? [],
   comment: r.comment,
+  lastWatched: r.last_watched,
   createdAt: r.created_at,
 });
 
@@ -70,6 +74,7 @@ const toRow = (a: AnimeInput) => ({
   parts: a.parts,
   flags: a.flags,
   comment: a.comment,
+  last_watched: a.lastWatched,
 });
 
 /** Broadcast order key of a part; unknown sorts last. */
