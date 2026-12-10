@@ -38,12 +38,21 @@ const airedKey = (a: Anime) => {
   return keys.length ? Math.max(...keys) : -1;
 };
 
+/** Header for the 放送時期 sort: the latest part aired, e.g. "2024年春". */
+const airedLabel = (a: Anime) => {
+  const dated = a.parts.filter((p) => p.airedYear !== null);
+  if (!dated.length) return "放送時期なし";
+  const p = dated.reduce((x, y) => (partKey(y) > partKey(x) ? y : x));
+  return `${p.airedYear}年${p.airedSeason ?? ""}`;
+};
+
 const partText = (p: Part) =>
   [p.sub || null, p.airedYear && `${p.airedYear}${p.airedSeason ?? ""}`].filter(Boolean).join(" ");
 
 /** Missing values always go last. */
 const compare: Record<Sort, (a: Anime, b: Anime) => number> = {
-  aired: (a, b) => airedKey(b) - airedKey(a),
+  // A year without a season ties with 冬 of that year; the label keeps each header in one block.
+  aired: (a, b) => airedKey(b) - airedKey(a) || airedLabel(a).localeCompare(airedLabel(b)),
   watched: (a, b) =>
     (b.lastWatched ? 1 : 0) - (a.lastWatched ? 1 : 0) ||
     (b.lastWatched ?? "").localeCompare(a.lastWatched ?? ""),
@@ -181,11 +190,20 @@ export function AnimeList() {
         <p className="text-sm text-neutral-500">まだありません。「＋ 追加」から登録してください</p>
       ) : (
         <ul className="flex flex-col divide-y divide-neutral-200 pb-8 dark:divide-neutral-800">
-          {shown.map((a) => (
-            <li key={a.id}>
-              <AnimeRow anime={a} onClick={() => setEditing(a)} />
-            </li>
-          ))}
+          {shown.map((a, i) => {
+            const label = sort === "aired" ? airedLabel(a) : null;
+            const header = label !== null && (i === 0 || airedLabel(shown[i - 1]) !== label);
+            return (
+              <li key={a.id}>
+                {header && (
+                  <h2 className="sticky top-0 z-10 -mb-px border-b border-neutral-200 bg-white/90 pt-3 pb-1 text-sm font-semibold backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/90">
+                    {label}
+                  </h2>
+                )}
+                <AnimeRow anime={a} onClick={() => setEditing(a)} />
+              </li>
+            );
+          })}
         </ul>
       )}
 
