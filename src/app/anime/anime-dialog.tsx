@@ -373,6 +373,9 @@ function CandidateList({
                 {c.title}
               </span>
               <span className="font-mono text-[10px] text-neutral-500">{meta}</span>
+              {c.match && (
+                <span className="self-start rounded bg-[#257de0] px-1 text-[10px] text-white">一致</span>
+              )}
             </button>
           </li>
           );

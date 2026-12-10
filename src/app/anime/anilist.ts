@@ -14,6 +14,8 @@ export type Candidate = {
   studio: string | null;
   airedYear: number | null;
   airedSeason: Season | null;
+  /** Best match for the typed sub. */
+  match?: boolean;
 };
 
 const QUERY = `query ($search: String) {
@@ -25,7 +27,7 @@ const QUERY = `query ($search: String) {
       format
       season
       seasonYear
-      startDate { year month }
+      startDate { year month day }
       source(version: 3)
       studios(isMain: true) { nodes { name } }
       coverImage { large }
@@ -40,7 +42,7 @@ type Media = {
   format: string | null;
   season: "WINTER" | "SPRING" | "SUMMER" | "FALL" | null;
   seasonYear: number | null;
-  startDate: { year: number | null; month: number | null };
+  startDate: { year: number | null; month: number | null; day: number | null };
   source: string | null;
   studios: { nodes: { name: string }[] };
   coverImage: { large: string | null };
@@ -145,9 +147,15 @@ export function subFor(c: Candidate, title: string): string | null {
   return null;
 }
 
+/** Start date as a sortable number; unknown dates sort last. */
+const startKey = (m: Media) =>
+  m.startDate.year === null
+    ? Infinity
+    : m.startDate.year * 10000 + (m.startDate.month ?? 12) * 100 + (m.startDate.day ?? 31);
+
 /**
- * AniList entries for a title + sub, best match first. The title alone finds the
- * series; title + sub (when given) finds the right season, which is ranked first.
+ * AniList entries for a title + sub, oldest first: entries of the typed title's series
+ * first, then other hits. The entry that best matches the sub (when given) is `match`.
  */
 export async function findCandidates(title: string, sub: string): Promise<Candidate[]> {
   const [withSub, titleOnly] = await Promise.all([
@@ -172,9 +180,12 @@ export async function findCandidates(title: string, sub: string): Promise<Candid
     if (m.format === "TV") s += 1;
     return s;
   };
-  // Stable sort keeps AniList's relevance order among equal scores.
-  return media
-    .map((m, i) => ({ m, i, s: score(m) }))
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .map(({ m }) => toCandidate(m));
+  const scored = media.map((m) => ({ c: toCandidate(m), key: startKey(m), s: score(m) }));
+  const best = sub ? Math.max(...scored.map((x) => x.s)) : -1;
+  // The first best-scoring one in AniList's relevance order.
+  const matchId = best >= 3 ? scored.find((x) => x.s === best)?.c.anilistId : undefined;
+  const ofSeries = (c: Candidate) => (subFor(c, title) !== null ? 0 : 1);
+  return scored
+    .sort((a, b) => ofSeries(a.c) - ofSeries(b.c) || a.key - b.key)
+    .map(({ c }) => ({ ...c, match: c.anilistId === matchId }));
 }
