@@ -9,7 +9,7 @@ const TABLE = "anime";
 export const SEASONS = ["冬", "春", "夏", "秋"] as const;
 
 /** 分類 (what the anime is adapted from), in the order offered. */
-export const SOURCES = ["オリジナル", "漫画", "ラノベ", "ゲーム", "小説", "Web小説", "その他"] as const;
+export const SOURCES = ["オリジナル", "漫画", "ラノベ", "ゲーム", "その他"] as const;
 export type Season = (typeof SEASONS)[number];
 
 /** What the form edits. */

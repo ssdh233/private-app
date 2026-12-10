@@ -66,8 +66,8 @@ const SOURCE: Record<string, (typeof SOURCES)[number]> = {
   VIDEO_GAME: "ゲーム",
   VISUAL_NOVEL: "ゲーム",
   GAME: "ゲーム",
-  NOVEL: "小説",
-  WEB_NOVEL: "Web小説",
+  NOVEL: "ラノベ", // novels count as ラノベ too
+  WEB_NOVEL: "ラノベ",
 };
 
 /** Jan–Mar = 冬, Apr–Jun = 春, … (the Japanese broadcast cours). */
