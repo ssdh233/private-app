@@ -430,7 +430,7 @@ function CandidateList({
               type="button"
               onClick={() => onToggle(c)}
               aria-pressed={selectedIds.has(c.anilistId)}
-              // Full text on hover (the name is clamped to 2 lines).
+              // Full text on hover (the name is clamped to 3 lines).
               title={[c.title, c.romaji !== c.title && c.romaji, meta, c.studio].filter(Boolean).join("\n")}
               className={`group flex w-full flex-col gap-1 rounded p-0.5 text-left ${
                 selectedIds.has(c.anilistId) ? "ring-2 ring-[#257de0]" : "hover:bg-neutral-100 dark:hover:bg-neutral-900"
@@ -447,7 +447,7 @@ function CandidateList({
                   </span>
                 )}
               </span>
-              <span className="line-clamp-2 text-[11px] leading-tight break-all group-hover:line-clamp-none">
+              <span className="line-clamp-3 text-[11px] leading-tight break-all group-hover:line-clamp-none">
                 {c.title}
               </span>
               <span className="font-mono text-[10px] text-neutral-500">{meta}</span>
