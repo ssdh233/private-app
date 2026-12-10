@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimeDialog, type Suggestions } from "./anime-dialog";
 import { type Anime, type Part, partKey, SOURCES, useAnime } from "./use-anime";
 
@@ -189,48 +189,95 @@ export function AnimeList() {
   );
 }
 
+/** Parts shown before "もっと見る". */
+const PARTS_SHOWN = 3;
+
 function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) {
+  const [open, setOpen] = useState(false);
+  // Whether the clamped comment / title are cut off (measured, so short ones get no button).
+  const commentRef = useRef<HTMLParagraphElement>(null);
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    if (open) return;
+    const over = (el: HTMLElement | null) =>
+      !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    setCut(over(commentRef.current) || over(titleRef.current));
+  }, [open, a.comment, a.title]);
+  const more = a.parts.length > PARTS_SHOWN || cut;
+  const parts = open ? a.parts : a.parts.slice(0, PARTS_SHOWN);
+
   return (
-    <button
-      type="button"
+    // The whole row opens the editor; the title button is the keyboard way in.
+    <div
       onClick={onClick}
-      className="flex w-full gap-3 py-2 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900"
+      className="flex w-full cursor-pointer items-start gap-3 py-2 hover:bg-neutral-50 dark:hover:bg-neutral-900"
     >
-      <span className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
+      <div className="aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
         {a.thumbnail && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={a.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
         )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate font-semibold">
-          {a.title}
-          {a.source && <span className="ml-1.5 text-xs font-normal text-neutral-500">{a.source}</span>}
-        </span>
-        {a.parts.length > 0 && (
-          <span className="flex flex-col text-xs text-neutral-500">
-            {a.parts.map((p, i) => (
-              <span key={i} className="truncate">
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
+        <p ref={titleRef} className={open ? "" : "truncate"}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation(); // the row would open it again
+              onClick();
+            }}
+            className="text-left font-semibold"
+          >
+            {a.title}
+          </button>
+          {a.source && <span className="ml-1.5 text-xs text-neutral-500">{a.source}</span>}
+        </p>
+        {parts.length > 0 && (
+          <ul className="flex flex-col text-xs text-neutral-500">
+            {parts.map((p, i) => (
+              <li key={i} className={open ? "" : "truncate"}>
                 {partText(p) || "-"}
-              </span>
+              </li>
             ))}
-          </span>
+          </ul>
         )}
         {a.flags.length > 0 && (
-          <span className="mt-0.5 flex flex-wrap items-center gap-1">
+          <div className="mt-0.5 flex flex-wrap items-center gap-1">
             {a.flags.map((f) => (
               <span key={f} className="rounded bg-neutral-200 px-1.5 text-xs dark:bg-neutral-800">
                 {f}
               </span>
             ))}
-          </span>
+          </div>
         )}
         {a.comment && (
-          <span className="mt-0.5 line-clamp-2 text-xs whitespace-pre-line text-neutral-700 dark:text-neutral-300">
+          <p
+            ref={commentRef}
+            className={`mt-0.5 text-xs whitespace-pre-line text-neutral-700 dark:text-neutral-300 ${
+              open ? "" : "line-clamp-2"
+            }`}
+          >
             {a.comment}
-          </span>
+          </p>
         )}
-      </span>
-    </button>
+        {more && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation(); // not the row's editor
+              setOpen(!open);
+            }}
+            className="self-start text-xs text-[#257de0] hover:underline"
+          >
+            {open
+              ? "閉じる"
+              : a.parts.length > PARTS_SHOWN
+                ? `もっと見る（他 ${a.parts.length - PARTS_SHOWN} 件）`
+                : "もっと見る"}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
