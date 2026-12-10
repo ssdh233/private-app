@@ -1,17 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
+/** Inside a section, the top-left link names it and leads back to its top page. */
+const SECTIONS: Record<string, string> = {
+  anime: "アニメ",
+  popn: "popn",
+  lol: "LoL ランダムピック",
+};
+
 export function Header() {
   const session = useSession();
+  const section = usePathname().split("/")[1] ?? "";
+  const title = SECTIONS[section];
 
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
       <div className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 px-4">
-        <Link href="/" className="font-semibold">
-          private
+        <Link href={title ? `/${section}` : "/"} className="truncate font-semibold">
+          {title ?? "private"}
         </Link>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
