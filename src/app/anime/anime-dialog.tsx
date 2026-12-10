@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { type Candidate, findCandidates } from "./anilist";
-import { type Anime, type AnimeInput, type Season, SEASONS } from "./use-anime";
+import { type Candidate, findCandidates, subFor } from "./anilist";
+import { type Anime, type AnimeInput, type Season, SEASONS, SOURCES } from "./use-anime";
 
 const INPUT_CLASS =
   "w-full min-w-0 rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
@@ -11,7 +11,6 @@ const INPUT_CLASS =
 export type Suggestions = {
   titles: string[];
   subs: string[];
-  genres: string[];
   studios: string[];
   flags: string[];
 };
@@ -40,7 +39,7 @@ export function AnimeDialog({
   const [title, setTitle] = useState(anime?.title ?? "");
   const [sub, setSub] = useState(anime?.sub ?? "");
   const [thumbnail, setThumbnail] = useState(anime?.thumbnail ?? "");
-  const [genres, setGenres] = useState(anime?.genres ?? []);
+  const [source, setSource] = useState(anime?.source ?? "");
   const [studio, setStudio] = useState(anime?.studio ?? "");
   const [airedYear, setAiredYear] = useState(anime?.airedYear ? String(anime.airedYear) : "");
   const [airedSeason, setAiredSeason] = useState<Season | "">(anime?.airedSeason ?? "");
@@ -62,12 +61,16 @@ export function AnimeDialog({
     list: Candidate[] | null;
     error: string | null;
   } | null>(null);
+  // The sub last filled in from a candidate; it is replaced by the next pick unless edited.
+  const [autoSub, setAutoSub] = useState<string | null>(null);
   useEffect(() => {
     const t = title.trim();
     if (!t || (anime && t === anime.title && sub.trim() === anime.sub)) return;
+    // Filling the sub from a candidate does not search again.
+    if (query?.title === t && autoSub !== null && sub === autoSub) return;
     const timer = setTimeout(() => setQuery({ title: t, sub: sub.trim() }), 700);
     return () => clearTimeout(timer);
-  }, [title, sub, anime]);
+  }, [title, sub, anime, query, autoSub]);
   const queryKey = query ? `${query.title}\n${query.sub}` : null;
   useEffect(() => {
     if (!query) return;
@@ -85,8 +88,13 @@ export function AnimeDialog({
 
   const apply = (c: Candidate) => {
     setAnilistId(c.anilistId);
+    const s = subFor(c, title);
+    if (s !== null && (sub.trim() === "" || sub === autoSub)) {
+      setSub(s);
+      setAutoSub(s);
+    }
     if (c.thumbnail) setThumbnail(c.thumbnail);
-    if (c.genres.length) setGenres(c.genres);
+    if (c.source) setSource(c.source);
     if (c.studio) setStudio(c.studio);
     if (c.airedYear) setAiredYear(String(c.airedYear));
     if (c.airedSeason) setAiredSeason(c.airedSeason);
@@ -102,7 +110,7 @@ export function AnimeDialog({
       title: title.trim(),
       sub: sub.trim(),
       thumbnail: thumbnail.trim() || null,
-      genres,
+      source: source || null,
       studio: studio.trim() || null,
       airedYear: yearValue,
       airedSeason: airedSeason || null,
@@ -209,7 +217,28 @@ export function AnimeDialog({
           </div>
         </div>
 
-        <ChipInput label="ジャンル" values={genres} onChange={setGenres} suggestions={suggestions.genres} />
+        <div className="flex flex-col gap-1 text-sm">
+          <span>分類</span>
+          <div role="radiogroup" aria-label="分類" className="flex flex-wrap gap-1">
+            {SOURCES.map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={source === s}
+                // Tapping the selected one clears it.
+                onClick={() => setSource(source === s ? "" : s)}
+                className={`rounded-md border px-2 py-0.5 text-xs ${
+                  source === s
+                    ? "border-[#257de0] bg-[#257de0] text-white"
+                    : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="flex min-w-0 flex-col gap-1 text-sm">
@@ -319,12 +348,18 @@ function CandidateList({
     <div className="flex flex-col gap-1">
       <p className="text-xs text-neutral-500">候補（タップで入力）</p>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {candidates.list.map((c) => (
+        {candidates.list.map((c) => {
+          const meta = [c.airedYear && `${c.airedYear}${c.airedSeason ?? ""}`, c.format]
+            .filter(Boolean)
+            .join(" ");
+          return (
           <li key={c.anilistId} className="w-20 shrink-0">
             <button
               type="button"
               onClick={() => onApply(c)}
-              className={`flex w-full flex-col gap-1 rounded p-0.5 text-left ${
+              // Full text on hover (the name is clamped to 2 lines).
+              title={[c.title, c.romaji !== c.title && c.romaji, meta, c.studio].filter(Boolean).join("\n")}
+              className={`group flex w-full flex-col gap-1 rounded p-0.5 text-left ${
                 c.anilistId === selectedId ? "ring-2 ring-[#257de0]" : "hover:bg-neutral-100 dark:hover:bg-neutral-900"
               }`}
             >
@@ -334,13 +369,14 @@ function CandidateList({
                   <img src={c.thumbnail} alt="" loading="lazy" className="size-full object-cover" />
                 )}
               </span>
-              <span className="line-clamp-2 text-[11px] leading-tight">{c.title}</span>
-              <span className="font-mono text-[10px] text-neutral-500">
-                {[c.airedYear && `${c.airedYear}${c.airedSeason ?? ""}`, c.format].filter(Boolean).join(" ")}
+              <span className="line-clamp-2 text-[11px] leading-tight break-all group-hover:line-clamp-none">
+                {c.title}
               </span>
+              <span className="font-mono text-[10px] text-neutral-500">{meta}</span>
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );

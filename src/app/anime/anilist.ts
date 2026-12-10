@@ -1,13 +1,16 @@
-import { type Season, SEASONS } from "./use-anime";
+import { type Season, SEASONS, SOURCES } from "./use-anime";
 
 /** One autofill candidate (an AniList entry; each season/movie is its own entry). */
 export type Candidate = {
   anilistId: number;
+  /** Japanese title (romaji when there is none) */
   title: string;
+  romaji: string | null;
   /** e.g. "TV", "MOVIE" */
   format: string | null;
   thumbnail: string | null;
-  genres: string[];
+  /** 分類 */
+  source: string | null;
   studio: string | null;
   airedYear: number | null;
   airedSeason: Season | null;
@@ -23,7 +26,7 @@ const QUERY = `query ($search: String) {
       season
       seasonYear
       startDate { year month }
-      genres
+      source(version: 3)
       studios(isMain: true) { nodes { name } }
       coverImage { large }
     }
@@ -38,7 +41,7 @@ type Media = {
   season: "WINTER" | "SPRING" | "SUMMER" | "FALL" | null;
   seasonYear: number | null;
   startDate: { year: number | null; month: number | null };
-  genres: string[];
+  source: string | null;
   studios: { nodes: { name: string }[] };
   coverImage: { large: string | null };
 };
@@ -50,25 +53,19 @@ const SEASON: Record<NonNullable<Media["season"]>, Season> = {
   FALL: "秋",
 };
 
-const GENRE: Record<string, string> = {
-  Action: "アクション",
-  Adventure: "冒険",
-  Comedy: "コメディ",
-  Drama: "ドラマ",
-  Ecchi: "お色気",
-  Fantasy: "ファンタジー",
-  Horror: "ホラー",
-  "Mahou Shoujo": "魔法少女",
-  Mecha: "ロボット",
-  Music: "音楽",
-  Mystery: "ミステリー",
-  Psychological: "サイコ",
-  Romance: "恋愛",
-  "Sci-Fi": "SF",
-  "Slice of Life": "日常",
-  Sports: "スポーツ",
-  Supernatural: "超常",
-  Thriller: "サスペンス",
+/** AniList MediaSource (version 3) -> 分類; anything else is その他. */
+const SOURCE: Record<string, (typeof SOURCES)[number]> = {
+  ORIGINAL: "オリジナル",
+  MANGA: "漫画",
+  COMIC: "漫画",
+  DOUJINSHI: "漫画",
+  WEB_MANGA: "漫画",
+  LIGHT_NOVEL: "ラノベ",
+  VIDEO_GAME: "ゲーム",
+  VISUAL_NOVEL: "ゲーム",
+  GAME: "ゲーム",
+  NOVEL: "小説",
+  WEB_NOVEL: "Web小説",
 };
 
 /** Jan–Mar = 冬, Apr–Jun = 春, … (the Japanese broadcast cours). */
@@ -111,9 +108,10 @@ async function search(search: string): Promise<Media[]> {
 const toCandidate = (m: Media): Candidate => ({
   anilistId: m.id,
   title: m.title.native ?? m.title.romaji ?? "",
+  romaji: m.title.romaji,
   format: m.format,
   thumbnail: m.coverImage.large,
-  genres: m.genres.filter((g) => g !== "Hentai").map((g) => GENRE[g] ?? g),
+  source: m.source ? (SOURCE[m.source] ?? "その他") : null,
   studio: m.studios.nodes.map((s) => s.name).join("、") || null,
   airedYear: m.seasonYear ?? m.startDate.year,
   airedSeason: m.season
@@ -122,6 +120,30 @@ const toCandidate = (m: Media): Candidate => ({
       ? monthToSeason(m.startDate.month)
       : null,
 });
+
+/**
+ * The sub implied by a candidate for the typed title: what follows the title in the
+ * candidate's name ("進撃の巨人 Season２" for "進撃の巨人" -> "Season2"; "" for the first
+ * season). null when the name does not start with the title.
+ */
+export function subFor(c: Candidate, title: string): string | null {
+  const want = loose(title);
+  if (!want) return null;
+  for (const name of [c.title, c.romaji]) {
+    if (!name || !loose(name).startsWith(want)) continue;
+    // Shortest prefix of the name that covers the title; the rest is the sub.
+    let i = 1;
+    while (i < name.length && loose(name.slice(0, i)).length < want.length) i++;
+    // Symbols right after it ("！" in "ぼっち・ざ・ろっく！") still belong to the title.
+    while (i < name.length && /[!！?？】」』)）\]]/.test(name[i])) i++;
+    return name
+      .slice(i)
+      .normalize("NFKC")
+      .replace(/^[\s・:：\-–—】\]）)」』]+/, "")
+      .trim();
+  }
+  return null;
+}
 
 /**
  * AniList entries for a title + sub, best match first. The title alone finds the

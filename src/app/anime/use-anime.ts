@@ -7,6 +7,9 @@ import { useSession } from "@/lib/use-session";
 const TABLE = "anime";
 
 export const SEASONS = ["冬", "春", "夏", "秋"] as const;
+
+/** 分類 (what the anime is adapted from), in the order offered. */
+export const SOURCES = ["オリジナル", "漫画", "ラノベ", "ゲーム", "小説", "Web小説", "その他"] as const;
 export type Season = (typeof SEASONS)[number];
 
 /** What the form edits. */
@@ -14,7 +17,7 @@ export type AnimeInput = {
   title: string;
   sub: string;
   thumbnail: string | null;
-  genres: string[];
+  source: string | null;
   studio: string | null;
   airedYear: number | null;
   airedSeason: Season | null;
@@ -30,7 +33,7 @@ type Row = {
   title: string;
   sub: string;
   thumbnail: string | null;
-  genres: string[] | null;
+  source: string | null;
   studio: string | null;
   aired_year: number | null;
   aired_season: Season | null;
@@ -45,7 +48,7 @@ const fromRow = (r: Row): Anime => ({
   title: r.title,
   sub: r.sub,
   thumbnail: r.thumbnail,
-  genres: r.genres ?? [],
+  source: r.source,
   studio: r.studio,
   airedYear: r.aired_year,
   airedSeason: r.aired_season,
@@ -59,7 +62,7 @@ const toRow = (a: AnimeInput) => ({
   title: a.title,
   sub: a.sub,
   thumbnail: a.thumbnail,
-  genres: a.genres,
+  source: a.source,
   studio: a.studio,
   aired_year: a.airedYear,
   aired_season: a.airedSeason,

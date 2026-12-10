@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AnimeDialog, type Suggestions } from "./anime-dialog";
-import { type Anime, SEASONS, useAnime } from "./use-anime";
+import { type Anime, SEASONS, SOURCES, useAnime } from "./use-anime";
 
 const SELECT_CLASS =
   "rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700 dark:bg-neutral-950";
@@ -49,6 +49,7 @@ export function AnimeList() {
   const [editing, setEditing] = useState<Anime | "new" | null>(null);
   const [query, setQuery] = useState("");
   const [flagFilter, setFlagFilter] = useState<string[]>([]);
+  const [sourceFilter, setSourceFilter] = useState("");
   const [sort, setSort] = useState<Sort>("watched");
 
   const suggestions = useMemo<Suggestions>(() => {
@@ -56,7 +57,6 @@ export function AnimeList() {
     return {
       titles: byUse(list.map((a) => a.title)),
       subs: byUse(list.map((a) => a.sub)),
-      genres: byUse(list.flatMap((a) => a.genres)),
       studios: byUse(list.flatMap((a) => (a.studio ? [a.studio] : []))),
       flags: byUse(list.flatMap((a) => a.flags)),
     };
@@ -66,13 +66,14 @@ export function AnimeList() {
     const q = normalize(query);
     return (items ?? [])
       .filter((a) => flagFilter.every((f) => a.flags.includes(f)))
+      .filter((a) => !sourceFilter || a.source === sourceFilter)
       .filter(
         (a) =>
           !q ||
-          normalize([a.title, a.sub, a.studio ?? "", ...a.genres, ...a.flags].join(" ")).includes(q),
+          normalize([a.title, a.sub, a.studio ?? "", a.source ?? "", ...a.flags].join(" ")).includes(q),
       )
       .sort((a, b) => compare[sort](a, b) || compare.added(a, b));
-  }, [items, query, flagFilter, sort]);
+  }, [items, query, flagFilter, sourceFilter, sort]);
 
   if (signedOut)
     return (
@@ -103,6 +104,19 @@ export function AnimeList() {
           placeholder="検索"
           className={`${SELECT_CLASS} min-w-0 flex-1`}
         />
+        <select
+          aria-label="分類"
+          value={sourceFilter}
+          onChange={(e) => setSourceFilter(e.target.value)}
+          className={SELECT_CLASS}
+        >
+          <option value="">全分類</option>
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
         <select
           aria-label="並び順"
           value={sort}
@@ -189,11 +203,10 @@ function AnimeRow({ anime: a, onClick }: { anime: Anime; onClick: () => void }) 
           {a.sub && <span className="ml-1.5 text-sm font-normal text-neutral-500">{a.sub}</span>}
         </span>
         <span className="truncate text-xs text-neutral-500">
-          {[a.airedYear && `${a.airedYear}${a.airedSeason ?? ""}`, a.studio].filter(Boolean).join(" / ")}
+          {[a.airedYear && `${a.airedYear}${a.airedSeason ?? ""}`, a.studio, a.source]
+            .filter(Boolean)
+            .join(" / ")}
         </span>
-        {a.genres.length > 0 && (
-          <span className="truncate text-xs text-neutral-500">{a.genres.join("・")}</span>
-        )}
         <span className="mt-0.5 flex flex-wrap items-center gap-1">
           {a.watched && (
             <span className="font-mono text-xs text-neutral-600 dark:text-neutral-400">視聴 {a.watched}</span>
