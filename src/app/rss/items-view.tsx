@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSession } from "@/lib/use-session";
+import { openExternal } from "./open-external";
 import { type Item, useFeeds, useItems } from "./use-rss";
 
 export const SELECT_CLASS =
@@ -140,7 +141,10 @@ function ItemRow({ item, feedTitle, onRead }: { item: Item; feedTitle: string | 
         href={item.link ?? undefined}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => onRead(true)}
+        onClick={(e) => {
+          onRead(true);
+          openExternal(e);
+        }}
         className="flex min-w-0 flex-1 gap-3"
       >
         <div className="min-w-0 flex-1">

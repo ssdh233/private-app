@@ -77,17 +77,17 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || `${scope}rss/`, self.location.origin).href;
+  // Always into the app: an article opened from here would land in the in-app web view,
+  // while a tap in the list opens it in the browser (src/app/rss/open-external.ts).
+  let url = new URL(event.notification.data?.url || `${scope}rss/`, self.location.origin).href;
+  if (!url.startsWith(self.location.origin + scope)) url = new URL(`${scope}rss/`, self.location.origin).href;
   event.waitUntil(
     (async () => {
-      const inApp = url.startsWith(self.location.origin + scope);
-      if (inApp) {
-        const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        const win = wins[0];
-        if (win) {
-          await win.focus();
-          return win.navigate(url).catch(() => {});
-        }
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const win = wins[0];
+      if (win) {
+        await win.focus();
+        return win.navigate(url).catch(() => {});
       }
       return self.clients.openWindow(url);
     })(),

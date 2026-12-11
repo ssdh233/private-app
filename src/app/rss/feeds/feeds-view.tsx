@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BUTTON_CLASS, SELECT_CLASS, when } from "../items-view";
+import { openExternal } from "../open-external";
 import { disablePush, enablePush, pushState, type PushState, testPush } from "../push";
 import { useFeeds } from "../use-rss";
 
@@ -74,7 +75,7 @@ export function FeedsView() {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">
                   {f.siteUrl ? (
-                    <a href={f.siteUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    <a href={f.siteUrl} target="_blank" rel="noopener noreferrer" onClick={openExternal} className="hover:underline">
                       {f.title}
                     </a>
                   ) : (
