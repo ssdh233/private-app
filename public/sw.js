@@ -52,3 +52,44 @@ self.addEventListener("fetch", (event) => {
     ),
   );
 });
+
+// ---- Web Push (/rss). Payload: { title, body, url, tag, badge } from supabase/functions/rss ----
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { body: event.data ? event.data.text() : "" };
+  }
+  const shown = self.registration.showNotification(d.title || "RSS", {
+    body: d.body || "",
+    tag: d.tag || undefined,
+    icon: `${scope}icon-192x192.png`,
+    badge: `${scope}icon-192x192.png`,
+    data: { url: d.url || `${scope}rss/` },
+  });
+  const badge =
+    typeof d.badge === "number" && self.navigator.setAppBadge
+      ? (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {})
+      : null;
+  event.waitUntil(Promise.all([shown, badge]));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || `${scope}rss/`, self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const inApp = url.startsWith(self.location.origin + scope);
+      if (inApp) {
+        const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        const win = wins[0];
+        if (win) {
+          await win.focus();
+          return win.navigate(url).catch(() => {});
+        }
+      }
+      return self.clients.openWindow(url);
+    })(),
+  );
+});

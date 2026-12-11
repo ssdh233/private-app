@@ -18,6 +18,21 @@ npm run icons        # regenerate PNG icons from public/icon.svg
 3. `.github/workflows/deploy.yml` builds and deploys on every push to `main`.
    The base path (`/<repo>`) is set automatically from `actions/configure-pages`.
 
+## /rss (RSS reader + Web Push)
+
+Feeds are fetched and pushed by the Supabase Edge Function `supabase/functions/rss`,
+called every 15 min by pg_cron (set up in `0016_rss.sql`). One-time setup:
+
+1. Run `supabase/migrations/0016_rss.sql` in the SQL Editor (enable `pg_cron` / `pg_net` first if it complains).
+2. Deploy the function (JWT check off, the function checks the owner itself):
+   `npx supabase functions deploy rss --no-verify-jwt --project-ref <ref>`
+3. Secrets: `npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:… RSS_CRON_SECRET=…`
+   (VAPID keys: `npx web-push generate-vapid-keys`).
+4. Vault (SQL Editor), for the cron job:
+   `select vault.create_secret('https://<ref>.supabase.co/functions/v1/rss', 'rss_function_url');`
+   `select vault.create_secret('<RSS_CRON_SECRET>', 'rss_cron_secret');`
+5. On the phone: add the site to the home screen, open it from there → /rss/feeds → 通知をオンにする.
+
 ## Notes
 
 - `output: "export"` → no server features (Server Actions, route handlers with dynamic data, proxy).

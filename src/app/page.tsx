@@ -21,6 +21,11 @@ export default function Home() {
               anime
             </Link>
           </li>
+          <li>
+            <Link href="/rss" className="underline underline-offset-4">
+              rss
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>
