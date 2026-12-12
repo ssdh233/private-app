@@ -356,23 +356,17 @@ export function LolPick() {
   };
 
   // 敵チャンピオンに対する勝率 (OP.GG)。
-  // 敵が未入力なら試合数 TOP10 のマッチアップから
-  // 先出し推奨度 (TOP10 合算の勝率) と BAN 推奨 (勝率ワースト2) を出す。入力が該当なしなら null
+  // 敵が未入力なら BAN 推奨 (試合数 TOP10 のうち勝率ワースト2)、入力が該当なしなら null
   const getMatchup = (role, name) => {
     const all = counters.matchups[key(role, name)] || {};
     if (!enemy[role].trim()) {
-      const top = Object.entries(all)
+      const bans = Object.entries(all)
         .sort(([, a], [, b]) => b[0] - a[0])
-        .slice(0, 10);
-      const blind = top.reduce(
-        (acc, [, [play, win]]) => ({ play: acc.play + play, win: acc.win + win }),
-        { play: 0, win: 0 },
-      );
-      const bans = [...top]
+        .slice(0, 10)
         .sort(([, a], [, b]) => a[1] / a[0] - b[1] / b[0])
         .slice(0, 2)
         .map(([k, [play, win]]) => ({ enemy: counters.champions[k], play, win }));
-      return bans.length ? { bans, blind } : null;
+      return bans.length ? { bans } : null;
     }
     const k = resolveChampion(lookup, enemy[role]);
     if (!k) return null;
@@ -721,31 +715,19 @@ function HistoryDialog({ daily, today, onClose }) {
 }
 
 // 対面勝率の表示。試合数が少ないときは薄く表示する
-function Matchup({ enemy, play, win, bans, blind }) {
-  if (bans) {
-    const bwr = (blind.win / blind.play) * 100;
-    const btone = bwr >= 51 ? "good" : bwr <= 49 ? "bad" : "";
+function Matchup({ enemy, play, win, bans }) {
+  if (bans)
     return (
-      <div className="matchup">
-        <span
-          className={`matchup ${btone}`}
-          title={`TOP10対面 ${blind.play.toLocaleString()}試合`}
-        >
-          <span className="label" style={{ marginRight: 0 }}>先出し</span><b>{bwr.toFixed(1)}%</b>
-        </span>
-        {" · "}
-        <span className="matchup bad">
-          <span className="label">BAN推奨</span>
-          {bans.map((b, i) => (
-            <span key={b.enemy?.en ?? i} title={`${b.play.toLocaleString()}試合`}>
-              {i > 0 && " · "}
-              {b.enemy?.en ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
-            </span>
-          ))}
-        </span>
+      <div className="matchup bad">
+        <span className="label">BAN推奨</span>
+        {bans.map((b, i) => (
+          <span key={b.enemy?.en ?? i} title={`${b.play.toLocaleString()}試合`}>
+            {i > 0 && " · "}
+            {b.enemy?.en ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
+          </span>
+        ))}
       </div>
     );
-  }
   if (!play)
     return <div className="matchup none">vs {enemy.ja} データなし</div>;
   const wr = (win / play) * 100;
