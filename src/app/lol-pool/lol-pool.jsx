@@ -8,7 +8,7 @@ import "./lol-pool.css";
 // プールに入れたチャンピオンのうち、相手ごとに一番勝率の高いものを採用して、
 // それでも THRESHOLD% 以下しか出ない相手 (= プールで対処できない相手) を並べる。
 const STORE_KEY = "lol-pool-v1";
-const DEFAULT_THRESHOLD = 49;
+const DEFAULT_THRESHOLD = 49.5;
 const DEFAULT_MIN_GAMES = 100;
 
 const { champions, matchups } = data;
