@@ -723,7 +723,7 @@ function Matchup({ enemy, play, win, bans }) {
         {bans.map((b, i) => (
           <span key={b.enemy?.en ?? i} title={`${b.play.toLocaleString()}試合`}>
             {i > 0 && " · "}
-            {b.enemy?.ja ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
+            {b.enemy?.en ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
           </span>
         ))}
       </div>
