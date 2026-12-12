@@ -32,8 +32,10 @@ function matchup(p, e) {
 
 // pool に対する各相手の評価。best = 一番勝率の高いプールのチャンピオン
 function evaluate(pool, minGames) {
-  return KEYS.filter((e) => !pool.includes(e)).map((e) => {
+  // プールのチャンピオンも相手として残す (ミラーは除く)
+  return KEYS.map((e) => {
     const vs = pool
+      .filter((p) => p !== e)
       .map((p) => {
         const [play, wr] = matchup(p, e);
         return { p, play, wr };
