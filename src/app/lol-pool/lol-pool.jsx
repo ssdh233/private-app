@@ -111,6 +111,15 @@ export function LolPool() {
       .slice(0, 8);
   }, [pool, threats, minGames]);
 
+  // チャンピオン単体で勝率 threshold% 以下になる相手の数
+  const badCount = useMemo(
+    () =>
+      Object.fromEntries(
+        KEYS.map((k) => [k, threatsOf(evaluate([k], minGames), threshold).length])
+      ),
+    [minGames, threshold]
+  );
+
   const candidates = KEYS.filter((k) => !pool.includes(k) && matches(k, query.trim()));
 
   return (
@@ -128,6 +137,7 @@ export function LolPool() {
               {pool.map((k) => (
                 <li key={k}>
                   <Champ k={k} />
+                  <span className="pool-bad" title={`単体で${threshold}%以下の相手`}>{badCount[k]}</span>
                   <button className="link-button" onClick={() => remove(k)} aria-label="削除">
                     ×
                   </button>
@@ -145,7 +155,7 @@ export function LolPool() {
         </section>
 
         <section>
-          <h2>追加</h2>
+          <h2>追加 <span className="sub">(数字 = 単体で {threshold}% 以下の相手の数)</span></h2>
           <input
             className="pool-search"
             placeholder="検索 (Ahri / アーリ / あーり)"
@@ -156,9 +166,11 @@ export function LolPool() {
           <ul className="pool-grid">
             {candidates.map((k) => (
               <li key={k}>
-                <button onClick={() => add(k)} title={champions[k].en}>
+                <button onClick={() => add(k)} title={`${champions[k].en} · 単体で${threshold}%以下の相手 ${badCount[k]}体`}>
                   <img src={iconUrl(k)} alt="" width={40} height={40} />
-                  <span>{champions[k].ja}</span>
+                  <span>
+                    {champions[k].ja} <span className="pool-bad">{badCount[k]}</span>
+                  </span>
                 </button>
               </li>
             ))}
