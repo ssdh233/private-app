@@ -136,7 +136,17 @@ export function LolPool() {
             <ul className="pool-chips">
               {pool.map((k) => (
                 <li key={k}>
-                  <Champ k={k} />
+                  <span
+                    className="pool-hover"
+                    onMouseEnter={() => setHover(`pool:${k}`)}
+                    onMouseLeave={() => setHover(null)}
+                    onClick={() => setHover((h) => (h === `pool:${k}` ? null : `pool:${k}`))}
+                  >
+                    <Champ k={k} />
+                    {hover === `pool:${k}` && (
+                      <CounterPopup e={k} pool={pool} minGames={minGames} onAdd={add} mine />
+                    )}
+                  </span>
                   <span className="pool-bad" title={`単体で${threshold}%以下の相手`}>{badCount[k]}</span>
                   <button className="link-button" onClick={() => remove(k)} aria-label="削除">
                     ×
@@ -265,10 +275,11 @@ export function LolPool() {
 }
 
 // 相手 e に勝率の高い順 (プール外も含む全チャンピオン)。クリックでプールに追加
-function CounterPopup({ e, pool, minGames, onAdd }) {
+// mine のときは逆に、e (プールのチャンピオン) が勝率の高い相手の順
+function CounterPopup({ e, pool, minGames, onAdd, mine = false }) {
   const list = KEYS.filter((c) => c !== e)
     .map((c) => {
-      const [play, wr] = matchup(c, e);
+      const [play, wr] = mine ? matchup(e, c) : matchup(c, e);
       return { c, play, wr };
     })
     .filter((x) => x.wr != null && x.play >= minGames)
@@ -276,14 +287,16 @@ function CounterPopup({ e, pool, minGames, onAdd }) {
     .slice(0, POPUP_SIZE);
   return (
     <div className="pool-popup" onClick={(ev) => ev.stopPropagation()}>
-      <div className="sub">vs {champions[e].ja} 勝率順</div>
+      <div className="sub">
+        {mine ? `${champions[e].ja} が勝ちやすい相手` : `vs ${champions[e].ja} 勝率順`}
+      </div>
       <ol>
         {list.map(({ c, play, wr }) => (
           <li
             key={c}
-            className={pool.includes(c) ? "in-pool" : ""}
-            title={`${play}試合${pool.includes(c) ? "" : " · クリックで追加"}`}
-            onClick={() => !pool.includes(c) && onAdd(c)}
+            className={mine ? "no-add" : pool.includes(c) ? "in-pool" : ""}
+            title={`${play}試合${mine || pool.includes(c) ? "" : " · クリックで追加"}`}
+            onClick={() => !mine && !pool.includes(c) && onAdd(c)}
           >
             <Champ k={c} />
             <span className={wrClass(wr)}>{wr.toFixed(1)}%</span>
