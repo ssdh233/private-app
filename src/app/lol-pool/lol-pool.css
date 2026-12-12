@@ -171,9 +171,6 @@
 .lol-root .pool-popup li.no-add {
   cursor: default;
 }
-.lol-root .pool-popup li.covered {
-  opacity: 0.35;
-}
 .lol-root .pool-popup {
   max-height: 70vh;
   overflow-y: auto;
