@@ -1,0 +1,104 @@
+/* /lol-stat 用。ベースは ../lol/lol.css の .lol-root */
+.lol-root .stat-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+.lol-root .stat-main h2 {
+  font-size: 18px;
+  margin: 28px 0 10px;
+}
+.lol-root .stat-toolbar {
+  display: flex;
+  gap: 8px;
+}
+.lol-root .stat-toolbar select {
+  padding: 6px 8px;
+}
+.lol-root .stat-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lol-root .stat-headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 18px;
+}
+.lol-root .stat-bar {
+  display: flex;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #2a2a2a;
+}
+.lol-root .stat-table-wrap {
+  overflow-x: auto;
+}
+.lol-root .stat-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lol-root .stat-table th,
+.lol-root .stat-table td {
+  padding: 4px 8px;
+  text-align: right;
+  border-bottom: 1px solid #2a2a2a;
+}
+.lol-root .stat-table th {
+  font-weight: normal;
+  color: #999;
+}
+.lol-root .stat-table td.zero {
+  color: #555;
+}
+.lol-root .stat-champ {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lol-root .stat-champ img {
+  border-radius: 4px;
+}
+.lol-root .sub {
+  color: #888;
+  font-size: 12px;
+}
+.lol-root .stat-games {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.lol-root .stat-games li {
+  display: grid;
+  grid-template-columns: 80px 1fr 70px 100px 24px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #222;
+}
+.lol-root .stat-games .lane {
+  font-weight: bold;
+}
+.lol-root .res-win {
+  color: #7aa2f7;
+  font-weight: bold;
+}
+.lol-root .res-lose {
+  color: #e06c75;
+  font-weight: bold;
+}
+
+.lol-root .b-bigwin { color: #4fc3f7; }
+.lol-root .b-win { color: #9ece6a; }
+.lol-root .b-even { color: #bbb; }
+.lol-root .b-lose { color: #e0af68; }
+.lol-root .b-biglose { color: #e06c75; }
+.lol-root .bg-bigwin { background: #4fc3f7; }
+.lol-root .bg-win { background: #9ece6a; }
+.lol-root .bg-even { background: #666; }
+.lol-root .bg-lose { background: #e0af68; }
+.lol-root .bg-biglose { background: #e06c75; }
