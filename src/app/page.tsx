@@ -22,6 +22,11 @@ export default function Home() {
             </Link>
           </li>
           <li>
+            <Link href="/lol-pool" className="underline underline-offset-4">
+              lol-pool
+            </Link>
+          </li>
+          <li>
             <Link href="/anime" className="underline underline-offset-4">
               anime
             </Link>

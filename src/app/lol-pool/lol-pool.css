@@ -1,0 +1,124 @@
+/* /lol-pool 用。ベースは ../lol/lol.css の .lol-root、色は ../lol-stat/lol-stat.css と同じ */
+.lol-root .pool-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+.lol-root .pool-main h2 {
+  font-size: 18px;
+  margin: 24px 0 10px;
+}
+.lol-root .pool-champ {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lol-root .pool-champ img,
+.lol-root .pool-grid img,
+.lol-root .pool-vs img {
+  border-radius: 4px;
+}
+.lol-root .pool-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lol-root .pool-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #1e1e1e;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.lol-root .pool-suggest {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lol-root .pool-clear {
+  margin-top: 8px;
+  padding: 4px 10px;
+}
+.lol-root .pool-search {
+  width: 100%;
+}
+.lol-root .pool-grid {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+}
+.lol-root .pool-grid button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 11px;
+  background: transparent;
+  border-color: transparent;
+}
+.lol-root .pool-grid button:hover {
+  background: #2a2a2a;
+}
+.lol-root .pool-grid span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.lol-root .pool-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.lol-root .pool-settings input {
+  width: 80px;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+.lol-root .pool-threats {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+}
+.lol-root .pool-threats li {
+  display: grid;
+  grid-template-columns: 150px 56px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #222;
+}
+.lol-root .pool-vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+.lol-root .pool-vs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lol-root .sub {
+  color: #888;
+  font-size: 12px;
+}
+.lol-root .b-bigwin { color: #4fc3f7; }
+.lol-root .b-win { color: #9ece6a; }
+.lol-root .b-even { color: #bbb; }
+.lol-root .b-lose { color: #e0af68; }
+.lol-root .b-biglose { color: #e06c75; }
