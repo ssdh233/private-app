@@ -11,6 +11,7 @@ const STORE_KEY = "lol-pool-v1";
 const DEFAULT_THRESHOLD = 49.5;
 const DEFAULT_MIN_GAMES = 100;
 const GOOD_WR = 51; // 次の候補: 表示中の相手にこれ以上勝てるか
+const POPUP_SIZE = 15; // ホバー時に出すカウンターの数
 
 const { champions, matchups } = data;
 const KEYS = Object.keys(matchups).sort((a, b) =>
@@ -64,6 +65,7 @@ export function LolPool() {
   const [minGames, setMinGames] = useState(DEFAULT_MIN_GAMES);
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [hover, setHover] = useState(null);
 
   useEffect(() => {
     let s = null;
@@ -198,7 +200,17 @@ export function LolPool() {
             <ul className="pool-threats">
               {threats.map(({ e, vs, best }) => (
                 <li key={e}>
-                  <Champ k={e} />
+                  <span
+                    className="pool-hover"
+                    onMouseEnter={() => setHover(e)}
+                    onMouseLeave={() => setHover(null)}
+                    onClick={() => setHover((h) => (h === e ? null : e))}
+                  >
+                    <Champ k={e} />
+                    {hover === e && (
+                      <CounterPopup e={e} pool={pool} minGames={minGames} onAdd={add} />
+                    )}
+                  </span>
                   <b className={wrClass(best.wr)}>{best.wr.toFixed(1)}%</b>
                   <span className="pool-vs">
                     {[...vs]
@@ -236,6 +248,36 @@ export function LolPool() {
           </section>
         )}
       </main>
+    </div>
+  );
+}
+
+// 相手 e に勝率の高い順 (プール外も含む全チャンピオン)。クリックでプールに追加
+function CounterPopup({ e, pool, minGames, onAdd }) {
+  const list = KEYS.filter((c) => c !== e)
+    .map((c) => {
+      const [play, wr] = matchup(c, e);
+      return { c, play, wr };
+    })
+    .filter((x) => x.wr != null && x.play >= minGames)
+    .sort((a, b) => b.wr - a.wr)
+    .slice(0, POPUP_SIZE);
+  return (
+    <div className="pool-popup" onClick={(ev) => ev.stopPropagation()}>
+      <div className="sub">vs {champions[e].ja} 勝率順</div>
+      <ol>
+        {list.map(({ c, play, wr }) => (
+          <li
+            key={c}
+            className={pool.includes(c) ? "in-pool" : ""}
+            title={`${play}試合${pool.includes(c) ? "" : " · クリックで追加"}`}
+            onClick={() => !pool.includes(c) && onAdd(c)}
+          >
+            <Champ k={c} />
+            <span className={wrClass(wr)}>{wr.toFixed(1)}%</span>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

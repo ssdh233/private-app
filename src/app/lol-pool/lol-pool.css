@@ -122,3 +122,43 @@
 .lol-root .b-even { color: #bbb; }
 .lol-root .b-lose { color: #e0af68; }
 .lol-root .b-biglose { color: #e06c75; }
+.lol-root .pool-hover {
+  position: relative;
+  cursor: pointer;
+}
+.lol-root .pool-popup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 190px;
+  margin-top: 2px;
+  padding: 6px 8px;
+  background: #1e1e1e;
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  cursor: default;
+}
+.lol-root .pool-popup ol {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+.lol-root .pool-popup li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lol-root .pool-popup li:hover {
+  background: #2a2a2a;
+}
+.lol-root .pool-popup li.in-pool {
+  background: #24304d;
+  cursor: default;
+}
