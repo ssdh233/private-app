@@ -356,7 +356,7 @@ export function LolPick() {
   };
 
   // 敵チャンピオンに対する勝率 (OP.GG)。
-  // 敵が未入力なら BAN 推奨 (試合数 TOP10 のうち勝率ワースト3)、入力が該当なしなら null
+  // 敵が未入力なら BAN 推奨 (試合数 TOP10 のうち勝率ワースト2)、入力が該当なしなら null
   const getMatchup = (role, name) => {
     const all = counters.matchups[key(role, name)] || {};
     if (!enemy[role].trim()) {
@@ -364,7 +364,7 @@ export function LolPick() {
         .sort(([, a], [, b]) => b[0] - a[0])
         .slice(0, 10)
         .sort(([, a], [, b]) => a[1] / a[0] - b[1] / b[0])
-        .slice(0, 3)
+        .slice(0, 2)
         .map(([k, [play, win]]) => ({ enemy: counters.champions[k], play, win }));
       return bans.length ? { bans } : null;
     }
