@@ -250,11 +250,6 @@ export function LolStat() {
                   <th>試合</th>
                   <th>平均</th>
                   <th style={{ textAlign: "left" }}>分布</th>
-                  {BUCKETS.map((b) => (
-                    <th key={b.key} className={`b-${b.key}`}>
-                      {b.label}
-                    </th>
-                  ))}
                   <th>レーン勝率</th>
                   <th>試合勝率</th>
                 </tr>
@@ -270,11 +265,6 @@ export function LolStat() {
                     <td>
                       <BucketBar counts={c.counts} small />
                     </td>
-                    {BUCKETS.map((b) => (
-                      <td key={b.key} className={c.counts[b.key] ? `b-${b.key}` : "zero"}>
-                        {c.counts[b.key]}
-                      </td>
-                    ))}
                     <td>{pct(c.laneWin)}</td>
                     <td>{pct(c.winRate)}</td>
                   </tr>
@@ -347,6 +337,7 @@ function Summary({ s }) {
 
 // 5段階の割合を横積みの棒で
 function BucketBar({ counts, small }) {
+  const n = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <div className={`stat-bar${small ? " small" : ""}`}>
       {BUCKETS.map((b) =>
@@ -355,7 +346,7 @@ function BucketBar({ counts, small }) {
             key={b.key}
             className={`bg-${b.key}`}
             style={{ flexGrow: counts[b.key] }}
-            title={`${b.label} ${counts[b.key]}試合`}
+            title={`${b.label} ${counts[b.key]}試合 (${pct(counts[b.key] / n)})`}
           />
         ) : null
       )}
