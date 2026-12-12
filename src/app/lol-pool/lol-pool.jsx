@@ -10,6 +10,7 @@ import "./lol-pool.css";
 const STORE_KEY = "lol-pool-v1";
 const DEFAULT_THRESHOLD = 49.5;
 const DEFAULT_MIN_GAMES = 100;
+const GOOD_WR = 51; // 次の候補: 表示中の相手にこれ以上勝てるか
 
 const { champions, matchups } = data;
 const KEYS = Object.keys(matchups).sort((a, b) =>
@@ -92,13 +93,21 @@ export function LolPool() {
   const noData = rows.filter((r) => !r.best);
 
   // 次に足すと残りが一番減るチャンピオン
+  // 表示中の相手 (threats) のうち、勝率 GOOD_WR% 以上を出せる数が多いチャンピオン
   const suggestions = useMemo(() => {
-    if (!pool.length) return [];
+    if (!threats.length) return [];
     return KEYS.filter((c) => !pool.includes(c))
-      .map((c) => ({ c, n: threatsOf(evaluate([...pool, c], minGames), threshold).length }))
-      .sort((a, b) => a.n - b.n)
+      .map((c) => ({
+        c,
+        n: threats.filter(({ e }) => {
+          const [play, wr] = matchup(c, e);
+          return wr != null && play >= minGames && wr >= GOOD_WR;
+        }).length,
+      }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n)
       .slice(0, 8);
-  }, [pool, minGames, threshold]);
+  }, [pool, threats, minGames]);
 
   const candidates = KEYS.filter((k) => !pool.includes(k) && matches(k, query.trim()));
 
@@ -214,12 +223,12 @@ export function LolPool() {
 
         {suggestions.length > 0 && (
           <section>
-            <h2>次の候補 (追加後の残り数)</h2>
+            <h2>次の候補 (表示中の相手に {GOOD_WR}% 以上の数)</h2>
             <ul className="pool-chips">
               {suggestions.map(({ c, n }) => (
                 <li key={c}>
                   <button className="link-button pool-suggest" onClick={() => add(c)}>
-                    <Champ k={c} /> <b>{n}</b>
+                    <Champ k={c} /> <b>{n}/{threats.length}</b>
                   </button>
                 </li>
               ))}
