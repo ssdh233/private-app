@@ -355,11 +355,22 @@ export function LolPick() {
     }
   };
 
-  // 敵チャンピオンに対する勝率 (OP.GG)。敵が未入力なら null
+  // 敵チャンピオンに対する勝率 (OP.GG)。
+  // 敵が未入力なら BAN 推奨 (試合数 TOP10 のうち勝率ワースト3)、入力が該当なしなら null
   const getMatchup = (role, name) => {
+    const all = counters.matchups[key(role, name)] || {};
+    if (!enemy[role].trim()) {
+      const bans = Object.entries(all)
+        .sort(([, a], [, b]) => b[0] - a[0])
+        .slice(0, 10)
+        .sort(([, a], [, b]) => a[1] / a[0] - b[1] / b[0])
+        .slice(0, 3)
+        .map(([k, [play, win]]) => ({ enemy: counters.champions[k], play, win }));
+      return bans.length ? { bans } : null;
+    }
     const k = resolveChampion(lookup, enemy[role]);
     if (!k) return null;
-    const [play, win] = counters.matchups[key(role, name)]?.[k] || [0, 0];
+    const [play, win] = all[k] || [0, 0];
     return { enemy: counters.champions[k], play, win };
   };
 
@@ -704,7 +715,19 @@ function HistoryDialog({ daily, today, onClose }) {
 }
 
 // 対面勝率の表示。試合数が少ないときは薄く表示する
-function Matchup({ enemy, play, win }) {
+function Matchup({ enemy, play, win, bans }) {
+  if (bans)
+    return (
+      <div className="matchup bad">
+        <span className="label">BAN推奨</span>
+        {bans.map((b, i) => (
+          <span key={b.enemy?.en ?? i} title={`${b.play.toLocaleString()}試合`}>
+            {i > 0 && " · "}
+            {b.enemy?.ja ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
+          </span>
+        ))}
+      </div>
+    );
   if (!play)
     return <div className="matchup none">vs {enemy.ja} データなし</div>;
   const wr = (win / play) * 100;
