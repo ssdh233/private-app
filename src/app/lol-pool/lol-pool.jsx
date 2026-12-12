@@ -275,27 +275,43 @@ export function LolPool() {
 }
 
 // 相手 e に勝率の高い順 (プール外も含む全チャンピオン)。クリックでプールに追加
-// mine のときは逆に、e (プールのチャンピオン) が勝率の高い相手の順
+// mine のときは逆に、e (プールのチャンピオン) が GOOD_WR% 以上の相手を全部。
+// プールで e より前のチャンピオンがすでに GOOD_WR% 以上の相手は暗くする
+const beats = (p, c, minGames) => {
+  const [play, wr] = matchup(p, c);
+  return wr != null && play >= minGames && wr >= GOOD_WR;
+};
+
 function CounterPopup({ e, pool, minGames, onAdd, mine = false }) {
+  const earlier = mine ? pool.slice(0, pool.indexOf(e)) : [];
   const list = KEYS.filter((c) => c !== e)
     .map((c) => {
       const [play, wr] = mine ? matchup(e, c) : matchup(c, e);
       return { c, play, wr };
     })
-    .filter((x) => x.wr != null && x.play >= minGames)
+    .filter((x) => x.wr != null && x.play >= minGames && (!mine || x.wr >= GOOD_WR))
     .sort((a, b) => b.wr - a.wr)
-    .slice(0, POPUP_SIZE);
+    .slice(0, mine ? undefined : POPUP_SIZE)
+    .map((x) => ({ ...x, covered: earlier.find((p) => beats(p, x.c, minGames)) }));
   return (
     <div className="pool-popup" onClick={(ev) => ev.stopPropagation()}>
       <div className="sub">
-        {mine ? `${champions[e].ja} が勝ちやすい相手` : `vs ${champions[e].ja} 勝率順`}
+        {mine ? `${champions[e].ja} が ${GOOD_WR}% 以上の相手 (${list.length})` : `vs ${champions[e].ja} 勝率順`}
       </div>
       <ol>
-        {list.map(({ c, play, wr }) => (
+        {list.map(({ c, play, wr, covered }) => (
           <li
             key={c}
-            className={mine ? "no-add" : pool.includes(c) ? "in-pool" : ""}
-            title={`${play}試合${mine || pool.includes(c) ? "" : " · クリックで追加"}`}
+            className={
+              mine ? `no-add${covered ? " covered" : ""}` : pool.includes(c) ? "in-pool" : ""
+            }
+            title={`${play}試合${
+              covered
+                ? ` · ${champions[covered].ja}で対応済み`
+                : mine || pool.includes(c)
+                  ? ""
+                  : " · クリックで追加"
+            }`}
             onClick={() => !mine && !pool.includes(c) && onAdd(c)}
           >
             <Champ k={c} />
