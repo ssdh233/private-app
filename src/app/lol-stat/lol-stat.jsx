@@ -8,7 +8,7 @@ import "./lol-stat.css";
 const REGION = "jp";
 const RIOT_ID = "ssdh233#midp";
 const API = "https://lol-api-summoner.op.gg/api/v3";
-const CACHE_KEY = "lol-stat-games-v1";
+const CACHE_KEY = "lol-stat-games-v2";
 const MAX_PAGES = 100; // 1ページ20試合
 const RECENT = 50;
 
@@ -22,13 +22,9 @@ const BUCKETS = [
 ];
 const bucketOf = (s) => BUCKETS.find((b) => b.test(s)).key;
 
-const POSITION_JA = { TOP: "トップ", JUNGLE: "ジャングル", MID: "ミッド", ADC: "ADC", SUPPORT: "サポート" };
-const QUEUES = [
-  { key: "all", label: "全て" },
-  { key: "SOLORANKED", label: "ソロランク" },
-  { key: "FLEXRANKED", label: "フレックス" },
-  { key: "NORMAL", label: "ノーマル" },
-];
+// 対象はランク (ソロ/フレックス) の MID だけ
+const QUEUES = { SOLORANKED: "ソロ", FLEXRANKED: "フレックス" };
+const POSITION = "MID";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,17 +34,17 @@ async function getJson(url) {
   return res.json();
 }
 
-// 1試合を必要な項目だけに縮める。レーンスコアがない試合 (ARAM など) やリメイクは null
+// 1試合を必要な項目だけに縮める。ランク MID 以外、レーンスコアなし、リメイクは null
 function compact(game, puuid) {
   const me = game.participants.find((p) => p.summoner?.puuid === puuid);
   const lane = me?.stats?.lane_score;
   if (!me || lane == null || game.is_remake) return null;
+  if (!QUEUES[game.game_type] || me.position !== POSITION) return null;
   return {
     id: game.id,
     at: game.created_at,
     type: game.game_type,
     champ: me.champion_id,
-    pos: me.position,
     lane,
     win: me.stats.result === "WIN",
   };
@@ -180,7 +176,6 @@ export function LolStat() {
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [queue, setQueue] = useState("all");
 
   const runSync = () =>
     syncGames(setProgress)
@@ -199,10 +194,7 @@ export function LolStat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filtered = useMemo(
-    () => (games || []).filter((g) => queue === "all" || g.type === queue),
-    [games, queue]
-  );
+  const filtered = useMemo(() => games || [], [games]);
   const total = useMemo(() => summarize(filtered), [filtered]);
   const recent = useMemo(() => filtered.slice(0, RECENT), [filtered]);
   const recentSummary = useMemo(() => summarize(recent), [recent]);
@@ -220,7 +212,7 @@ export function LolStat() {
       <main className="stat-main">
         <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL レーン戦績</h1>
         <p className="label" style={{ margin: "0 0 12px" }}>
-          {RIOT_ID} · OP.GG Laning (14分時点の対面比較) ·{" "}
+          {RIOT_ID} · ランク MID · OP.GG Laning (14分時点の対面比較) ·{" "}
           {loading
             ? `取得中… ${progress}試合`
             : error
@@ -228,13 +220,6 @@ export function LolStat() {
               : `${games?.length ?? 0}試合`}
         </p>
         <div className="stat-toolbar">
-          <select value={queue} onChange={(e) => setQueue(e.target.value)}>
-            {QUEUES.map((q) => (
-              <option key={q.key} value={q.key}>
-                {q.label}
-              </option>
-            ))}
-          </select>
           <button onClick={sync} disabled={loading}>
             更新
           </button>
@@ -386,7 +371,7 @@ function GameRow({ g, champ }) {
         {String(d.getMinutes()).padStart(2, "0")}
       </span>
       <Champ champ={champ} />
-      <span className="sub">{POSITION_JA[g.pos] ?? g.pos}</span>
+      <span className="sub">{QUEUES[g.type]}</span>
       <span className={`lane b-${b.key}`}>
         {g.lane}:{100 - g.lane} {b.label}
       </span>

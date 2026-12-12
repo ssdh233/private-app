@@ -74,7 +74,7 @@
 }
 .lol-root .stat-games li {
   display: grid;
-  grid-template-columns: 80px 1fr 70px 100px 24px;
+  grid-template-columns: 80px 1fr 64px 100px 24px;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
