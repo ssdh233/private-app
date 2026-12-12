@@ -726,12 +726,15 @@ function Matchup({ enemy, play, win, bans, blind }) {
     const bwr = (blind.win / blind.play) * 100;
     const btone = bwr >= 51 ? "good" : bwr <= 49 ? "bad" : "";
     return (
-      <>
-        <div className={`matchup ${btone}`}>
-          <span className="label">先出し推奨度</span> <b>{bwr.toFixed(1)}%</b>{" "}
-          <span className="label">(TOP10対面 {blind.play.toLocaleString()}試合)</span>
-        </div>
-        <div className="matchup bad">
+      <div className="matchup">
+        <span
+          className={`matchup ${btone}`}
+          title={`TOP10対面 ${blind.play.toLocaleString()}試合`}
+        >
+          <span className="label">先出し</span> <b>{bwr.toFixed(1)}%</b>
+        </span>
+        {" · "}
+        <span className="matchup bad">
           <span className="label">BAN推奨</span>
           {bans.map((b, i) => (
             <span key={b.enemy?.en ?? i} title={`${b.play.toLocaleString()}試合`}>
@@ -739,8 +742,8 @@ function Matchup({ enemy, play, win, bans, blind }) {
               {b.enemy?.en ?? "?"} <b>{((b.win / b.play) * 100).toFixed(1)}%</b>
             </span>
           ))}
-        </div>
-      </>
+        </span>
+      </div>
     );
   }
   if (!play)
