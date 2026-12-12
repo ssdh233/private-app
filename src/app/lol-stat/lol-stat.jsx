@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/use-session";
 import "../lol/lol.css";
 import "./lol-stat.css";
 
@@ -8,8 +10,9 @@ import "./lol-stat.css";
 const REGION = "jp";
 const RIOT_ID = "ssdh233#midp";
 const API = "https://lol-api-summoner.op.gg/api/v3";
-const CACHE_KEY = "lol-stat-games-v2";
-const MAX_PAGES = 100; // 1ページ20試合
+const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時・旧データの移行用)
+const TABLE = "lol_stat";
+const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだけまで)
 const RECENT = 50;
 
 // 自分側のスコアで判定
@@ -50,81 +53,124 @@ function compact(game, puuid) {
   };
 }
 
-function loadCache(puuid) {
-  try {
-    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
-    if (c?.puuid === puuid) return c;
-  } catch {}
-  return { puuid, games: [], seen: [], complete: false };
+const time = (iso) => Date.parse(iso);
+const empty = (puuid = null) => ({ puuid, games: [], newest: null, oldest: null, complete: false });
+
+// 旧形式 ({ games, seen, complete }) も読めるように newest / oldest を補う
+function normalize(d) {
+  if (!d || !Array.isArray(d.games)) return null;
+  const ats = d.games.map((g) => g.at).sort((a, b) => time(a) - time(b));
+  return {
+    puuid: d.puuid ?? null,
+    games: d.games,
+    newest: d.newest ?? ats[ats.length - 1] ?? null,
+    oldest: d.oldest ?? ats[0] ?? null,
+    complete: !!d.complete,
+  };
 }
 
-// 新しい試合を取り、キャッシュが途中までなら過去にさかのぼって埋める
-async function syncGames(onProgress) {
+function loadLocal() {
+  try {
+    return normalize(JSON.parse(localStorage.getItem(CACHE_KEY)));
+  } catch {
+    return null;
+  }
+}
+
+async function saveStore(d, userId) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+  if (!userId) return;
+  const { error } = await supabase
+    .from(TABLE)
+    .upsert({ user_id: userId, data: d, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+// ログイン中はサーバー (lol_stat) が正。サーバーが空ならローカルの控えを上げる
+async function loadStore(userId) {
+  const local = loadLocal();
+  if (!userId) return local ?? empty();
+  const { data, error } = await supabase.from(TABLE).select("data").maybeSingle();
+  if (error) throw new Error(error.message);
+  const remote = normalize(data?.data);
+  if (remote) return remote;
+  if (local) await saveStore(local, userId);
+  return local ?? empty();
+}
+
+// 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
+async function syncGames(store, onProgress) {
   const { data } = await getJson(
     `${API}/${REGION}/summoners?riot_id=${encodeURIComponent(RIOT_ID)}&hl=ja_JP`
   );
   const puuid = data?.[0]?.puuid;
   if (!puuid) throw new Error(`${RIOT_ID} が見つかりません`);
 
-  const cache = loadCache(puuid);
-  const seen = new Set(cache.seen);
-  const games = [...cache.games];
-  const save = () => {
-    games.sort((a, b) => b.at.localeCompare(a.at));
-    localStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify({ ...cache, games, seen: [...seen] })
-    );
-  };
+  const d = store.puuid === puuid ? { ...store, games: [...store.games] } : empty(puuid);
+  const ids = new Set(d.games.map((g) => g.id));
   const page = async (endedAt) => {
     const q = new URLSearchParams({ limit: "20", game_type: "total", hl: "ja_JP" });
     if (endedAt) q.set("ended_at", endedAt);
     const res = await getJson(`${API}/${REGION}/summoners/${puuid}/games?${q}`);
     return res.data || [];
   };
-  const add = (list) => {
-    let fresh = 0;
-    for (const g of list) {
-      if (seen.has(g.id)) continue;
-      seen.add(g.id);
-      fresh++;
-      const c = compact(g, puuid);
-      if (c) games.push(c);
-    }
-    return fresh;
+  const add = (g) => {
+    if (ids.has(g.id)) return;
+    ids.add(g.id);
+    const c = compact(g, puuid);
+    if (c) d.games.push(c);
+  };
+  const done = () => {
+    d.games.sort((a, b) => time(b.at) - time(a.at));
+    return d;
   };
 
-  // 新しい側: 既知の試合に当たるまで
-  let endedAt = "";
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const list = await page(endedAt);
-    const fresh = add(list);
-    save();
-    onProgress(games.length);
-    if (!list.length || fresh < list.length) break;
-    endedAt = list[list.length - 1].created_at;
-    await sleep(300);
-  }
-
-  // 古い側: 一番古い既知の試合から、データが尽きるまで
-  if (!cache.complete) {
-    let oldest = games.length ? games[games.length - 1].at : endedAt;
-    for (let i = 0; i < MAX_PAGES; i++) {
-      games.sort((a, b) => b.at.localeCompare(a.at));
-      const list = await page(oldest);
-      add(list);
-      save();
-      onProgress(games.length);
+  try {
+    // 新しい側: 保存済みの一番新しい試合に届くまで
+    const known = d.newest ? time(d.newest) : -Infinity;
+    let newest = d.newest;
+    let endedAt = "";
+    let reached = false;
+    for (let i = 0; i < MAX_PAGES && !reached; i++) {
+      const list = await page(endedAt);
       if (!list.length) {
-        cache.complete = true;
+        reached = true;
+        if (!d.newest) d.complete = true; // 初回で全部取り切った
         break;
       }
-      oldest = list[list.length - 1].created_at;
+      for (const g of list) {
+        if (time(g.created_at) <= known) {
+          reached = true;
+          break;
+        }
+        add(g);
+        if (!newest || time(g.created_at) > time(newest)) newest = g.created_at;
+        if (!d.oldest || time(g.created_at) < time(d.oldest)) d.oldest = g.created_at;
+      }
+      onProgress(d.games.length);
+      endedAt = list[list.length - 1].created_at;
+      if (!reached) await sleep(300);
+    }
+    // 途中で止まると隙間ができるので、届いたとき (初回は常に) だけ newest を進める
+    if (reached || !d.newest) d.newest = newest;
+
+    // 古い側: 一番古い取得済み試合から、データが尽きるまで
+    for (let i = 0; i < MAX_PAGES && !d.complete && d.oldest; i++) {
+      const list = await page(d.oldest);
+      if (!list.length) {
+        d.complete = true;
+        break;
+      }
+      list.forEach(add);
+      d.oldest = list[list.length - 1].created_at;
+      onProgress(d.games.length);
       await sleep(300);
     }
+  } catch (e) {
+    e.partial = done();
+    throw e;
   }
-  save();
-  return games;
+  return done();
 }
 
 // チャンピオン ID (数値) → 英語名と画像 (Data Dragon)
@@ -171,28 +217,59 @@ function summarize(games) {
 const pct = (x) => `${Math.round(x * 100)}%`;
 
 export function LolStat() {
-  const [games, setGames] = useState(null);
+  const session = useSession();
+  const userId = (supabase && session?.user.id) || null;
+  const [store, setStore] = useState(null);
   const [champs, setChamps] = useState({});
   const [progress, setProgress] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [added, setAdded] = useState(null);
   const [error, setError] = useState("");
-
-  const runSync = () =>
-    syncGames(setProgress)
-      .then(setGames, (e) => setError(e.message))
-      .finally(() => setLoading(false));
-
-  const sync = () => {
-    setLoading(true);
-    setError("");
-    runSync();
-  };
+  const games = store?.games ?? null;
+  const loading = session === undefined || (!store && !error);
 
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
-    runSync();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 開いたときは保存済みデータを読むだけ (OP.GG には行かない)
+  useEffect(() => {
+    if (session === undefined) return;
+    let cancelled = false;
+    loadStore(userId).then(
+      (d) => !cancelled && setStore(d),
+      (e) => !cancelled && setError(e.message)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [session, userId]);
+
+  // 更新: 保存済みより新しい試合だけ OP.GG から取って保存
+  const sync = async () => {
+    const before = store?.games.length ?? 0;
+    setSyncing(true);
+    setError("");
+    setAdded(null);
+    setProgress(before);
+    let next = null;
+    try {
+      next = await syncGames(store ?? empty(), setProgress);
+    } catch (e) {
+      next = e.partial ?? null;
+      setError(e.message);
+    }
+    if (next) {
+      setStore(next);
+      setAdded(next.games.length - before);
+      try {
+        await saveStore(next, userId);
+      } catch (e) {
+        setError(`保存失敗: ${e.message}`);
+      }
+    }
+    setSyncing(false);
+  };
 
   const filtered = useMemo(() => games || [], [games]);
   const total = useMemo(() => summarize(filtered), [filtered]);
@@ -213,14 +290,18 @@ export function LolStat() {
         <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL レーン戦績</h1>
         <p className="label" style={{ margin: "0 0 12px" }}>
           {RIOT_ID} · ランク MID · OP.GG Laning (14分時点の対面比較) ·{" "}
-          {loading
+          {syncing
             ? `取得中… ${progress}試合`
             : error
               ? `エラー: ${error}`
-              : `${games?.length ?? 0}試合`}
+              : loading
+                ? "読み込み中…"
+                : `${games.length}試合${added != null ? ` (+${added})` : ""} · ${
+                    userId ? "サーバー保存" : "ローカル保存 (未ログイン)"
+                  }`}
         </p>
         <div className="stat-toolbar">
-          <button onClick={sync} disabled={loading}>
+          <button onClick={sync} disabled={loading || syncing}>
             更新
           </button>
         </div>
