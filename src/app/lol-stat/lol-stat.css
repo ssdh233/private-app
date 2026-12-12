@@ -33,6 +33,11 @@
   overflow: hidden;
   background: #2a2a2a;
 }
+.lol-root .stat-bar.small {
+  width: 140px;
+  height: 10px;
+  border-radius: 5px;
+}
 .lol-root .stat-table-wrap {
   overflow-x: auto;
 }

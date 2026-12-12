@@ -249,6 +249,7 @@ export function LolStat() {
                   <th style={{ textAlign: "left" }}>チャンプ</th>
                   <th>試合</th>
                   <th>平均</th>
+                  <th style={{ textAlign: "left" }}>分布</th>
                   {BUCKETS.map((b) => (
                     <th key={b.key} className={`b-${b.key}`}>
                       {b.label}
@@ -266,6 +267,9 @@ export function LolStat() {
                     </td>
                     <td>{c.n}</td>
                     <td>{c.avg.toFixed(1)}</td>
+                    <td>
+                      <BucketBar counts={c.counts} small />
+                    </td>
                     {BUCKETS.map((b) => (
                       <td key={b.key} className={c.counts[b.key] ? `b-${b.key}` : "zero"}>
                         {c.counts[b.key]}
@@ -306,18 +310,7 @@ function Summary({ s }) {
           <b>{pct(s.winRate)}</b>
         </span>
       </div>
-      <div className="stat-bar">
-        {BUCKETS.map((b) =>
-          s.counts[b.key] ? (
-            <div
-              key={b.key}
-              className={`bg-${b.key}`}
-              style={{ flexGrow: s.counts[b.key] }}
-              title={`${b.label} ${s.counts[b.key]}試合`}
-            />
-          ) : null
-        )}
-      </div>
+      <BucketBar counts={s.counts} />
       <table className="stat-table">
         <thead>
           <tr>
@@ -348,6 +341,24 @@ function Summary({ s }) {
           </tr>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+// 5段階の割合を横積みの棒で
+function BucketBar({ counts, small }) {
+  return (
+    <div className={`stat-bar${small ? " small" : ""}`}>
+      {BUCKETS.map((b) =>
+        counts[b.key] ? (
+          <div
+            key={b.key}
+            className={`bg-${b.key}`}
+            style={{ flexGrow: counts[b.key] }}
+            title={`${b.label} ${counts[b.key]}試合`}
+          />
+        ) : null
+      )}
     </div>
   );
 }
