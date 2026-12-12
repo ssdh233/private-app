@@ -731,7 +731,7 @@ function Matchup({ enemy, play, win, bans, blind }) {
           className={`matchup ${btone}`}
           title={`TOP10対面 ${blind.play.toLocaleString()}試合`}
         >
-          <span className="label">先出し</span><b>{bwr.toFixed(1)}%</b>
+          <span className="label" style={{ marginRight: 0 }}>先出し</span><b>{bwr.toFixed(1)}%</b>
         </span>
         {" · "}
         <span className="matchup bad">
