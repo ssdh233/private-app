@@ -17,10 +17,10 @@ const RECENT = 50;
 
 // 自分側のスコアで判定
 const BUCKETS = [
-  { key: "bigwin", label: "大勝ち", test: (s) => s >= 60 },
+  { key: "bigwin", label: "大勝ち", test: (s) => s >= 61 },
   { key: "win", label: "勝ち", test: (s) => s >= 55 },
   { key: "even", label: "五分", test: (s) => s >= 46 },
-  { key: "lose", label: "負け", test: (s) => s >= 41 },
+  { key: "lose", label: "負け", test: (s) => s >= 40 },
   { key: "biglose", label: "大負け", test: () => true },
 ];
 const bucketOf = (s) => BUCKETS.find((b) => b.test(s)).key;
