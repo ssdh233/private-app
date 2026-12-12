@@ -278,14 +278,14 @@ export function LolPool() {
 
 // 相手 e に勝率の高い順 (プール外も含む全チャンピオン)。クリックでプールに追加
 // mine のときは逆に、e (プールのチャンピオン) が GOOD_WR% 以上の相手を全部。
-// プールで e より前のチャンピオンがすでに GOOD_WR% 以上の相手は出さない
+// 2体目以降では、プールの1体目がすでに GOOD_WR% 以上の相手は出さない (1体目だけが基準)
 const beats = (p, c, minGames) => {
   const [play, wr] = matchup(p, c);
   return wr != null && play >= minGames && wr >= GOOD_WR;
 };
 
 function CounterPopup({ e, pool, minGames, onAdd, mine = false }) {
-  const earlier = mine ? pool.slice(0, pool.indexOf(e)) : [];
+  const earlier = mine && pool.indexOf(e) > 0 ? [pool[0]] : [];
   const list = KEYS.filter((c) => c !== e)
     .map((c) => {
       const [play, wr] = mine ? matchup(e, c) : matchup(c, e);
