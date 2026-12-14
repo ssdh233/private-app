@@ -622,13 +622,11 @@ export function LolPick() {
             </span>
           </h3>
           {[...POOL[role]]
-            .sort(
-              (a, b) =>
-                markedFirst(role, a, b) ||
-                LIST_SORTS[listSort].compare(
-                  getRecord(role, a),
-                  getRecord(role, b)
-                )
+            .sort((a, b) =>
+              LIST_SORTS[listSort].compare(
+                getRecord(role, a),
+                getRecord(role, b)
+              )
             )
             .map((name) => (
               <Row
