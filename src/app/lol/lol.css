@@ -451,7 +451,7 @@
   opacity: 0.6;
 }
 
-/* /lol のタブ (ランダムピック / チャンピオンプール / レーン戦績) */
+/* /lol のタブ (pick / pool / lane) */
 .lol-root.lol-app {
   display: flex;
   flex-direction: column;
