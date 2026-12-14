@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { LolPick } from "./lol-pick";
+import { LolApp } from "./lol-app";
 
-export const metadata: Metadata = { title: "LoL ランダムピック" };
+export const metadata: Metadata = { title: "LOL" };
 
 export default function Lol() {
-  return <LolPick />;
+  return <LolApp />;
 }

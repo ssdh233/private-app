@@ -10,7 +10,7 @@ import { useSession } from "@/lib/use-session";
 const SECTIONS: Record<string, string> = {
   anime: "アニメ",
   popn: "popn",
-  lol: "LoL ランダムピック",
+  lol: "LOL",
   rss: "RSS",
 };
 

@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { LolPool } from "./lol-pool";
-
-export const metadata: Metadata = { title: "LoL チャンピオンプール" };
+import { LolRedirect } from "../lol-redirect";
 
 export default function LolPoolPage() {
-  return <LolPool />;
+  return <LolRedirect tab="pool" />;
 }
