@@ -7,6 +7,23 @@ import counters from "./counters.json";
 import { useLolSync } from "./use-lol-sync";
 import "./lol.css";
 
+// チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
+const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
+const LIST_SORTS = {
+  games: {
+    label: "試合数順",
+    compare: (a, b) => b.w + b.l - (a.w + a.l) || b.w - a.w,
+  },
+  wins: {
+    label: "勝ち数順",
+    compare: (a, b) => b.w - a.w || b.w + b.l - (a.w + a.l),
+  },
+  rate: {
+    label: "勝率順",
+    compare: (a, b) => winRate(b) - winRate(a) || b.w + b.l - (a.w + a.l),
+  },
+};
+
 // 入力された敵チャンピオン名 (日本語 / 英語) を OP.GG の key に変換する
 const normalizeName = (s) => s.toLowerCase().replace(/[\s'.・]/g, "");
 function championLabel(c) {
@@ -101,6 +118,8 @@ export function LolPick() {
   // 対面の敵チャンピオン (入力文字列)
   const [enemy, setEnemy] = useState({ mid: "", jg: "" });
   const [historyOpen, setHistoryOpen] = useState(false);
+  // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率)
+  const [listSort, setListSort] = useState("games");
   const lookup = useMemo(() => buildLookup(counters.champions), []);
   useEffect(() => {
     const timer = setInterval(() => setToday(dayKey()), 60 * 1000);
@@ -263,10 +282,6 @@ export function LolPick() {
     });
   };
   const todayRecord = project?.daily?.[today] || { w: 0, l: 0 };
-  const games = (role, name) => {
-    const { w, l } = getRecord(role, name);
-    return w + l;
-  };
   const getMemos = (role, name) => memos[key(role, name)] || [];
   const changeMemos = (role, name, next) =>
     setMemos((m) => ({ ...m, [key(role, name)]: next }));
@@ -572,7 +587,29 @@ export function LolPick() {
           </section>
         ))}
 
-      <h2 style={{ fontSize: 18, margin: "40px 0 8px" }}>チャンピオン一覧</h2>
+      <h2
+        style={{
+          fontSize: 18,
+          margin: "40px 0 8px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        チャンピオン一覧
+        <select
+          value={listSort}
+          onChange={(e) => setListSort(e.target.value)}
+          style={{ fontSize: 13, fontWeight: "normal" }}
+        >
+          {Object.entries(LIST_SORTS).map(([k, { label }]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </h2>
       {Object.keys(POOL).map((role) => (
         <section key={role} style={{ marginBottom: 20 }}>
           <h3 className="section-title">
@@ -588,8 +625,10 @@ export function LolPick() {
             .sort(
               (a, b) =>
                 markedFirst(role, a, b) ||
-                games(role, b) - games(role, a) ||
-                getRecord(role, b).w - getRecord(role, a).w
+                LIST_SORTS[listSort].compare(
+                  getRecord(role, a),
+                  getRecord(role, b)
+                )
             )
             .map((name) => (
               <Row
