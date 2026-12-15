@@ -14,6 +14,7 @@ const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時
 const TABLE = "lol_stat";
 const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだけまで)
 const RECENT = 50;
+const CHAMP_RECENT = 10; // チャンプ別の「直近」で数える試合数 (チャンプごと)
 
 // 自分側のスコアで判定
 const BUCKETS = [
@@ -225,6 +226,8 @@ export function LolStat() {
   const [syncing, setSyncing] = useState(false);
   const [added, setAdded] = useState(null);
   const [error, setError] = useState("");
+  // チャンプ別をチャンプごとの直近 CHAMP_RECENT 試合だけで集計するか
+  const [champRecent, setChampRecent] = useState(false);
   const games = store?.games ?? null;
   const loading = session === undefined || (!store && !error);
 
@@ -281,8 +284,14 @@ export function LolStat() {
       if (!m.has(g.champ)) m.set(g.champ, []);
       m.get(g.champ).push(g);
     }
-    return [...m].map(([id, list]) => ({ id, ...summarize(list) })).sort((a, b) => b.n - a.n);
-  }, [filtered]);
+    // 並び順は直近表示でも通算の試合数 (games は新しい順なので先頭が直近)
+    return [...m]
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([id, list]) => ({
+        id,
+        ...summarize(champRecent ? list.slice(0, CHAMP_RECENT) : list),
+      }));
+  }, [filtered, champRecent]);
 
   return (
     <div className="lol-root">
@@ -322,7 +331,16 @@ export function LolStat() {
         </section>
 
         <section>
-          <h2>チャンプ別</h2>
+          <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            チャンプ別
+            <button
+              className={champRecent ? "toggle-on" : ""}
+              onClick={() => setChampRecent((v) => !v)}
+              style={{ fontSize: 13, fontWeight: "normal", padding: "2px 8px", marginLeft: "auto" }}
+            >
+              直近{CHAMP_RECENT}戦
+            </button>
+          </h2>
           <div className="stat-table-wrap">
             <table className="stat-table">
               <thead>
