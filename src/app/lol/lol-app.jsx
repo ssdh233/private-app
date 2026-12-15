@@ -6,11 +6,11 @@ import { LolPool } from "../lol-pool/lol-pool";
 import { LolStat } from "../lol-stat/lol-stat";
 import "./lol.css";
 
-// /lol の3つの画面をタブで切り替える。選択中のタブは URL の # に持つ (#pool / #lane)
+// /lol の3つの画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane / #pool)
 const TABS = [
   { id: "pick", label: "pick", Component: LolPick },
-  { id: "pool", label: "pool", Component: LolPool },
   { id: "lane", label: "lane", Component: LolStat },
+  { id: "pool", label: "pool", Component: LolPool },
 ];
 const tabFromHash = () => {
   const id = window.location.hash.slice(1);
