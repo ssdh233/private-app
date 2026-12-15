@@ -9,9 +9,9 @@ import "./lol.css";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
 const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
-// チャンピオン一覧の集計範囲
-const LIST_RANGES = { all: "すべての試合", recent: "直近10試合" };
-const RECENT_GAMES = 10;
+// チャンピオン一覧の「直近」で数える試合数 (ロールごと)
+const RECENT_GAMES = { jg: 6 };
+const recentGames = (role) => RECENT_GAMES[role] ?? 10;
 
 const LIST_SORTS = {
   games: {
@@ -301,7 +301,7 @@ export function LolPick() {
       };
     });
   };
-  // チャンピオンごとの直近 RECENT_GAMES 試合の勝敗 (日ごとの試合ログから集計)
+  // チャンピオンごとの直近 recentGames(role) 試合の勝敗 (日ごとの試合ログから集計)
   const recentRecords = {};
   if (listRange === "recent") {
     const games = Object.values(project?.daily || {})
@@ -309,7 +309,8 @@ export function LolPick() {
       .sort((a, b) => b.t - a.t);
     for (const g of games) {
       const rec = (recentRecords[g.champ] ||= { w: 0, l: 0 });
-      if (rec.w + rec.l < RECENT_GAMES) rec[g.r]++;
+      const role = g.champ.split(":")[0];
+      if (rec.w + rec.l < recentGames(role)) rec[g.r]++;
     }
   }
   // 一覧に表示・ソートに使う勝敗 (集計範囲に応じて切り替え)
@@ -639,18 +640,20 @@ export function LolPick() {
         }}
       >
         チャンピオン一覧
-        <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
-          {Object.entries(LIST_RANGES).map(([k, label]) => (
-            <button
-              key={k}
-              className={listRange === k ? "toggle-on" : ""}
-              onClick={() => setListRange(k)}
-              style={{ fontSize: 13, fontWeight: "normal", padding: "2px 8px" }}
-            >
-              {label}
-            </button>
-          ))}
-        </span>
+        <button
+          className={listRange === "recent" ? "toggle-on" : ""}
+          onClick={() =>
+            setListRange((r) => (r === "recent" ? "all" : "recent"))
+          }
+          style={{
+            fontSize: 13,
+            fontWeight: "normal",
+            padding: "2px 8px",
+            marginLeft: "auto",
+          }}
+        >
+          直近 (JG 6 / 他 10試合)
+        </button>
         <select
           value={listSort}
           onChange={(e) => setListSort(e.target.value)}
