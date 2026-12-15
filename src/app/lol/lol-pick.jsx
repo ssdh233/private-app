@@ -9,6 +9,10 @@ import "./lol.css";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
 const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
+// チャンピオン一覧の集計範囲
+const LIST_RANGES = { all: "すべての試合", recent: "直近10試合" };
+const RECENT_GAMES = 10;
+
 const LIST_SORTS = {
   games: {
     label: "試合数順",
@@ -120,6 +124,7 @@ export function LolPick() {
   const [historyOpen, setHistoryOpen] = useState(false);
   // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率)
   const [listSort, setListSort] = useState("games");
+  const [listRange, setListRange] = useState("all");
   const lookup = useMemo(() => buildLookup(counters.champions), []);
   useEffect(() => {
     const timer = setInterval(() => setToday(dayKey()), 60 * 1000);
@@ -296,17 +301,33 @@ export function LolPick() {
       };
     });
   };
+  // チャンピオンごとの直近 RECENT_GAMES 試合の勝敗 (日ごとの試合ログから集計)
+  const recentRecords = {};
+  if (listRange === "recent") {
+    const games = Object.values(project?.daily || {})
+      .flatMap((d) => d.games || [])
+      .sort((a, b) => b.t - a.t);
+    for (const g of games) {
+      const rec = (recentRecords[g.champ] ||= { w: 0, l: 0 });
+      if (rec.w + rec.l < RECENT_GAMES) rec[g.r]++;
+    }
+  }
+  // 一覧に表示・ソートに使う勝敗 (集計範囲に応じて切り替え)
+  const getListRecord = (role, name) =>
+    listRange === "recent"
+      ? recentRecords[key(role, name)] || { w: 0, l: 0 }
+      : getRecord(role, name);
   const todayRecord = project?.daily?.[today] || { w: 0, l: 0 };
   const getMemos = (role, name) => memos[key(role, name)] || [];
   const changeMemos = (role, name, next) =>
     setMemos((m) => ({ ...m, [key(role, name)]: next }));
   // チャンピオンに紐づかないメインメモ (プロジェクト共通、タブあり)
   const mainMemo = memos[MAIN_MEMO_KEY];
-  const sumRecords = (roles) => {
+  const sumRecords = (roles, get = getRecord) => {
     const total = { w: 0, l: 0 };
     for (const role of roles)
       for (const name of POOL[role]) {
-        const { w, l } = getRecord(role, name);
+        const { w, l } = get(role, name);
         total.w += w;
         total.l += l;
       }
@@ -618,6 +639,18 @@ export function LolPick() {
         }}
       >
         チャンピオン一覧
+        <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>
+          {Object.entries(LIST_RANGES).map(([k, label]) => (
+            <button
+              key={k}
+              className={listRange === k ? "toggle-on" : ""}
+              onClick={() => setListRange(k)}
+              style={{ fontSize: 13, fontWeight: "normal", padding: "2px 8px" }}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
         <select
           value={listSort}
           onChange={(e) => setListSort(e.target.value)}
@@ -638,14 +671,14 @@ export function LolPick() {
               <span className="label">({POOL[role].length})</span>
             </span>
             <span style={{ fontSize: 13, fontWeight: "normal" }}>
-              <WinLoss record={sumRecords([role])} />
+              <WinLoss record={sumRecords([role], getListRecord)} />
             </span>
           </h3>
           {[...POOL[role]]
             .sort((a, b) =>
               LIST_SORTS[listSort].compare(
-                getRecord(role, a),
-                getRecord(role, b)
+                getListRecord(role, a),
+                getListRecord(role, b)
               )
             )
             .map((name) => (
@@ -654,6 +687,7 @@ export function LolPick() {
                 role={role}
                 name={name}
                 record={getRecord(role, name)}
+                shownRecord={getListRecord(role, name)}
                 onAdd={(field, d) => addRecord(role, name, field, d)}
                 selected={isSelected(role, name)}
                 onToggleSelect={() => toggleSelect(role, name)}
@@ -815,6 +849,8 @@ function Row({
   role,
   name,
   record,
+  // 勝敗表示に使う記録 (一覧の集計範囲)。勝 / 負カウンターは常に通算
+  shownRecord,
   onAdd,
   memos,
   onMemosChange,
@@ -858,7 +894,7 @@ function Row({
       <span style={{ flex: 1, minWidth: 0 }}>
         <div className="champ-name">{name}</div>
         <div style={{ fontSize: 12 }}>
-          <WinLoss record={record} />
+          <WinLoss record={shownRecord || record} />
         </div>
         {matchup && <Matchup {...matchup} />}
       </span>
