@@ -120,6 +120,18 @@
   cursor: pointer;
   user-select: none;
 }
+.lol-root .champ-row.sealed > :not(.row-actions) {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.lol-root .more-button.row-more {
+  width: 32px;
+  height: 32px;
+}
+.lol-root .more-button.row-more.has-memo {
+  color: #e06c75;
+  border-color: #6b2f35;
+}
 .lol-root .champ-row.selected {
   background: #1a2233;
   box-shadow: inset 0 0 0 2px #7aa2f7;

@@ -235,6 +235,21 @@ export function LolPick() {
     setSelected(role, (list) =>
       list.includes(name) ? list.filter((n) => n !== name) : [...list, name]
     );
+  // 封印中のチャンピオン { mid: ["Akali"], jg: [] }。ランダム選出の対象外になる
+  const isSealed = (role, name) =>
+    selectedOf(project?.sealed, role).includes(name);
+  const toggleSeal = (role, name) =>
+    updateProject((p) => {
+      const list = selectedOf(p.sealed, role);
+      return {
+        sealed: {
+          ...p.sealed,
+          [role]: list.includes(name)
+            ? list.filter((n) => n !== name)
+            : [...list, name],
+        },
+      };
+    });
   const addRecord = (role, name, field, diff) => {
     if (field === "w" && diff > 0)
       setSelected(role, (list) => list.filter((n) => n !== name));
@@ -312,7 +327,10 @@ export function LolPick() {
     const marked = selectedOf(project.selected, role).filter((n) =>
       POOL[role].includes(n)
     );
-    const rest = shuffle(POOL[role].filter((n) => !marked.includes(n)));
+    // 封印中のチャンピオンはランダムでは選ばない (マーク中なら残す)
+    const rest = shuffle(
+      POOL[role].filter((n) => !marked.includes(n) && !isSealed(role, n))
+    );
     const result = [
       ...marked,
       ...rest.slice(0, Math.max(0, PICK_COUNT[role] - marked.length)),
@@ -578,6 +596,8 @@ export function LolPick() {
                   onAdd={(field, d) => addRecord(role, name, field, d)}
                   selected={isSelected(role, name)}
                   onToggleSelect={() => toggleSelect(role, name)}
+                  sealed={isSealed(role, name)}
+                  onToggleSeal={() => toggleSeal(role, name)}
                   memos={getMemos(role, name)}
                   onMemosChange={(next) => changeMemos(role, name, next)}
                   matchup={getMatchup(role, name)}
@@ -637,6 +657,8 @@ export function LolPick() {
                 onAdd={(field, d) => addRecord(role, name, field, d)}
                 selected={isSelected(role, name)}
                 onToggleSelect={() => toggleSelect(role, name)}
+                sealed={isSealed(role, name)}
+                onToggleSeal={() => toggleSeal(role, name)}
                 memos={getMemos(role, name)}
                 onMemosChange={(next) => changeMemos(role, name, next)}
                 matchup={getMatchup(role, name)}
@@ -798,6 +820,8 @@ function Row({
   onMemosChange,
   selected,
   onToggleSelect,
+  sealed,
+  onToggleSeal,
   matchup,
   big,
 }) {
@@ -806,7 +830,9 @@ function Row({
   const unresolved = countUrgent(memos);
   return (
     <div
-      className={`champ-row${selected ? " selected" : ""}`}
+      className={`champ-row${selected ? " selected" : ""}${
+        sealed ? " sealed" : ""
+      }`}
       style={{ fontSize: big ? 18 : 15 }}
       onClick={(e) => {
         // ボタン・リンク・メモのポップアップ内のクリックは無視
@@ -848,12 +874,19 @@ function Row({
         value={record.l}
         onAdd={(d) => onAdd("l", d)}
       />
-      <button
-        className={`memo-button${unresolved ? " has-memo" : ""}`}
-        onClick={() => setOpen(true)}
-      >
-        メモ
-      </button>
+      <MenuButton
+        className={`row-more${unresolved ? " has-memo" : ""}`}
+        items={[
+          {
+            label: unresolved ? `メモ (${unresolved})` : "メモ",
+            onClick: () => setOpen(true),
+          },
+          {
+            label: sealed ? "封印を解除" : "封印",
+            onClick: onToggleSeal,
+          },
+        ]}
+      />
       {open && (
         <MemoDialog
           name={name}
@@ -1276,7 +1309,7 @@ function RowActions({
 }
 
 // 「⋯」ボタンとそのメニュー。items: [{ label, onClick, disabled, danger }]
-function MenuButton({ items }) {
+function MenuButton({ items, className = "" }) {
   // メニューの表示位置 (ダイアログのスクロールで切れないよう fixed 配置)
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
@@ -1316,7 +1349,9 @@ function MenuButton({ items }) {
   return (
     <span className="row-actions" ref={ref}>
       <button
-        className={`more-button${pos ? " open" : ""}`}
+        className={`more-button${pos ? " open" : ""}${
+          className ? ` ${className}` : ""
+        }`}
         title="操作"
         onClick={toggle}
       >
