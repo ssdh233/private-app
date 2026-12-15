@@ -44,18 +44,31 @@ function compact(game, puuid) {
   const lane = me?.stats?.lane_score;
   if (!me || lane == null || game.is_remake) return null;
   if (!QUEUES[game.game_type] || me.position !== POSITION) return null;
+  // 対面: 相手チームで同じポジションのチャンピオン
+  const opp = game.participants.find(
+    (p) => p.team_key !== me.team_key && p.position === POSITION
+  );
   return {
     id: game.id,
     at: game.created_at,
     type: game.game_type,
     champ: me.champion_id,
+    opp: opp?.champion_id ?? null,
     lane,
     win: me.stats.result === "WIN",
   };
 }
 
 const time = (iso) => Date.parse(iso);
-const empty = (puuid = null) => ({ puuid, games: [], newest: null, oldest: null, complete: false });
+// opp: 対面チャンピオン (games[].opp) を取る版で取り直したか
+const empty = (puuid = null) => ({
+  puuid,
+  games: [],
+  newest: null,
+  oldest: null,
+  complete: false,
+  opp: true,
+});
 
 // 旧形式 ({ games, seen, complete }) も読めるように newest / oldest を補う
 function normalize(d) {
@@ -67,6 +80,7 @@ function normalize(d) {
     newest: d.newest ?? ats[ats.length - 1] ?? null,
     oldest: d.oldest ?? ats[0] ?? null,
     complete: !!d.complete,
+    opp: !!d.opp,
   };
 }
 
@@ -108,7 +122,9 @@ async function syncGames(store, onProgress) {
   if (!puuid) throw new Error(`${RIOT_ID} が見つかりません`);
 
   const d = store.puuid === puuid ? { ...store, games: [...store.games] } : empty(puuid);
-  const ids = new Set(d.games.map((g) => g.id));
+  // 対面を持たない旧データは、一度だけ全期間を取り直して対面を埋める
+  if (!d.opp) Object.assign(d, { newest: null, oldest: null, complete: false, opp: true });
+  const ids = new Map(d.games.map((g, i) => [g.id, i]));
   const page = async (endedAt) => {
     const q = new URLSearchParams({ limit: "20", game_type: "total", hl: "ja_JP" });
     if (endedAt) q.set("ended_at", endedAt);
@@ -116,9 +132,17 @@ async function syncGames(store, onProgress) {
     return res.data || [];
   };
   const add = (g) => {
-    if (ids.has(g.id)) return;
-    ids.add(g.id);
+    const i = ids.get(g.id);
+    if (i != null) {
+      // 取り直し中: 対面のない保存済み試合を置き換える
+      if (i >= 0 && !("opp" in d.games[i])) {
+        const c = compact(g, puuid);
+        if (c) d.games[i] = c;
+      }
+      return;
+    }
     const c = compact(g, puuid);
+    ids.set(g.id, c ? d.games.length : -1);
     if (c) d.games.push(c);
   };
   const done = () => {
@@ -325,7 +349,7 @@ export function LolStat() {
           <Summary s={recentSummary} />
           <ol className="stat-games">
             {recent.map((g) => (
-              <GameRow key={g.id} g={g} champ={champs[g.champ]} />
+              <GameRow key={g.id} g={g} champ={champs[g.champ]} opp={champs[g.opp]} />
             ))}
           </ol>
         </section>
@@ -462,7 +486,7 @@ function Champ({ champ }) {
   );
 }
 
-function GameRow({ g, champ }) {
+function GameRow({ g, champ, opp }) {
   const b = BUCKETS.find((x) => x.key === bucketOf(g.lane));
   const d = new Date(g.at);
   return (
@@ -472,6 +496,10 @@ function GameRow({ g, champ }) {
         {String(d.getMinutes()).padStart(2, "0")}
       </span>
       <Champ champ={champ} />
+      <span className="stat-champ">
+        <span className="sub">vs</span>
+        {g.opp ? <Champ champ={opp} /> : <span className="sub">-</span>}
+      </span>
       <span className="sub">{QUEUES[g.type]}</span>
       <span className={`lane b-${b.key}`}>
         {g.lane}:{100 - g.lane} {b.label}
