@@ -54,16 +54,29 @@ function reading(text) {
 
 const collator = new Intl.Collator("ja");
 const KANA_START = /^[ぁ-ゟ]/;
-/** Sort group of a reading: kana, then latin/digits/symbols, then "-" last. */
-const group = (reading) => (KANA_START.test(reading) ? 0 : reading.startsWith("-") ? 2 : 1);
+/** Collator order, except "-" sorts after every other character (J-… after JV…). */
+function compareReading(a, b) {
+  const ia = a.indexOf("-");
+  const ib = b.indexOf("-");
+  if (ia < 0 && ib < 0) return collator.compare(a, b);
+  const k = ia < 0 ? ib : ib < 0 ? ia : Math.min(ia, ib);
+  const head = collator.compare(a.slice(0, k), b.slice(0, k));
+  if (head) return head;
+  const da = a[k] === "-";
+  const db = b[k] === "-";
+  if (da && db) return compareReading(a.slice(k + 1), b.slice(k + 1));
+  return da ? 1 : db ? -1 : collator.compare(a, b);
+}
 /**
  * あいうえお順 by reading; names starting with kana first, then latin/digits/symbols,
- * readings starting with "-" last.
+ * with "-" after every other character.
  * Keep in sync with compareSongs in src/app/popn/use-songs.ts (which re-sorts with the
  * user's reading corrections).
  */
 function compareGenre(a, b) {
-  return group(a.reading) - group(b.reading) || collator.compare(a.reading, b.reading) || collator.compare(a.name, b.name);
+  const ga = KANA_START.test(a.reading) ? 0 : 1;
+  const gb = KANA_START.test(b.reading) ? 0 : 1;
+  return ga - gb || compareReading(a.reading, b.reading) || collator.compare(a.name, b.name);
 }
 
 // --- Fetch & transform --------------------------------------------------------
