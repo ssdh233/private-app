@@ -36,16 +36,16 @@ export const sortName = (s: Pick<RawSong, "genre" | "title">) => s.genre || s.ti
 
 const collator = new Intl.Collator("ja");
 const KANA_START = /^[ぁ-ゟ]/;
+/** Sort group of a reading: kana, then latin/digits/symbols, then "-" last. */
+const group = (reading: string) => (KANA_START.test(reading) ? 0 : reading.startsWith("-") ? 2 : 1);
 /**
- * Level (high first), then あいうえお順 by reading: kana first, then latin/digits/symbols.
- * Same order as compareGenre in scripts/fetch-popn.mjs.
+ * Level (high first), then あいうえお順 by reading: kana first, then latin/digits/symbols,
+ * readings starting with "-" last. Same order as compareGenre in scripts/fetch-popn.mjs.
  */
 function compareSongs(a: Song, b: Song) {
-  const ga = KANA_START.test(a.reading) ? 0 : 1;
-  const gb = KANA_START.test(b.reading) ? 0 : 1;
   return (
     b.level - a.level ||
-    ga - gb ||
+    group(a.reading) - group(b.reading) ||
     collator.compare(a.reading, b.reading) ||
     collator.compare(sortName(a), sortName(b))
   );

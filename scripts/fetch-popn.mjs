@@ -54,15 +54,16 @@ function reading(text) {
 
 const collator = new Intl.Collator("ja");
 const KANA_START = /^[ぁ-ゟ]/;
+/** Sort group of a reading: kana, then latin/digits/symbols, then "-" last. */
+const group = (reading) => (KANA_START.test(reading) ? 0 : reading.startsWith("-") ? 2 : 1);
 /**
- * あいうえお順 by reading; names starting with kana first, then latin/digits/symbols.
+ * あいうえお順 by reading; names starting with kana first, then latin/digits/symbols,
+ * readings starting with "-" last.
  * Keep in sync with compareSongs in src/app/popn/use-songs.ts (which re-sorts with the
  * user's reading corrections).
  */
 function compareGenre(a, b) {
-  const ga = KANA_START.test(a.reading) ? 0 : 1;
-  const gb = KANA_START.test(b.reading) ? 0 : 1;
-  return ga - gb || collator.compare(a.reading, b.reading) || collator.compare(a.name, b.name);
+  return group(a.reading) - group(b.reading) || collator.compare(a.reading, b.reading) || collator.compare(a.name, b.name);
 }
 
 // --- Fetch & transform --------------------------------------------------------
