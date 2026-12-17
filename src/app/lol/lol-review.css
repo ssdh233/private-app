@@ -111,3 +111,18 @@
 .lol-root .review-form .detail {
   flex: 1 1 240px;
 }
+.lol-root .review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.lol-root .review-filters select {
+  flex: 1 1 140px;
+  padding: 6px 8px;
+  font-size: 14px;
+}
+.lol-root .review-filters select.on {
+  border-color: #7aa2f7;
+  color: #7aa2f7;
+}

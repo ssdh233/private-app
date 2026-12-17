@@ -72,6 +72,7 @@ export function LolReview() {
   const { memos, signedOut, error: memoError, add, update, remove } = useReviewMemos();
   const [champs, setChamps] = useState({});
   const [showArchived, setShowArchived] = useState(false);
+  const [filter, setFilter] = useState({ champ: "", opp: "", genre: "" });
   const [openGame, setOpenGame] = useState(null);
 
   // cursor: 次のページの起点 (取得済みの一番古い試合)
@@ -114,6 +115,25 @@ export function LolReview() {
     [memos, showArchived]
   );
 
+  // 絞り込み (メモ一覧だけに効く)。選択肢は表示中のメモにあるものだけ
+  const championName = (id) => champs[id]?.name ?? String(id);
+  const byName = (a, b) => championName(a).localeCompare(championName(b));
+  const valuesOf = (key) => [...new Set(visible.map((m) => m[key]).filter((v) => v != null))];
+  const filters = [
+    { key: "champ", label: "チャンプ", values: valuesOf("champ").sort(byName), name: championName },
+    { key: "opp", label: "対面", values: valuesOf("opp").sort(byName), name: championName },
+    {
+      key: "genre",
+      label: "ジャンル",
+      values: valuesOf("genre").sort((a, b) => GENRES.indexOf(a) - GENRES.indexOf(b)),
+      name: (v) => v,
+    },
+    // 選んだ値のメモがなくなったら「すべて」に戻す
+  ].map((f) => ({ ...f, value: f.values.find((v) => String(v) === filter[f.key]) ?? null }));
+  const listed = visible.filter((m) =>
+    filters.every((f) => f.value === null || m[f.key] === f.value)
+  );
+
   const itemProps = { champs, update, remove };
   const { games } = history;
 
@@ -139,9 +159,29 @@ export function LolReview() {
 
       <section>
         <h2>メモ</h2>
-        {visible.length > 0 ? (
+        {visible.length > 0 && (
+          <div className="review-filters">
+            {filters.map((f) => (
+              <select
+                key={f.key}
+                className={f.value === null ? undefined : "on"}
+                value={f.value ?? ""}
+                onChange={(e) => setFilter((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                aria-label={`${f.label}で絞り込む`}
+              >
+                <option value="">{f.label}: すべて</option>
+                {f.values.map((v) => (
+                  <option key={v} value={v}>
+                    {f.name(v)}
+                  </option>
+                ))}
+              </select>
+            ))}
+          </div>
+        )}
+        {listed.length > 0 ? (
           <ul className="review-memos">
-            {visible.map((m) => (
+            {listed.map((m) => (
               <MemoItem key={m.id} m={m} showGame {...itemProps} />
             ))}
           </ul>
@@ -149,11 +189,13 @@ export function LolReview() {
           <p className="label">
             {signedOut
               ? "メモを使うにはログインしてください"
-              : memos
-                ? "表示するメモはありません。下の試合を選んで追加できます"
-                : memoError
-                  ? "メモを読み込めませんでした"
-                  : "読み込み中…"}
+              : visible.length > 0
+                ? "条件に合うメモはありません"
+                : memos
+                  ? "表示するメモはありません。下の試合を選んで追加できます"
+                  : memoError
+                    ? "メモを読み込めませんでした"
+                    : "読み込み中…"}
           </p>
         )}
       </section>
