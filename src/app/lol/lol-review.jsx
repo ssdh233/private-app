@@ -255,7 +255,20 @@ export function LolReview() {
                       </ul>
                     )}
                     {memos ? (
-                      <MemoForm game={g} add={add} />
+                      <MemoForm
+                        submitLabel="追加"
+                        onSubmit={(input) =>
+                          add({
+                            game_id: g.id,
+                            game_at: g.at,
+                            champ: g.champ,
+                            opp: g.opp,
+                            position: g.position,
+                            win: g.win,
+                            ...input,
+                          })
+                        }
+                      />
                     ) : (
                       signedOut && <p className="label">メモを使うにはログインしてください</p>
                     )}
@@ -291,6 +304,7 @@ function Matchup({ champs, champ, opp }) {
 }
 
 function MemoItem({ m, champs, update, remove, showGame }) {
+  const [editing, setEditing] = useState(false);
   return (
     <li className={`${m.important ? "important" : ""} ${m.archived ? "archived" : ""}`}>
       <div className="review-body">
@@ -305,9 +319,29 @@ function MemoItem({ m, champs, update, remove, showGame }) {
             </span>
           )}
         </div>
-        <div className="review-detail">{m.detail}</div>
+        {editing ? (
+          <MemoForm
+            initial={m}
+            submitLabel="保存"
+            onSubmit={async (input) => {
+              const ok = await update(m.id, input);
+              if (ok) setEditing(false);
+              return ok;
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div className="review-detail">{m.detail}</div>
+        )}
       </div>
       <div className="review-actions">
+        <button
+          className={editing ? "on" : ""}
+          aria-pressed={editing}
+          onClick={() => setEditing((v) => !v)}
+        >
+          編集
+        </button>
         <button
           className={m.important ? "on" : ""}
           aria-pressed={m.important}
@@ -330,30 +364,23 @@ function MemoItem({ m, champs, update, remove, showGame }) {
   );
 }
 
-function MemoForm({ game, add }) {
-  const [time, setTime] = useState("");
-  const [genre, setGenre] = useState(GENRES[0]);
-  const [detail, setDetail] = useState("");
+// 追加・編集の共通フォーム。onSubmit は保存できたら true を返す
+function MemoForm({ initial, submitLabel, onSubmit, onCancel }) {
+  const [time, setTime] = useState(initial?.game_time ?? "");
+  const [genre, setGenre] = useState(initial?.genre ?? GENRES[0]);
+  const [detail, setDetail] = useState(initial?.detail ?? "");
   const [saving, setSaving] = useState(false);
+  // GENRES から外したジャンルの古いメモも、そのまま編集できるように
+  const genres = GENRES.includes(genre) ? GENRES : [genre, ...GENRES];
 
   const submit = async (e) => {
     e.preventDefault();
     if (saving || !detail.trim()) return;
     setSaving(true);
-    const ok = await add({
-      game_id: game.id,
-      game_at: game.at,
-      champ: game.champ,
-      opp: game.opp,
-      position: game.position,
-      win: game.win,
-      game_time: time.trim(),
-      genre,
-      detail: detail.trim(),
-    });
+    const ok = await onSubmit({ game_time: time.trim(), genre, detail: detail.trim() });
     setSaving(false);
-    // 続けて書けるようにジャンルは残す
-    if (ok) {
+    // 追加は続けて書けるようにジャンルだけ残す (編集はフォームごと閉じる)
+    if (ok && !initial) {
       setTime("");
       setDetail("");
     }
@@ -369,7 +396,7 @@ function MemoForm({ game, add }) {
         aria-label="試合内の時間"
       />
       <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="ジャンル">
-        {GENRES.map((g) => (
+        {genres.map((g) => (
           <option key={g}>{g}</option>
         ))}
       </select>
@@ -381,8 +408,13 @@ function MemoForm({ game, add }) {
         aria-label="詳細"
       />
       <button className="primary" disabled={saving || !detail.trim()}>
-        追加
+        {submitLabel}
       </button>
+      {onCancel && (
+        <button type="button" onClick={onCancel}>
+          キャンセル
+        </button>
+      )}
     </form>
   );
 }

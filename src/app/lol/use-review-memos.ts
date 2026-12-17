@@ -72,12 +72,20 @@ export function useReviewMemos() {
     [userId, change],
   );
 
+  /** Resolves to true when saved (otherwise `error` is set). */
   const update = useCallback(
-    async (id: string, patch: Partial<Pick<ReviewMemo, "important" | "archived">>) => {
-      if (!supabase) return;
+    async (
+      id: string,
+      patch: Partial<
+        Pick<ReviewMemo, "game_time" | "genre" | "detail" | "important" | "archived">
+      >,
+    ): Promise<boolean> => {
+      if (!supabase) return false;
       const { error } = await supabase.from(TABLE).update(patch).eq("id", id);
       setError(error?.message ?? null);
-      if (!error) change((memos) => memos.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+      if (error) return false;
+      change((memos) => memos.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+      return true;
     },
     [change],
   );
