@@ -106,8 +106,14 @@
   gap: 8px;
   margin-top: 8px;
 }
-.lol-root .review-form .time {
-  width: 80px;
+.lol-root .review-time-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lol-root .review-time-input input {
+  width: 44px;
+  text-align: center;
 }
 .lol-root .review-form .genre {
   flex: 1 1 160px;

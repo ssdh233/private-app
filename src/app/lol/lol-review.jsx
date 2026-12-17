@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea } from "./lol-pick";
 import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "./summoner";
@@ -51,6 +51,12 @@ function gameSeconds(t) {
   const m = t.match(/^(\d+)(?:[:：](\d+))?/);
   return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : Infinity;
 }
+// "5:30" → { min: "5", sec: "30" }。読めない古いメモは空
+function splitTime(t) {
+  const m = t.match(/^(\d{1,2})(?:[:：](\d{1,2})?)?$/);
+  return { min: m?.[1] ?? "", sec: m?.[2] ?? "" };
+}
+const joinTime = ({ min, sec }) => (min || sec ? `${min || "0"}:${sec.padStart(2, "0")}` : "");
 // 新しい試合から、試合の中では時間順
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
@@ -366,9 +372,72 @@ function MemoItem({ m, genres, champs, update, remove, showGame }) {
   );
 }
 
+// 日本語入力の変換中はそのまま見せて (onRaw)、確定したときに整える (onCommit)
+function DigitInput({ label, onRaw, onCommit, ...props }) {
+  return (
+    <input
+      inputMode="numeric"
+      placeholder={label}
+      aria-label={label}
+      onChange={(e) => (e.nativeEvent.isComposing ? onRaw : onCommit)(e.target.value)}
+      onCompositionEnd={(e) => onCommit(e.currentTarget.value, true)}
+      {...props}
+    />
+  );
+}
+
+// 分と秒の入力。":" は固定表示で、分が2桁になったら秒へ移る
+function TimeInput({ value, onChange }) {
+  const minRef = useRef(null);
+  const secRef = useRef(null);
+
+  const changeMin = (raw, grew = raw.length > value.min.length) => {
+    const t = raw.normalize("NFKC").replace(/[^\d:]/g, "");
+    const [, min, colon, rest] = t.match(/^(\d{0,2})(:?)\D*(\d{0,2})/);
+    // "530" や "5:30" とまとめて入ったら、残りは秒に入れる
+    const sec = rest && (colon || !value.sec) ? rest : value.sec;
+    onChange({ min, sec });
+    // 消しているときは移らない
+    if (grew && (min.length === 2 || colon)) {
+      secRef.current.focus();
+      secRef.current.select();
+    }
+  };
+  const changeSec = (raw) =>
+    onChange({ ...value, sec: raw.normalize("NFKC").replace(/\D/g, "").slice(0, 2) });
+
+  return (
+    <span className="review-time-input" role="group" aria-label="試合内の時間">
+      <DigitInput
+        ref={minRef}
+        label="分"
+        value={value.min}
+        onRaw={(min) => onChange({ ...value, min })}
+        onCommit={changeMin}
+      />
+      :
+      <DigitInput
+        ref={secRef}
+        label="秒"
+        value={value.sec}
+        onRaw={(sec) => onChange({ ...value, sec })}
+        onCommit={changeSec}
+        onKeyDown={(e) => {
+          // 秒が空で Backspace → 分に戻る
+          if (e.key === "Backspace" && !value.sec && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            minRef.current.focus();
+          }
+        }}
+      />
+    </span>
+  );
+}
+
 // 追加・編集の共通フォーム。onSubmit は保存できたら true を返す
 function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
-  const [time, setTime] = useState(initial?.game_time ?? "");
+  const initialTime = splitTime(initial?.game_time ?? "");
+  const [time, setTime] = useState(initialTime);
   const [genre, setGenre] = useState(initial?.genre ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
   const [saving, setSaving] = useState(false);
@@ -378,24 +447,21 @@ function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
     e.preventDefault();
     if (saving || incomplete) return;
     setSaving(true);
-    const ok = await onSubmit({ game_time: time.trim(), genre: genre.trim(), detail: detail.trim() });
+    // 時間に触っていなければ元の文字列のまま (読めない形式の古いメモを消さない)
+    const touched = time.min !== initialTime.min || time.sec !== initialTime.sec;
+    const game_time = initial && !touched ? initial.game_time : joinTime(time);
+    const ok = await onSubmit({ game_time, genre: genre.trim(), detail: detail.trim() });
     setSaving(false);
     // 追加は続けて書けるようにジャンルだけ残す (編集はフォームごと閉じる)
     if (ok && !initial) {
-      setTime("");
+      setTime(splitTime(""));
       setDetail("");
     }
   };
 
   return (
     <form className="review-form" onSubmit={submit}>
-      <input
-        className="time"
-        value={time}
-        onChange={(e) => setTime(e.target.value)}
-        placeholder="5:30"
-        aria-label="試合内の時間"
-      />
+      <TimeInput value={time} onChange={setTime} />
       <input
         className="genre"
         value={genre}
