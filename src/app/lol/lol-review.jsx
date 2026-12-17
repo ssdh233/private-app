@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
+import { AutoTextarea } from "./lol-pick";
 import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "./summoner";
 import { useReviewMemos } from "./use-review-memos";
 import "./lol.css";
@@ -306,7 +307,11 @@ function Matchup({ champs, champ, opp }) {
 function MemoItem({ m, champs, update, remove, showGame }) {
   const [editing, setEditing] = useState(false);
   return (
-    <li className={`${m.important ? "important" : ""} ${m.archived ? "archived" : ""}`}>
+    <li
+      className={[m.important && "important", m.archived && "archived", editing && "editing"]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="review-body">
         <div className="review-meta">
           {showGame && <Matchup champs={champs} champ={m.champ} opp={m.opp} />}
@@ -400,10 +405,15 @@ function MemoForm({ initial, submitLabel, onSubmit, onCancel }) {
           <option key={g}>{g}</option>
         ))}
       </select>
-      <input
+      <AutoTextarea
         className="detail"
+        rows={2}
         value={detail}
         onChange={(e) => setDetail(e.target.value)}
+        onKeyDown={(e) => {
+          // Enter で保存、Shift+Enter で改行
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+        }}
         placeholder="詳細"
         aria-label="詳細"
       />

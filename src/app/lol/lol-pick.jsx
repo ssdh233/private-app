@@ -1428,7 +1428,7 @@ function focusEnd(root, id) {
 }
 
 // 内容に合わせて高さが伸びる textarea
-function AutoTextarea(props) {
+export function AutoTextarea(props) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;

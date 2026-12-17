@@ -53,6 +53,7 @@
 .lol-root .review-detail {
   margin-top: 4px;
   font-size: 14px;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .lol-root .review-actions {
@@ -109,7 +110,12 @@
   width: 80px;
 }
 .lol-root .review-form .detail {
-  flex: 1 1 240px;
+  flex: 1 1 100%;
+}
+/* 編集中はフォームを横幅いっぱいに広げる (ボタン類は下の行へ) */
+.lol-root .review-memos li.editing .review-body {
+  flex-basis: 100%;
+  opacity: 1;
 }
 .lol-root .review-filters {
   display: flex;
