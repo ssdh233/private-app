@@ -7,6 +7,8 @@ import { useReviewMemos } from "./use-review-memos";
 import "./lol.css";
 import "./lol-review.css";
 
+const GAMES_STEP = 10; // 最初に表示する試合数 =「もっと見る」で増やす数
+
 const GENRES = [
   "レーン戦",
   "マクロ",
@@ -77,6 +79,7 @@ export function LolReview() {
 
   // cursor: 次のページの起点 (取得済みの一番古い試合)
   const [history, setHistory] = useState({ puuid: null, games: [], cursor: null, done: false });
+  const [shown, setShown] = useState(GAMES_STEP);
   const [loading, setLoading] = useState(true);
   const [gameError, setGameError] = useState("");
 
@@ -100,6 +103,16 @@ export function LolReview() {
   const reload = (prev) => {
     setLoading(true);
     load(prev);
+  };
+  const refresh = () => {
+    setShown(GAMES_STEP);
+    reload();
+  };
+  // 取得済みの分で足りなければ次のページも取る
+  const showMore = () => {
+    const next = Math.min(shown, history.games.length) + GAMES_STEP;
+    setShown(next);
+    if (history.games.length < next && !history.done) reload(history);
   };
 
   useEffect(() => {
@@ -135,7 +148,8 @@ export function LolReview() {
   );
 
   const itemProps = { champs, update, remove };
-  const { games } = history;
+  const games = history.games.slice(0, shown);
+  const hasMore = games.length > 0 && (history.games.length > shown || !history.done);
 
   return (
     <main className="stat-main">
@@ -144,7 +158,7 @@ export function LolReview() {
         {RIOT_ID} · OP.GG の全試合
       </p>
       <div className="stat-toolbar">
-        <button onClick={() => reload()} disabled={loading}>
+        <button onClick={refresh} disabled={loading}>
           更新
         </button>
         <button
@@ -255,8 +269,7 @@ export function LolReview() {
         {loading ? (
           <p className="label">読み込み中…</p>
         ) : (
-          games.length > 0 &&
-          !history.done && <button onClick={() => reload(history)}>もっと見る</button>
+          hasMore && <button onClick={showMore}>もっと見る</button>
         )}
       </section>
     </main>
