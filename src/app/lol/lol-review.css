@@ -109,6 +109,26 @@
 .lol-root .review-form .time {
   width: 80px;
 }
+.lol-root .review-form .genre {
+  flex: 1 1 160px;
+}
+.lol-root .review-genre-options {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lol-root .review-genre-options button {
+  max-width: 100%;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #bbb;
+  overflow-wrap: anywhere;
+}
+.lol-root .review-genre-options button.on {
+  color: #7aa2f7;
+  border-color: #7aa2f7;
+}
 .lol-root .review-form .detail {
   flex: 1 1 100%;
 }

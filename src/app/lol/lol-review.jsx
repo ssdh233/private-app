@@ -10,18 +10,6 @@ import "./lol-review.css";
 
 const GAMES_STEP = 10; // 最初に表示する試合数 =「もっと見る」で増やす数
 
-const GENRES = [
-  "レーン戦",
-  "マクロ",
-  "オブジェクト",
-  "集団戦",
-  "ガンク・ローム",
-  "視界",
-  "ビルド",
-  "メンタル",
-  "その他",
-];
-
 const QUEUES = {
   SOLORANKED: "ソロ",
   FLEXRANKED: "フレックス",
@@ -129,6 +117,13 @@ export function LolReview() {
     [memos, showArchived]
   );
 
+  // ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
+  const genres = useMemo(() => {
+    const counts = new Map();
+    for (const m of memos ?? []) counts.set(m.genre, (counts.get(m.genre) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  }, [memos]);
+
   // 絞り込み (メモ一覧だけに効く)。選択肢は表示中のメモにあるものだけ
   const championName = (id) => champs[id]?.name ?? String(id);
   const byName = (a, b) => championName(a).localeCompare(championName(b));
@@ -139,7 +134,7 @@ export function LolReview() {
     {
       key: "genre",
       label: "ジャンル",
-      values: valuesOf("genre").sort((a, b) => GENRES.indexOf(a) - GENRES.indexOf(b)),
+      values: valuesOf("genre").sort((a, b) => genres.indexOf(a) - genres.indexOf(b)),
       name: (v) => v,
     },
     // 選んだ値のメモがなくなったら「すべて」に戻す
@@ -148,7 +143,7 @@ export function LolReview() {
     filters.every((f) => f.value === null || m[f.key] === f.value)
   );
 
-  const itemProps = { champs, update, remove };
+  const itemProps = { genres, champs, update, remove };
   const games = history.games.slice(0, shown);
   const hasMore = games.length > 0 && (history.games.length > shown || !history.done);
 
@@ -257,6 +252,7 @@ export function LolReview() {
                     )}
                     {memos ? (
                       <MemoForm
+                        genres={genres}
                         submitLabel="追加"
                         onSubmit={(input) =>
                           add({
@@ -304,7 +300,7 @@ function Matchup({ champs, champ, opp }) {
   );
 }
 
-function MemoItem({ m, champs, update, remove, showGame }) {
+function MemoItem({ m, genres, champs, update, remove, showGame }) {
   const [editing, setEditing] = useState(false);
   return (
     <li
@@ -327,6 +323,7 @@ function MemoItem({ m, champs, update, remove, showGame }) {
         {editing ? (
           <MemoForm
             initial={m}
+            genres={genres}
             submitLabel="保存"
             onSubmit={async (input) => {
               const ok = await update(m.id, input);
@@ -370,19 +367,18 @@ function MemoItem({ m, champs, update, remove, showGame }) {
 }
 
 // 追加・編集の共通フォーム。onSubmit は保存できたら true を返す
-function MemoForm({ initial, submitLabel, onSubmit, onCancel }) {
+function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
   const [time, setTime] = useState(initial?.game_time ?? "");
-  const [genre, setGenre] = useState(initial?.genre ?? GENRES[0]);
+  const [genre, setGenre] = useState(initial?.genre ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
   const [saving, setSaving] = useState(false);
-  // GENRES から外したジャンルの古いメモも、そのまま編集できるように
-  const genres = GENRES.includes(genre) ? GENRES : [genre, ...GENRES];
+  const incomplete = !genre.trim() || !detail.trim();
 
   const submit = async (e) => {
     e.preventDefault();
-    if (saving || !detail.trim()) return;
+    if (saving || incomplete) return;
     setSaving(true);
-    const ok = await onSubmit({ game_time: time.trim(), genre, detail: detail.trim() });
+    const ok = await onSubmit({ game_time: time.trim(), genre: genre.trim(), detail: detail.trim() });
     setSaving(false);
     // 追加は続けて書けるようにジャンルだけ残す (編集はフォームごと閉じる)
     if (ok && !initial) {
@@ -400,11 +396,27 @@ function MemoForm({ initial, submitLabel, onSubmit, onCancel }) {
         placeholder="5:30"
         aria-label="試合内の時間"
       />
-      <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="ジャンル">
-        {genres.map((g) => (
-          <option key={g}>{g}</option>
-        ))}
-      </select>
+      <input
+        className="genre"
+        value={genre}
+        onChange={(e) => setGenre(e.target.value)}
+        placeholder="ジャンル (例: レーン戦)"
+        aria-label="ジャンル"
+      />
+      {genres.length > 0 && (
+        <div className="review-genre-options" role="group" aria-label="ジャンルの候補">
+          {genres.map((g) => (
+            <button
+              key={g}
+              type="button"
+              className={g === genre.trim() ? "on" : ""}
+              onClick={() => setGenre(g)}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+      )}
       <AutoTextarea
         className="detail"
         rows={2}
@@ -417,7 +429,7 @@ function MemoForm({ initial, submitLabel, onSubmit, onCancel }) {
         placeholder="詳細"
         aria-label="詳細"
       />
-      <button className="primary" disabled={saving || !detail.trim()}>
+      <button className="primary" disabled={saving || incomplete}>
         {submitLabel}
       </button>
       {onCancel && (
