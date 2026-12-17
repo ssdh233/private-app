@@ -1,0 +1,113 @@
+/* /lol の review タブ用。stat-* は ../lol-stat/lol-stat.css */
+.lol-root .review-error {
+  color: #e06c75;
+  font-size: 13px;
+}
+.lol-root .review-memos,
+.lol-root .review-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lol-root .review-memos li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 12px;
+  padding: 8px 0 8px 10px;
+  border-bottom: 1px solid #222;
+  border-left: 3px solid #3a3a3a;
+}
+.lol-root .review-memos li.important {
+  border-left-color: #e06c75;
+}
+.lol-root .review-memos li.important .review-detail {
+  color: #e06c75;
+  font-weight: bold;
+}
+.lol-root .review-memos li.archived .review-body {
+  opacity: 0.45;
+}
+.lol-root .review-body {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.lol-root .review-meta,
+.lol-root .review-matchup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.lol-root .review-time {
+  font-variant-numeric: tabular-nums;
+}
+.lol-root .review-genre {
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #bbb;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+}
+.lol-root .review-detail {
+  margin-top: 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lol-root .review-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.lol-root .review-actions button {
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #999;
+  background: transparent;
+}
+.lol-root .review-actions button:hover,
+.lol-root .review-actions button.on {
+  color: #e6e6e6;
+  background: #333;
+}
+.lol-root .review-games {
+  margin-bottom: 12px;
+}
+.lol-root .review-games > li {
+  border-bottom: 1px solid #222;
+}
+.lol-root .review-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 8px 4px;
+  font-size: 13px;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+.lol-root .review-game:hover {
+  background: #1a1a1a;
+}
+.lol-root .review-count {
+  margin-left: auto;
+  color: #7aa2f7;
+}
+.lol-root .review-game-body {
+  padding: 4px 4px 12px;
+}
+.lol-root .review-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lol-root .review-form .time {
+  width: 80px;
+}
+.lol-root .review-form .detail {
+  flex: 1 1 240px;
+}

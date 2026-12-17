@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
+import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "../lol/summoner";
 import "../lol/lol.css";
 import "./lol-stat.css";
 
 // OP.GG のレーン戦スコア (lane_score: 開始14分間に同じロールの相手をどれだけ上回ったか、自分:相手 = x:100-x)
-const REGION = "jp";
-const RIOT_ID = "ssdh233#midp";
-const API = "https://lol-api-summoner.op.gg/api/v3";
 const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時・旧データの移行用)
 const TABLE = "lol_stat";
 const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだけまで)
@@ -31,12 +29,6 @@ const QUEUES = { SOLORANKED: "ソロ", FLEXRANKED: "フレックス" };
 const POSITION = "MID";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function getJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`OP.GG HTTP ${res.status}`);
-  return res.json();
-}
 
 // 1試合を必要な項目だけに縮める。ランク MID 以外、レーンスコアなし、リメイクは null
 function compact(game, puuid) {
@@ -115,22 +107,13 @@ async function loadStore(userId) {
 
 // 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
 async function syncGames(store, onProgress) {
-  const { data } = await getJson(
-    `${API}/${REGION}/summoners?riot_id=${encodeURIComponent(RIOT_ID)}&hl=ja_JP`
-  );
-  const puuid = data?.[0]?.puuid;
-  if (!puuid) throw new Error(`${RIOT_ID} が見つかりません`);
+  const puuid = await fetchPuuid();
 
   const d = store.puuid === puuid ? { ...store, games: [...store.games] } : empty(puuid);
   // 対面を持たない旧データは、一度だけ全期間を取り直して対面を埋める
   if (!d.opp) Object.assign(d, { newest: null, oldest: null, complete: false, opp: true });
   const ids = new Map(d.games.map((g, i) => [g.id, i]));
-  const page = async (endedAt) => {
-    const q = new URLSearchParams({ limit: "20", game_type: "total", hl: "ja_JP" });
-    if (endedAt) q.set("ended_at", endedAt);
-    const res = await getJson(`${API}/${REGION}/summoners/${puuid}/games?${q}`);
-    return res.data || [];
-  };
+  const page = (endedAt) => fetchGamePage(puuid, endedAt);
   const add = (g) => {
     const i = ids.get(g.id);
     if (i != null) {
@@ -196,23 +179,6 @@ async function syncGames(store, onProgress) {
     throw e;
   }
   return done();
-}
-
-// チャンピオン ID (数値) → 英語名と画像 (Data Dragon)
-async function fetchChampions() {
-  const [version] = await getJson("https://ddragon.leagueoflegends.com/api/versions.json");
-  const { data } = await getJson(
-    `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`
-  );
-  return Object.fromEntries(
-    Object.values(data).map((c) => [
-      Number(c.key),
-      {
-        name: c.name,
-        img: `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${c.id}.png`,
-      },
-    ])
-  );
 }
 
 function summarize(games) {
@@ -477,7 +443,7 @@ function BucketBar({ counts, small }) {
   );
 }
 
-function Champ({ champ }) {
+export function Champ({ champ }) {
   return (
     <span className="stat-champ">
       {champ && <img src={champ.img} alt="" width={24} height={24} />}

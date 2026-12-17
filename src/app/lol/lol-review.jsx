@@ -1,0 +1,333 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Champ } from "../lol-stat/lol-stat";
+import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "./summoner";
+import { useReviewMemos } from "./use-review-memos";
+import "./lol.css";
+import "./lol-review.css";
+
+const GENRES = [
+  "レーン戦",
+  "マクロ",
+  "オブジェクト",
+  "集団戦",
+  "ガンク・ローム",
+  "視界",
+  "ビルド",
+  "メンタル",
+  "その他",
+];
+
+const QUEUES = {
+  SOLORANKED: "ソロ",
+  FLEXRANKED: "フレックス",
+  NORMAL: "ノーマル",
+  ARAM: "ARAM",
+};
+const POSITIONS = { TOP: "TOP", JUNGLE: "JG", MID: "MID", ADC: "ADC", SUPPORT: "SUP" };
+
+// 1試合を表示に必要な項目だけにする。リメイクは null
+function toGame(game, puuid) {
+  const me = game.participants.find((p) => p.summoner?.puuid === puuid);
+  if (!me || game.is_remake) return null;
+  // 対面: 相手チームで同じポジションのチャンピオン (ARAM などポジションなしは null)
+  const opp =
+    me.position &&
+    game.participants.find((p) => p.team_key !== me.team_key && p.position === me.position);
+  return {
+    id: game.id,
+    at: game.created_at,
+    type: game.game_type,
+    length: game.game_length_second,
+    position: me.position || null,
+    champ: me.champion_id,
+    opp: opp?.champion_id ?? null,
+    kda: `${me.stats.kill}/${me.stats.death}/${me.stats.assist}`,
+    win: me.stats.result === "WIN",
+  };
+}
+
+const two = (n) => String(n).padStart(2, "0");
+const formatDate = (iso) => {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+};
+const formatLength = (s) => `${Math.floor(s / 60)}:${two(s % 60)}`;
+
+// "5:30" / "5" (分) → 秒。時間なし・読めないものは試合の最後に並べる
+function gameSeconds(t) {
+  const m = t.match(/^(\d+)(?:[:：](\d+))?/);
+  return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : Infinity;
+}
+// 新しい試合から、試合の中では時間順
+function compareMemos(a, b) {
+  if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
+  const x = gameSeconds(a.game_time);
+  const y = gameSeconds(b.game_time);
+  return x === y ? Date.parse(a.created_at) - Date.parse(b.created_at) : x - y;
+}
+
+export function LolReview() {
+  const { memos, signedOut, error: memoError, add, update, remove } = useReviewMemos();
+  const [champs, setChamps] = useState({});
+  const [showArchived, setShowArchived] = useState(false);
+  const [openGame, setOpenGame] = useState(null);
+
+  // cursor: 次のページの起点 (取得済みの一番古い試合)
+  const [history, setHistory] = useState({ puuid: null, games: [], cursor: null, done: false });
+  const [loading, setLoading] = useState(true);
+  const [gameError, setGameError] = useState("");
+
+  // prev なしなら最新から、ありならその続きを取る
+  const load = async (prev) => {
+    try {
+      const puuid = prev?.puuid ?? (await fetchPuuid());
+      const list = await fetchGamePage(puuid, prev?.cursor);
+      setHistory({
+        puuid,
+        games: [...(prev?.games ?? []), ...list.map((g) => toGame(g, puuid)).filter(Boolean)],
+        cursor: list.at(-1)?.created_at ?? null,
+        done: !list.length,
+      });
+      setGameError("");
+    } catch (e) {
+      setGameError(e.message);
+    }
+    setLoading(false);
+  };
+  const reload = (prev) => {
+    setLoading(true);
+    load(prev);
+  };
+
+  useEffect(() => {
+    fetchChampions().then(setChamps, () => {});
+    // load は await の後でしか state を変えない
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    load();
+  }, []);
+
+  const archivedCount = memos?.filter((m) => m.archived).length ?? 0;
+  const visible = useMemo(
+    () => (memos ?? []).filter((m) => showArchived || !m.archived).sort(compareMemos),
+    [memos, showArchived]
+  );
+
+  const itemProps = { champs, update, remove };
+  const { games } = history;
+
+  return (
+    <main className="stat-main">
+      <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL レビュー</h1>
+      <p className="label" style={{ margin: "0 0 12px" }}>
+        {RIOT_ID} · OP.GG の全試合
+      </p>
+      <div className="stat-toolbar">
+        <button onClick={() => reload()} disabled={loading}>
+          更新
+        </button>
+        <button
+          className={showArchived ? "toggle-on" : ""}
+          aria-pressed={showArchived}
+          onClick={() => setShowArchived((v) => !v)}
+        >
+          アーカイブも表示 ({archivedCount})
+        </button>
+      </div>
+      {memoError && <p className="review-error">メモのエラー: {memoError}</p>}
+
+      <section>
+        <h2>メモ</h2>
+        {visible.length > 0 ? (
+          <ul className="review-memos">
+            {visible.map((m) => (
+              <MemoItem key={m.id} m={m} showGame {...itemProps} />
+            ))}
+          </ul>
+        ) : (
+          <p className="label">
+            {signedOut
+              ? "メモを使うにはログインしてください"
+              : memos
+                ? "表示するメモはありません。下の試合を選んで追加できます"
+                : memoError
+                  ? "メモを読み込めませんでした"
+                  : "読み込み中…"}
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h2>試合</h2>
+        <ol className="review-games">
+          {games.map((g) => {
+            const open = openGame === g.id;
+            const own = visible.filter((m) => m.game_id === g.id);
+            return (
+              <li key={g.id}>
+                <button
+                  className="review-game"
+                  aria-expanded={open}
+                  onClick={() => setOpenGame(open ? null : g.id)}
+                >
+                  <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
+                  <Matchup champs={champs} champ={g.champ} opp={g.opp} />
+                  <span className="sub">
+                    {[
+                      POSITIONS[g.position],
+                      g.kda,
+                      QUEUES[g.type] ?? g.type,
+                      formatLength(g.length),
+                      formatDate(g.at),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <span className="review-count">
+                    {own.length > 0 && `メモ ${own.length} `}
+                    {open ? "▴" : "＋"}
+                  </span>
+                </button>
+                {open && (
+                  <div className="review-game-body">
+                    {own.length > 0 && (
+                      <ul className="review-memos">
+                        {own.map((m) => (
+                          <MemoItem key={m.id} m={m} {...itemProps} />
+                        ))}
+                      </ul>
+                    )}
+                    {memos ? (
+                      <MemoForm game={g} add={add} />
+                    ) : (
+                      signedOut && <p className="label">メモを使うにはログインしてください</p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {gameError && <p className="review-error">戦績のエラー: {gameError}</p>}
+        {loading ? (
+          <p className="label">読み込み中…</p>
+        ) : (
+          games.length > 0 &&
+          !history.done && <button onClick={() => reload(history)}>もっと見る</button>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function Matchup({ champs, champ, opp }) {
+  return (
+    <span className="review-matchup">
+      <Champ champ={champs[champ]} />
+      {opp != null && (
+        <>
+          <span className="sub">vs</span>
+          <Champ champ={champs[opp]} />
+        </>
+      )}
+    </span>
+  );
+}
+
+function MemoItem({ m, champs, update, remove, showGame }) {
+  return (
+    <li className={`${m.important ? "important" : ""} ${m.archived ? "archived" : ""}`}>
+      <div className="review-body">
+        <div className="review-meta">
+          {showGame && <Matchup champs={champs} champ={m.champ} opp={m.opp} />}
+          {m.game_time && <b className="review-time">{m.game_time}</b>}
+          <span className="review-genre">{m.genre}</span>
+          {showGame && (
+            <span className="sub">
+              {formatDate(m.game_at)}{" "}
+              <span className={m.win ? "res-win" : "res-lose"}>{m.win ? "勝" : "負"}</span>
+            </span>
+          )}
+        </div>
+        <div className="review-detail">{m.detail}</div>
+      </div>
+      <div className="review-actions">
+        <button
+          className={m.important ? "on" : ""}
+          aria-pressed={m.important}
+          onClick={() => update(m.id, { important: !m.important })}
+        >
+          重要
+        </button>
+        <button
+          className={m.archived ? "on" : ""}
+          aria-pressed={m.archived}
+          onClick={() => update(m.id, { archived: !m.archived })}
+        >
+          アーカイブ
+        </button>
+        <button onClick={() => window.confirm("このメモを削除しますか？") && remove(m.id)}>
+          削除
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function MemoForm({ game, add }) {
+  const [time, setTime] = useState("");
+  const [genre, setGenre] = useState(GENRES[0]);
+  const [detail, setDetail] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (saving || !detail.trim()) return;
+    setSaving(true);
+    const ok = await add({
+      game_id: game.id,
+      game_at: game.at,
+      champ: game.champ,
+      opp: game.opp,
+      position: game.position,
+      win: game.win,
+      game_time: time.trim(),
+      genre,
+      detail: detail.trim(),
+    });
+    setSaving(false);
+    // 続けて書けるようにジャンルは残す
+    if (ok) {
+      setTime("");
+      setDetail("");
+    }
+  };
+
+  return (
+    <form className="review-form" onSubmit={submit}>
+      <input
+        className="time"
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        placeholder="5:30"
+        aria-label="試合内の時間"
+      />
+      <select value={genre} onChange={(e) => setGenre(e.target.value)} aria-label="ジャンル">
+        {GENRES.map((g) => (
+          <option key={g}>{g}</option>
+        ))}
+      </select>
+      <input
+        className="detail"
+        value={detail}
+        onChange={(e) => setDetail(e.target.value)}
+        placeholder="詳細"
+        aria-label="詳細"
+      />
+      <button className="primary" disabled={saving || !detail.trim()}>
+        追加
+      </button>
+    </form>
+  );
+}

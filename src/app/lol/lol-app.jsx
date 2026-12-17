@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { LolPick } from "./lol-pick";
 import { LolPool } from "../lol-pool/lol-pool";
 import { LolStat } from "../lol-stat/lol-stat";
+import { LolReview } from "./lol-review";
 import "./lol.css";
 
-// /lol の3つの画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane / #pool)
+// /lol の画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane など)
 const TABS = [
   { id: "pick", label: "pick", Component: LolPick },
   { id: "lane", label: "lane", Component: LolStat },
   { id: "pool", label: "pool", Component: LolPool },
+  { id: "review", label: "review", Component: LolReview },
 ];
 const tabFromHash = () => {
   const id = window.location.hash.slice(1);
