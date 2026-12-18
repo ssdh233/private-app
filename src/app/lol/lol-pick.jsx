@@ -471,7 +471,7 @@ export function LolPick() {
     <div className="lol-root">
     <main style={{ maxWidth: 520, margin: "0 auto", padding: "16px 16px 32px" }}>
       <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL ランダムピック</h1>
-      <p className="sync-status" style={{ margin: "0 0 20px" }}>
+      <p className="sync-status" style={{ margin: "0 0 20px", minHeight: "1.4em" }}>
         {sync.error
           ? `同期エラー: ${sync.error}`
           : sync.signedIn === false
@@ -480,7 +480,7 @@ export function LolPick() {
               ? "読み込み中…"
               : sync.saving
                 ? "保存中…"
-                : "Supabase に保存済み"}
+                : resultCheck.status}
       </p>
 
       <div
