@@ -18,6 +18,10 @@ export type ReviewMemoInput = {
   game_time: string;
   genre: string;
   detail: string;
+  /** The memo holds regardless of own champion (shown without it). */
+  hide_champ: boolean;
+  /** The memo holds regardless of the opponent. */
+  hide_opp: boolean;
 };
 
 export type ReviewMemo = ReviewMemoInput & {
@@ -77,7 +81,10 @@ export function useReviewMemos() {
     async (
       id: string,
       patch: Partial<
-        Pick<ReviewMemo, "game_time" | "genre" | "detail" | "important" | "archived">
+        Pick<
+          ReviewMemo,
+          "game_time" | "genre" | "detail" | "hide_champ" | "hide_opp" | "important" | "archived"
+        >
       >,
     ): Promise<boolean> => {
       if (!supabase) return false;

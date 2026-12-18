@@ -133,7 +133,14 @@ export function LolReview() {
   // 絞り込み (メモ一覧だけに効く)。選択肢は表示中のメモにあるものだけ
   const championName = (id) => champs[id]?.name ?? String(id);
   const byName = (a, b) => championName(a).localeCompare(championName(b));
-  const valuesOf = (key) => [...new Set(visible.map((m) => m[key]).filter((v) => v != null))];
+  const valuesOf = (key) => [
+    ...new Set(
+      visible
+        .filter((m) => !isHidden(m, key))
+        .map((m) => m[key])
+        .filter((v) => v != null)
+    ),
+  ];
   const filters = [
     { key: "champ", label: "チャンプ", values: valuesOf("champ").sort(byName), name: championName },
     { key: "opp", label: "対面", values: valuesOf("opp").sort(byName), name: championName },
@@ -146,7 +153,8 @@ export function LolReview() {
     // 選んだ値のメモがなくなったら「すべて」に戻す
   ].map((f) => ({ ...f, value: f.values.find((v) => String(v) === filter[f.key]) ?? null }));
   const listed = visible.filter((m) =>
-    filters.every((f) => f.value === null || m[f.key] === f.value)
+    // 隠したチャンプはそのチャンプに関わらないメモなので、どのチャンプで絞っても出す
+    filters.every((f) => f.value === null || isHidden(m, f.key) || m[f.key] === f.value)
   );
 
   const itemProps = { genres, champs, update, remove };
@@ -259,6 +267,9 @@ export function LolReview() {
                     {memos ? (
                       <MemoForm
                         genres={genres}
+                        champs={champs}
+                        champ={g.champ}
+                        opp={g.opp}
                         submitLabel="追加"
                         onSubmit={(input) =>
                           add({
@@ -292,18 +303,35 @@ export function LolReview() {
   );
 }
 
-function Matchup({ champs, champ, opp }) {
+// メモでそのチャンプ (champ / opp) を隠しているか
+const isHidden = (m, key) => (key === "champ" && m.hide_champ) || (key === "opp" && m.hide_opp);
+
+// 隠したチャンプは出さない。どちらも出なければ「全般」
+function Matchup({ champs, champ, opp, hideChamp = false, hideOpp = false }) {
+  const showChamp = !hideChamp;
+  const showOpp = opp != null && !hideOpp;
   return (
     <span className="review-matchup">
-      <Champ champ={champs[champ]} />
-      {opp != null && (
+      {showChamp && <Champ champ={champs[champ]} />}
+      {showOpp && (
         <>
           <span className="sub">vs</span>
           <Champ champ={champs[opp]} />
         </>
       )}
+      {!showChamp && !showOpp && <span className="review-general">全般</span>}
     </span>
   );
+}
+
+// 試合の中のメモ用: 隠したことだけを短く示す
+function scopeLabel(m) {
+  const champ = !m.hide_champ;
+  const opp = m.opp != null && !m.hide_opp;
+  if (!champ && !opp) return "全般";
+  if (!champ) return "対面のみ";
+  if (m.opp != null && !opp) return "自チャンプのみ";
+  return null;
 }
 
 function MemoItem({ m, genres, champs, update, remove, showGame }) {
@@ -316,7 +344,17 @@ function MemoItem({ m, genres, champs, update, remove, showGame }) {
     >
       <div className="review-body">
         <div className="review-meta">
-          {showGame && <Matchup champs={champs} champ={m.champ} opp={m.opp} />}
+          {showGame ? (
+            <Matchup
+              champs={champs}
+              champ={m.champ}
+              opp={m.opp}
+              hideChamp={m.hide_champ}
+              hideOpp={m.hide_opp}
+            />
+          ) : (
+            scopeLabel(m) && <span className="review-general">{scopeLabel(m)}</span>
+          )}
           {m.game_time && <b className="review-time">{m.game_time}</b>}
           <span className="review-genre">{m.genre}</span>
           {showGame && (
@@ -330,6 +368,9 @@ function MemoItem({ m, genres, champs, update, remove, showGame }) {
           <MemoForm
             initial={m}
             genres={genres}
+            champs={champs}
+            champ={m.champ}
+            opp={m.opp}
             submitLabel="保存"
             onSubmit={async (input) => {
               const ok = await update(m.id, input);
@@ -435,11 +476,13 @@ function TimeInput({ value, onChange }) {
 }
 
 // 追加・編集の共通フォーム。onSubmit は保存できたら true を返す
-function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
+function MemoForm({ initial, genres, champs, champ, opp, submitLabel, onSubmit, onCancel }) {
   const initialTime = splitTime(initial?.game_time ?? "");
   const [time, setTime] = useState(initialTime);
   const [genre, setGenre] = useState(initial?.genre ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
+  const [hideChamp, setHideChamp] = useState(initial?.hide_champ ?? false);
+  const [hideOpp, setHideOpp] = useState(initial?.hide_opp ?? false);
   const [saving, setSaving] = useState(false);
   const incomplete = !genre.trim() || !detail.trim();
 
@@ -450,7 +493,13 @@ function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
     // 時間に触っていなければ元の文字列のまま (読めない形式の古いメモを消さない)
     const touched = time.min !== initialTime.min || time.sec !== initialTime.sec;
     const game_time = initial && !touched ? initial.game_time : joinTime(time);
-    const ok = await onSubmit({ game_time, genre: genre.trim(), detail: detail.trim() });
+    const ok = await onSubmit({
+      game_time,
+      genre: genre.trim(),
+      detail: detail.trim(),
+      hide_champ: hideChamp,
+      hide_opp: hideOpp,
+    });
     setSaving(false);
     // 追加は続けて書けるようにジャンルだけ残す (編集はフォームごと閉じる)
     if (ok && !initial) {
@@ -462,6 +511,16 @@ function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
   return (
     <form className="review-form" onSubmit={submit}>
       <TimeInput value={time} onChange={setTime} />
+      {/* 押したチャンプを隠す = そのチャンプに関わらない一般的なメモ */}
+      <div className="review-hide" role="group" aria-label="関係するチャンプ (押すと隠す)">
+        <HideButton champ={champs[champ]} hidden={hideChamp} onToggle={setHideChamp} />
+        {opp != null && (
+          <>
+            <span className="sub">vs</span>
+            <HideButton champ={champs[opp]} hidden={hideOpp} onToggle={setHideOpp} />
+          </>
+        )}
+      </div>
       <input
         className="genre"
         value={genre}
@@ -504,5 +563,20 @@ function MemoForm({ initial, genres, submitLabel, onSubmit, onCancel }) {
         </button>
       )}
     </form>
+  );
+}
+
+// 押すとそのチャンプを隠す (薄く・打ち消し線で表示)
+function HideButton({ champ, hidden, onToggle }) {
+  return (
+    <button
+      type="button"
+      className={hidden ? "hidden" : ""}
+      aria-pressed={hidden}
+      title={hidden ? "隠している (このチャンプに関わらないメモ)" : "押すと隠す"}
+      onClick={() => onToggle(!hidden)}
+    >
+      <Champ champ={champ} />
+    </button>
   );
 }

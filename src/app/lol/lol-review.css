@@ -158,3 +158,21 @@
   border-color: #7aa2f7;
   color: #7aa2f7;
 }
+.lol-root .review-general {
+  font-size: 12px;
+  color: #999;
+}
+.lol-root .review-hide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lol-root .review-hide button {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.lol-root .review-hide button.hidden {
+  opacity: 0.35;
+  text-decoration: line-through;
+  border-style: dashed;
+}
