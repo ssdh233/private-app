@@ -81,6 +81,8 @@ const formatDuration = (ms) => {
 };
 
 const key = (role, name) => `${role}:${name}`;
+const MAIN_MEMO_KEY = "main";
+
 const genId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 function shuffle(arr) {
@@ -115,10 +117,11 @@ export function LolPick() {
   //   (日ごとの合計と試合ログ。games は導入前の日にはない)
   const [projects, setProjects] = useState([]);
   const [currentId, setCurrentId] = useState(null);
-  // 以前のメモ機能のデータ (今は review のメモを表示する)。消さずに同期・エクスポートだけする
-  // memos: { "mid:Orianna": [{ id, title, items: [{ id, text, resolved }] }], main: {...} }
+  // memos: { "mid:Orianna": [{ id, text }], main: [{ id, text }] } (プロジェクト共通の箇条書き)
+  // 以前のセクション / タブ形式のデータは、編集したときに箇条書きに直す (toMemoList)
   const [memos, setMemos] = useState({});
   const [mainMemoOpen, setMainMemoOpen] = useState(false);
+  const [reviewNotesOpen, setReviewNotesOpen] = useState(false);
   // review タブのメモ。チャンピオンは Riot の数値 ID で持っている
   const { memos: reviewMemos } = useReviewMemos();
   const [champs, setChamps] = useState({});
@@ -338,6 +341,11 @@ export function LolPick() {
       ? recentRecords[key(role, name)] || { w: 0, l: 0 }
       : getRecord(role, name);
   const todayRecord = project?.daily?.[today] || { w: 0, l: 0 };
+  const getMemos = (role, name) => toMemoList(memos[key(role, name)]);
+  const changeMemos = (role, name, next) =>
+    setMemos((m) => ({ ...m, [key(role, name)]: next }));
+  // チャンピオンに紐づかないメインメモ
+  const mainMemo = toMemoList(memos[MAIN_MEMO_KEY]);
   // review のメモ (アーカイブしたもの = 把握済みは除く)
   // 自チャンプを隠したメモは一般的なメモとして TOP のメモへ、それ以外はそのチャンピオンのメモへ
   const openNotes = (reviewMemos ?? []).filter((m) => !m.archived);
@@ -507,22 +515,38 @@ export function LolPick() {
         <button onClick={renameProject}>名前変更</button>
         <button onClick={deleteProject}>削除</button>
         <button
-          className={`memo-button main${
-            generalNotes.some((m) => m.important) ? " has-memo" : ""
-          }`}
+          className="memo-button main"
           style={{ marginLeft: "auto" }}
           onClick={() => setMainMemoOpen(true)}
         >
-          メモ{generalNotes.length > 0 && ` (${generalNotes.length})`}
+          メモ{mainMemo.length > 0 && ` (${mainMemo.length})`}
+        </button>
+        <button
+          className={`memo-button main${
+            generalNotes.some((m) => m.important) ? " has-memo" : ""
+          }`}
+          onClick={() => setReviewNotesOpen(true)}
+        >
+          レビュー{generalNotes.length > 0 && ` (${generalNotes.length})`}
         </button>
       </div>
       {mainMemoOpen && (
+        <MemoListDialog
+          title="メモ"
+          items={mainMemo}
+          onChange={(next) =>
+            setMemos((m) => ({ ...m, [MAIN_MEMO_KEY]: next }))
+          }
+          onClose={() => setMainMemoOpen(false)}
+        />
+      )}
+      {reviewNotesOpen && (
         <ReviewNotesDialog
-          title="メモ (一般)"
+          title="レビューメモ (一般)"
           memos={generalNotes}
           champs={champs}
           priorityOpps={enemyNums}
-          onClose={() => setMainMemoOpen(false)}
+          onClose={() => setReviewNotesOpen(false)}
         />
       )}
 
@@ -654,6 +678,8 @@ export function LolPick() {
                   onToggleSelect={() => toggleSelect(role, name)}
                   sealed={isSealed(role, name)}
                   onToggleSeal={() => toggleSeal(role, name)}
+                  memos={getMemos(role, name)}
+                  onMemosChange={(next) => changeMemos(role, name, next)}
                   notes={notesOf(name)}
                   champs={champs}
                   enemyNum={enemyNum(role)}
@@ -731,6 +757,8 @@ export function LolPick() {
                 onToggleSelect={() => toggleSelect(role, name)}
                 sealed={isSealed(role, name)}
                 onToggleSeal={() => toggleSeal(role, name)}
+                memos={getMemos(role, name)}
+                onMemosChange={(next) => changeMemos(role, name, next)}
                 notes={notesOf(name)}
                 champs={champs}
                 enemyNum={enemyNum(role)}
@@ -891,6 +919,9 @@ function Row({
   // 勝敗表示に使う記録 (一覧の集計範囲)。勝 / 負カウンターは常に通算
   shownRecord,
   onAdd,
+  // このチャンピオンの自分のメモ (箇条書き、ここで編集できる)
+  memos,
+  onMemosChange,
   // review のメモのうち、このチャンピオンのもの (自チャンプを隠していないもの)
   notes,
   champs,
@@ -904,6 +935,7 @@ function Row({
   big,
 }) {
   const [open, setOpen] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
   const size = big ? 48 : 32;
   const important = notes.some((m) => m.important);
   return (
@@ -956,7 +988,11 @@ function Row({
         className={`row-more${important ? " has-memo" : ""}`}
         items={[
           {
-            label: notes.length ? `メモ (${notes.length})` : "メモ",
+            label: memos.length ? `メモ (${memos.length})` : "メモ",
+            onClick: () => setMemoOpen(true),
+          },
+          {
+            label: notes.length ? `レビュー (${notes.length})` : "レビュー",
             onClick: () => setOpen(true),
           },
           {
@@ -965,11 +1001,23 @@ function Row({
           },
         ]}
       />
+      {memoOpen && (
+        <MemoListDialog
+          title={
+            <>
+              メモ<span style={{ color: "#7aa2f7" }}>（{name}）</span>
+            </>
+          }
+          items={memos}
+          onChange={onMemosChange}
+          onClose={() => setMemoOpen(false)}
+        />
+      )}
       {open && (
         <ReviewNotesDialog
           title={
             <>
-              メモ<span style={{ color: "#7aa2f7" }}>（{name}）</span>
+              レビュー<span style={{ color: "#7aa2f7" }}>（{name}）</span>
             </>
           }
           memos={notes}
@@ -980,6 +1028,107 @@ function Row({
       )}
     </div>
   );
+}
+
+// 自分のメモ (箇条書き): [{ id, text }]
+// 以前の形式 (セクション [{ title, items }] やタブ { tabs }) は中身を順に並べた箇条書きにする
+function toMemoList(value) {
+  const fromSections = (sections) =>
+    (Array.isArray(sections) ? sections : []).flatMap((s) =>
+      Array.isArray(s.items)
+        ? [
+            ...(s.title?.trim() ? [{ id: `${s.id}-title`, text: s.title }] : []),
+            ...s.items.map((m) => ({ id: m.id, text: m.text })),
+          ]
+        : [{ id: s.id, text: s.text }]
+    );
+  const list = Array.isArray(value?.tabs)
+    ? value.tabs.flatMap((t) => fromSections(t.memos))
+    : fromSections(value);
+  return list.filter((m) => typeof m.text === "string" && m.text.trim());
+}
+
+// 箇条書きのメモを編集するポップアップ
+// Enter で下に追加、Shift+Enter で改行、空の行で Backspace で削除
+function MemoListDialog({ title, items: initial, onChange, onClose }) {
+  const [items, setItems] = useState(() =>
+    initial.length ? initial : [{ id: genId(), text: "" }]
+  );
+  const [focusId, setFocusId] = useState(null);
+  const listRef = useRef(null);
+
+  const update = (next) => {
+    setItems(next);
+    onChange(next.filter((m) => m.text.trim()));
+  };
+  const insert = (at) => {
+    const it = { id: genId(), text: "" };
+    setItems((xs) => [...xs.slice(0, at), it, ...xs.slice(at)]);
+    setFocusId(it.id);
+  };
+  const close = () => {
+    const pruned = items.filter((m) => m.text.trim());
+    // 開いただけ (以前の形式のまま) なら書き換えない
+    if (JSON.stringify(pruned) !== JSON.stringify(initial)) onChange(pruned);
+    onClose();
+  };
+
+  return (
+    <div
+      className="overlay"
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <div className="dialog">
+        <h2 style={{ fontSize: 18, margin: "0 0 4px" }}>{title}</h2>
+        <p style={{ color: "#999", fontSize: 13, margin: "0 0 12px" }}>
+          Enter で下に追加、Shift+Enter で改行、空の行で Backspace で削除。
+        </p>
+        <ul className="memo-list" ref={listRef} style={{ overflowY: "auto", flex: 1 }}>
+          {items.map((m, i) => (
+            <li key={m.id}>
+              <AutoTextarea
+                className="memo-text"
+                placeholder="メモ"
+                autoFocus={focusId === m.id || (!focusId && i === items.length - 1)}
+                value={m.text}
+                data-memo-id={m.id}
+                onChange={(e) =>
+                  update(items.map((x) => (x.id === m.id ? { ...x, text: e.target.value } : x)))
+                }
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    insert(i + 1);
+                  } else if (e.key === "Backspace" && m.text === "" && items.length > 1) {
+                    e.preventDefault();
+                    update(items.filter((x) => x.id !== m.id));
+                    focusEnd(listRef.current, items[i > 0 ? i - 1 : 1].id);
+                  }
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16 }}>
+          <button onClick={() => insert(items.length)}>+ メモ</button>
+          <button className="primary" onClick={close}>
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// data-memo-id の入力欄にフォーカスしてカーソルを末尾に置く (再描画後に実行)
+function focusEnd(root, id) {
+  requestAnimationFrame(() => {
+    const el = root?.querySelector(`[data-memo-id="${id}"]`);
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  });
 }
 
 // 「⋯」ボタンとそのメニュー。items: [{ label, onClick, disabled, danger }]
