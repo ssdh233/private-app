@@ -36,6 +36,7 @@ export async function fetchChampions() {
     Object.values(data).map((c) => [
       Number(c.key),
       {
+        id: c.id, // Data Dragon の ID ("Leblanc" など)。lol pick の名前との対応に使う
         name: c.name,
         img: `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${c.id}.png`,
       },

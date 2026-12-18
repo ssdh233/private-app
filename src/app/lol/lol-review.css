@@ -198,3 +198,14 @@
   padding: 2px 8px;
   font-size: 12px;
 }
+/* lol pick のメモ: 対面ごとのまとまり */
+.lol-root .review-notes-group + .review-notes-group {
+  margin-top: 16px;
+}
+.lol-root .review-notes-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 14px;
+}

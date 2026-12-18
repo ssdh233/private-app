@@ -5,6 +5,9 @@ import { POOL, championId, OPGG_POSITION } from "./pool.mjs";
 // OP.GG の対面勝率データ (npm run fetch:lol で更新)
 import counters from "./counters.json";
 import { useLolSync } from "./use-lol-sync";
+import { useReviewMemos } from "./use-review-memos";
+import { fetchChampions } from "./summoner";
+import { ReviewNotesDialog } from "./review-notes";
 import "./lol.css";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
@@ -79,8 +82,6 @@ const formatDuration = (ms) => {
 const key = (role, name) => `${role}:${name}`;
 const genId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const MAIN_MEMO_KEY = "main";
-
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -113,9 +114,16 @@ export function LolPick() {
   //   (日ごとの合計と試合ログ。games は導入前の日にはない)
   const [projects, setProjects] = useState([]);
   const [currentId, setCurrentId] = useState(null);
-  // memos: { "mid:Orianna": [{ id, title, items: [{ id, text, resolved }] }] } (プロジェクト共通)
+  // 以前のメモ機能のデータ (今は review のメモを表示する)。消さずに同期・エクスポートだけする
+  // memos: { "mid:Orianna": [{ id, title, items: [{ id, text, resolved }] }], main: {...} }
   const [memos, setMemos] = useState({});
   const [mainMemoOpen, setMainMemoOpen] = useState(false);
+  // review タブのメモ。チャンピオンは Riot の数値 ID で持っている
+  const { memos: reviewMemos } = useReviewMemos();
+  const [champs, setChamps] = useState({});
+  useEffect(() => {
+    fetchChampions().then(setChamps, () => {});
+  }, []);
   const [loaded, setLoaded] = useState(false);
   // 5時をまたいだら本日の表示を切り替える
   const [today, setToday] = useState(dayKey);
@@ -319,11 +327,28 @@ export function LolPick() {
       ? recentRecords[key(role, name)] || { w: 0, l: 0 }
       : getRecord(role, name);
   const todayRecord = project?.daily?.[today] || { w: 0, l: 0 };
-  const getMemos = (role, name) => memos[key(role, name)] || [];
-  const changeMemos = (role, name, next) =>
-    setMemos((m) => ({ ...m, [key(role, name)]: next }));
-  // チャンピオンに紐づかないメインメモ (プロジェクト共通、タブあり)
-  const mainMemo = memos[MAIN_MEMO_KEY];
+  // review のメモ (アーカイブしたもの = 把握済みは除く)
+  // 自チャンプを隠したメモは一般的なメモとして TOP のメモへ、それ以外はそのチャンピオンのメモへ
+  const openNotes = (reviewMemos ?? []).filter((m) => !m.archived);
+  const generalNotes = openNotes.filter((m) => m.hide_champ);
+  const champNum = Object.fromEntries(
+    Object.entries(champs).map(([n, c]) => [c.id, Number(n)])
+  );
+  const notesOf = (name) => {
+    const id = champNum[championId(name)];
+    return openNotes.filter((m) => !m.hide_champ && m.champ === id);
+  };
+  // 入力中の対面 (OP.GG の key) を Riot の数値 ID に
+  const enemyNum = (role) => {
+    const k = resolveChampion(lookup, enemy[role]);
+    if (!k) return null;
+    const en = normalizeName(counters.champions[k].en);
+    const hit = Object.entries(champs).find(([, c]) => normalizeName(c.name) === en);
+    return hit ? Number(hit[0]) : null;
+  };
+  const enemyNums = Object.keys(POOL)
+    .map(enemyNum)
+    .filter((n) => n !== null);
   const sumRecords = (roles, get = getRecord) => {
     const total = { w: 0, l: 0 };
     for (const role of roles)
@@ -472,22 +497,20 @@ export function LolPick() {
         <button onClick={deleteProject}>削除</button>
         <button
           className={`memo-button main${
-            normalizeMainMemo(mainMemo).tabs.some((t) => countUrgent(t.memos))
-              ? " has-memo"
-              : ""
+            generalNotes.some((m) => m.important) ? " has-memo" : ""
           }`}
           style={{ marginLeft: "auto" }}
           onClick={() => setMainMemoOpen(true)}
         >
-          メモ
+          メモ{generalNotes.length > 0 && ` (${generalNotes.length})`}
         </button>
       </div>
       {mainMemoOpen && (
-        <MainMemoDialog
-          value={mainMemo}
-          onChange={(next) =>
-            setMemos((m) => ({ ...m, [MAIN_MEMO_KEY]: next }))
-          }
+        <ReviewNotesDialog
+          title="メモ (一般)"
+          memos={generalNotes}
+          champs={champs}
+          priorityOpps={enemyNums}
           onClose={() => setMainMemoOpen(false)}
         />
       )}
@@ -620,8 +643,9 @@ export function LolPick() {
                   onToggleSelect={() => toggleSelect(role, name)}
                   sealed={isSealed(role, name)}
                   onToggleSeal={() => toggleSeal(role, name)}
-                  memos={getMemos(role, name)}
-                  onMemosChange={(next) => changeMemos(role, name, next)}
+                  notes={notesOf(name)}
+                  champs={champs}
+                  enemyNum={enemyNum(role)}
                   matchup={getMatchup(role, name)}
                   big
                 />
@@ -696,8 +720,9 @@ export function LolPick() {
                 onToggleSelect={() => toggleSelect(role, name)}
                 sealed={isSealed(role, name)}
                 onToggleSeal={() => toggleSeal(role, name)}
-                memos={getMemos(role, name)}
-                onMemosChange={(next) => changeMemos(role, name, next)}
+                notes={notesOf(name)}
+                champs={champs}
+                enemyNum={enemyNum(role)}
                 matchup={getMatchup(role, name)}
               />
             ))}
@@ -855,8 +880,11 @@ function Row({
   // 勝敗表示に使う記録 (一覧の集計範囲)。勝 / 負カウンターは常に通算
   shownRecord,
   onAdd,
-  memos,
-  onMemosChange,
+  // review のメモのうち、このチャンピオンのもの (自チャンプを隠していないもの)
+  notes,
+  champs,
+  // 入力中の対面 (Riot の数値 ID)。そのまとまりをメモで先に出す
+  enemyNum,
   selected,
   onToggleSelect,
   sealed,
@@ -866,7 +894,7 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const size = big ? 48 : 32;
-  const unresolved = countUrgent(memos);
+  const important = notes.some((m) => m.important);
   return (
     <div
       className={`champ-row${selected ? " selected" : ""}${
@@ -914,10 +942,10 @@ function Row({
         onAdd={(d) => onAdd("l", d)}
       />
       <MenuButton
-        className={`row-more${unresolved ? " has-memo" : ""}`}
+        className={`row-more${important ? " has-memo" : ""}`}
         items={[
           {
-            label: unresolved ? `メモ (${unresolved})` : "メモ",
+            label: notes.length ? `メモ (${notes.length})` : "メモ",
             onClick: () => setOpen(true),
           },
           {
@@ -927,424 +955,20 @@ function Row({
         ]}
       />
       {open && (
-        <MemoDialog
-          name={name}
-          memos={memos}
-          onChange={onMemosChange}
+        <ReviewNotesDialog
+          title={
+            <>
+              メモ<span style={{ color: "#7aa2f7" }}>（{name}）</span>
+            </>
+          }
+          memos={notes}
+          champs={champs}
+          priorityOpps={enemyNum == null ? [] : [enemyNum]}
           onClose={() => setOpen(false)}
         />
       )}
     </div>
   );
-}
-
-// memos の形式: [{ id, title, items: [{ id, text, resolved }] }]
-// 旧形式 ([{ id, text, resolved }]) はタイトルなしの1セクションとして扱う
-function normalizeMemos(memos) {
-  if (!Array.isArray(memos) || !memos.length) return [];
-  if (memos.every((s) => Array.isArray(s.items))) return memos;
-  return [
-    {
-      id: "legacy",
-      title: "",
-      items: memos.filter((m) => !Array.isArray(m.items)),
-    },
-  ];
-}
-
-// 重要セクションにあるアーカイブされていないメモの数
-// (互換のため旧フィールド名 resolved をアーカイブ扱いにしている)
-function countUrgent(memos) {
-  return normalizeMemos(memos).reduce(
-    (n, s) => n + (s.urgent ? s.items.filter((m) => !m.resolved).length : 0),
-    0
-  );
-}
-
-// セクション分けしたメモのポップアップ。アーカイブしたメモは切り替えで表示する
-function MemoDialog({ name, title, header, memos, onChange, onClose }) {
-  const sections = normalizeMemos(memos);
-  // 追加した行にフォーカスを移す
-  const [focusId, setFocusId] = useState(null);
-  const [showArchived, setShowArchived] = useState(false);
-  const isVisible = (m) => showArchived || !m.resolved;
-  const archivedCount = sections.reduce(
-    (n, s) => n + s.items.filter((m) => m.resolved).length,
-    0
-  );
-
-  const newItem = () => ({ id: genId(), text: "", resolved: false });
-  const mapSection = (si, f) =>
-    onChange(sections.map((s, i) => (i === si ? f(s) : s)));
-
-  const insertSection = (at) => {
-    const s = { id: genId(), title: "", items: [] };
-    onChange([...sections.slice(0, at), s, ...sections.slice(at)]);
-    setFocusId(s.id);
-  };
-  const moveSection = (si, d) => {
-    const j = si + d;
-    if (j < 0 || j >= sections.length) return;
-    const next = [...sections];
-    [next[si], next[j]] = [next[j], next[si]];
-    onChange(next);
-  };
-  const removeSection = (si) => {
-    const s = sections[si];
-    if (
-      s.items.some((m) => m.text.trim()) &&
-      !confirm(`セクション「${s.title || "タイトルなし"}」を削除しますか？`)
-    )
-      return;
-    onChange(sections.filter((_, i) => i !== si));
-  };
-
-  const insertItem = (si, at) => {
-    const it = newItem();
-    mapSection(si, (s) => ({
-      ...s,
-      items: [...s.items.slice(0, at), it, ...s.items.slice(at)],
-    }));
-    setFocusId(it.id);
-  };
-  const patchItem = (si, id, p) =>
-    mapSection(si, (s) => ({
-      ...s,
-      items: s.items.map((m) => (m.id === id ? { ...m, ...p } : m)),
-    }));
-  const removeItem = (si, id) =>
-    mapSection(si, (s) => ({ ...s, items: s.items.filter((m) => m.id !== id) }));
-  // 表示中の隣のメモと入れ替える。セクションの端を越えたら隣のセクションへ移す
-  const moveItem = (si, id, d) => {
-    const next = sections.map((s) => ({ ...s, items: [...s.items] }));
-    const items = next[si].items;
-    const visible = items.filter(isVisible);
-    const neighbor = visible[visible.findIndex((m) => m.id === id) + d];
-    const it = items.splice(
-      items.findIndex((m) => m.id === id),
-      1
-    )[0];
-    if (neighbor) {
-      const ni = items.indexOf(neighbor);
-      items.splice(d < 0 ? ni : ni + 1, 0, it);
-    } else if (d < 0 && si > 0) next[si - 1].items.push(it);
-    else if (d > 0 && si < next.length - 1) next[si + 1].items.unshift(it);
-    else return;
-    onChange(next);
-  };
-
-  // 閉じるときに空のメモ・空のセクションを片付ける
-  const close = () => {
-    const pruned = sections
-      .map((s) => ({ ...s, items: s.items.filter((m) => m.text.trim()) }))
-      .filter((s) => s.title.trim() || s.items.length);
-    if (JSON.stringify(pruned) !== JSON.stringify(sections)) onChange(pruned);
-    onClose();
-  };
-
-  const lastSi = sections.length - 1;
-
-  return (
-    <div
-      className="overlay"
-      onPointerDown={(e) => e.target === e.currentTarget && close()}
-    >
-      <div className="dialog">
-        <h2 style={{ fontSize: 18, margin: "0 0 4px" }}>
-          {title || (
-            <>
-              メモ<span style={{ color: "#7aa2f7" }}>（{name}）</span>
-            </>
-          )}
-        </h2>
-        {header}
-        <p style={{ color: "#999", fontSize: 13, margin: "0 0 12px" }}>
-          Enter で下にメモを追加、Shift+Enter で改行。
-        </p>
-        <div style={{ overflowY: "auto", flex: 1 }}>
-          {sections.length === 0 && (
-            <p style={{ color: "#666", fontSize: 14 }}>メモはまだありません。</p>
-          )}
-          {sections.map((s, si) => (
-            <section
-              key={s.id}
-              className={`memo-section${s.urgent ? " urgent" : ""}`}
-            >
-              <div className="memo-row">
-                {s.urgent && <span className="urgent-badge">重要</span>}
-                <input
-                  className="memo-title"
-                  data-memo-id={s.id}
-                  placeholder="セクション名"
-                  autoFocus={focusId === s.id}
-                  value={s.title}
-                  onChange={(e) =>
-                    mapSection(si, (x) => ({ ...x, title: e.target.value }))
-                  }
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                      e.preventDefault();
-                      insertItem(si, 0);
-                    }
-                  }}
-                />
-                <RowActions
-                  label="セクション"
-                  upDisabled={si === 0}
-                  downDisabled={si === lastSi}
-                  onUp={() => moveSection(si, -1)}
-                  onDown={() => moveSection(si, 1)}
-                  onAddAbove={() => insertSection(si)}
-                  onAddBelow={() => insertSection(si + 1)}
-                  onDelete={() => removeSection(si)}
-                  urgent={!!s.urgent}
-                  onToggleUrgent={() =>
-                    mapSection(si, (x) => ({ ...x, urgent: !x.urgent }))
-                  }
-                />
-              </div>
-              <ul className="memo-list">
-                {s.items.map((m, ii) => {
-                  if (!isVisible(m)) return null;
-                  const visible = s.items.filter(isVisible);
-                  const vi = visible.indexOf(m);
-                  return (
-                    <li
-                      key={m.id}
-                      className={`memo-row${m.resolved ? " archived" : ""}`}
-                    >
-                      <AutoTextarea
-                        className="memo-text"
-                        placeholder="メモ"
-                        autoFocus={focusId === m.id}
-                        value={m.text}
-                        onChange={(e) =>
-                          patchItem(si, m.id, { text: e.target.value })
-                        }
-                        onKeyDown={(e) => {
-                          if (
-                            e.key === "Enter" &&
-                            !e.shiftKey &&
-                            !e.nativeEvent.isComposing
-                          ) {
-                            e.preventDefault();
-                            insertItem(si, ii + 1);
-                          } else if (
-                            e.key === "Backspace" &&
-                            m.text === "" &&
-                            !e.nativeEvent.isComposing
-                          ) {
-                            // 空のメモで Backspace → 削除して直前の行の末尾へ
-                            e.preventDefault();
-                            const prev = vi > 0 ? visible[vi - 1].id : s.id;
-                            removeItem(si, m.id);
-                            focusEnd(e.currentTarget.closest(".dialog"), prev);
-                          }
-                        }}
-                        data-memo-id={m.id}
-                      />
-                      <RowActions
-                        label="メモ"
-                        upDisabled={si === 0 && vi === 0}
-                        downDisabled={si === lastSi && vi === visible.length - 1}
-                        onUp={() => moveItem(si, m.id, -1)}
-                        onDown={() => moveItem(si, m.id, 1)}
-                        onAddAbove={() => insertItem(si, ii)}
-                        onAddBelow={() => insertItem(si, ii + 1)}
-                        onDelete={() => removeItem(si, m.id)}
-                        archived={!!m.resolved}
-                        onArchive={() =>
-                          patchItem(si, m.id, { resolved: !m.resolved })
-                        }
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-              {/* メモがあるときは「下に追加」で足りるので空のときだけ出す */}
-              {!s.items.some(isVisible) && (
-                <button
-                  className="link-button"
-                  style={{ marginLeft: 18 }}
-                  onClick={() => insertItem(si, 0)}
-                >
-                  + メモ
-                </button>
-              )}
-            </section>
-          ))}
-        </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: 16,
-          }}
-        >
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              className={showArchived ? "toggle-on" : ""}
-              onClick={() => setShowArchived((v) => !v)}
-            >
-              {showArchived ? "アーカイブを隠す" : "アーカイブを表示"}
-              {archivedCount > 0 && ` (${archivedCount})`}
-            </button>
-            <button onClick={() => insertSection(sections.length)}>
-              + セクション
-            </button>
-          </div>
-          <button className="primary" onClick={close}>
-            閉じる
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// メインメモ: { tabs: [{ id, name, memos }], currentTab }
-// 旧形式 (セクションの配列) は1つ目のタブに入れる
-function normalizeMainMemo(value) {
-  if (value && Array.isArray(value.tabs) && value.tabs.length) return value;
-  return {
-    tabs: [
-      { id: "default", name: "メモ", memos: Array.isArray(value) ? value : [] },
-    ],
-    currentTab: "default",
-  };
-}
-
-function MainMemoDialog({ value, onChange, onClose }) {
-  const { tabs, currentTab } = normalizeMainMemo(value);
-  const ti = Math.max(
-    0,
-    tabs.findIndex((t) => t.id === currentTab)
-  );
-  const tab = tabs[ti];
-  const set = (nextTabs, cur = tab.id) =>
-    onChange({ tabs: nextTabs, currentTab: cur });
-
-  const addTab = () => {
-    const name = prompt("タブ名", `タブ${tabs.length + 1}`)?.trim();
-    if (!name) return;
-    const t = { id: genId(), name, memos: [] };
-    set([...tabs.slice(0, ti + 1), t, ...tabs.slice(ti + 1)], t.id);
-  };
-  const renameTab = () => {
-    const name = prompt("タブ名", tab.name)?.trim();
-    if (!name) return;
-    set(tabs.map((t, i) => (i === ti ? { ...t, name } : t)));
-  };
-  const moveTab = (d) => {
-    const j = ti + d;
-    if (j < 0 || j >= tabs.length) return;
-    const next = [...tabs];
-    [next[ti], next[j]] = [next[j], next[ti]];
-    set(next);
-  };
-  const deleteTab = () => {
-    if (tabs.length === 1) return;
-    if (
-      normalizeMemos(tab.memos).length &&
-      !confirm(`タブ「${tab.name}」を削除しますか？`)
-    )
-      return;
-    const next = tabs.filter((_, i) => i !== ti);
-    set(next, next[Math.min(ti, next.length - 1)].id);
-  };
-
-  return (
-    <MemoDialog
-      title="メモ"
-      header={
-        <div className="tab-bar">
-          {tabs.map((t, i) => (
-            <div
-              key={t.id}
-              className={`tab${i === ti ? " active" : ""}${
-                countUrgent(t.memos) ? " urgent" : ""
-              }`}
-            >
-              <button
-                className="tab-name"
-                title={i === ti ? "ダブルクリックで名前変更" : undefined}
-                onClick={() => set(tabs, t.id)}
-                onDoubleClick={i === ti ? renameTab : undefined}
-              >
-                {t.name}
-              </button>
-              {i === ti && (
-                <MenuButton
-                  items={[
-                    { label: "✎ 名前変更", onClick: renameTab },
-                    {
-                      label: "← 左へ移動",
-                      onClick: () => moveTab(-1),
-                      disabled: ti === 0,
-                    },
-                    {
-                      label: "→ 右へ移動",
-                      onClick: () => moveTab(1),
-                      disabled: ti === tabs.length - 1,
-                    },
-                    {
-                      label: "× 削除",
-                      onClick: deleteTab,
-                      disabled: tabs.length === 1,
-                      danger: true,
-                    },
-                  ]}
-                />
-              )}
-            </div>
-          ))}
-          <button className="tab-add" title="タブを追加" onClick={addTab}>
-            ＋
-          </button>
-        </div>
-      }
-      memos={tab.memos}
-      onChange={(m) =>
-        set(tabs.map((t, i) => (i === ti ? { ...t, memos: m } : t)))
-      }
-      onClose={onClose}
-    />
-  );
-}
-
-// 行ごとの操作ボタン (上下移動 / 上下に追加 / 重要 / アーカイブ / 削除)
-function RowActions({
-  label,
-  upDisabled,
-  downDisabled,
-  onUp,
-  onDown,
-  onAddAbove,
-  onAddBelow,
-  onDelete,
-  archived,
-  onArchive,
-  urgent,
-  onToggleUrgent,
-}) {
-  const items = [
-    { label: "↑ 上へ移動", onClick: onUp, disabled: upDisabled },
-    { label: "↓ 下へ移動", onClick: onDown, disabled: downDisabled },
-    { label: `＋ 上に${label}を追加`, onClick: onAddAbove },
-    { label: `＋ 下に${label}を追加`, onClick: onAddBelow },
-  ];
-  if (onToggleUrgent)
-    items.push({
-      label: urgent ? "! 重要を解除" : "! 重要にする",
-      onClick: onToggleUrgent,
-    });
-  if (onArchive)
-    items.push({
-      label: archived ? "↩ アーカイブから戻す" : "□ アーカイブ",
-      onClick: onArchive,
-    });
-  items.push({ label: "× 削除", onClick: onDelete, danger: true });
-  return <MenuButton items={items} />;
 }
 
 // 「⋯」ボタンとそのメニュー。items: [{ label, onClick, disabled, danger }]
@@ -1415,16 +1039,6 @@ function MenuButton({ items, className = "" }) {
       )}
     </span>
   );
-}
-
-// data-memo-id の入力欄にフォーカスしてカーソルを末尾に置く (再描画後に実行)
-function focusEnd(root, id) {
-  requestAnimationFrame(() => {
-    const el = root?.querySelector(`[data-memo-id="${id}"]`);
-    if (!el) return;
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  });
 }
 
 // 内容に合わせて高さが伸びる textarea
