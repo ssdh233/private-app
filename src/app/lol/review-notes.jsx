@@ -3,6 +3,18 @@
 import { Champ } from "../lol-stat/lol-stat";
 import "./lol-review.css";
 
+// "5:30" / "5" (分) → 秒。時間なし・読めないものは試合の最後に並べる
+export function gameSeconds(t) {
+  const m = t.match(/^(\d+)(?:[:：](\d+))?/);
+  return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : Infinity;
+}
+// 試合時間順。同じ時間 (時間なし同士も) は書いた順
+export function compareGameTime(a, b) {
+  const x = gameSeconds(a.game_time);
+  const y = gameSeconds(b.game_time);
+  return x === y ? Date.parse(a.created_at) - Date.parse(b.created_at) : x - y;
+}
+
 // lol pick で見る review のメモ。アーカイブしていない (= まだ把握できていない) ものだけ渡す
 // 対面ごとにまとめる。対面を隠したメモ・対面のない試合のメモは「全般」
 // priorityOpps (いま入力中の対面) のまとまりを全般の次に出し、残りはメモの多い順
@@ -20,10 +32,8 @@ function groupByOpp(memos, priorityOpps) {
   return [...groups]
     .map(([opp, list]) => ({
       opp,
-      // 重要を先に、新しい順
-      memos: list.sort(
-        (a, b) => b.important - a.important || Date.parse(b.created_at) - Date.parse(a.created_at)
-      ),
+      // まとまりの中は試合時間順
+      memos: list.sort(compareGameTime),
     }))
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }

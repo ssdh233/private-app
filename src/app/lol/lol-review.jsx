@@ -5,6 +5,7 @@ import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea } from "./lol-pick";
 import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "./summoner";
 import { useReviewMemos } from "./use-review-memos";
+import { compareGameTime } from "./review-notes";
 import "./lol.css";
 import "./lol-review.css";
 
@@ -46,11 +47,6 @@ const formatDate = (iso) => {
 };
 const formatLength = (s) => `${Math.floor(s / 60)}:${two(s % 60)}`;
 
-// "5:30" / "5" (分) → 秒。時間なし・読めないものは試合の最後に並べる
-function gameSeconds(t) {
-  const m = t.match(/^(\d+)(?:[:：](\d+))?/);
-  return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : Infinity;
-}
 // "5:30" → { min: "5", sec: "30" }。読めない古いメモは空
 function splitTime(t) {
   const m = t.match(/^(\d{1,2})(?:[:：](\d{1,2})?)?$/);
@@ -65,9 +61,7 @@ const isDue = (m, now) => !m.archived && m.review_at != null && Date.parse(m.rev
 
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
-  const x = gameSeconds(a.game_time);
-  const y = gameSeconds(b.game_time);
-  return x === y ? Date.parse(a.created_at) - Date.parse(b.created_at) : x - y;
+  return compareGameTime(a, b);
 }
 
 export function LolReview() {
