@@ -199,6 +199,11 @@
   font-size: 12px;
 }
 /* lol pick のメモ: 対面ごとのまとまり */
+.lol-root .review-notes {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #2c2c2c;
+}
 .lol-root .review-notes-group + .review-notes-group {
   margin-top: 16px;
 }

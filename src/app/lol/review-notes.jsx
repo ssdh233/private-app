@@ -38,56 +38,43 @@ function groupByOpp(memos, priorityOpps) {
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }
 
-export function ReviewNotesDialog({ title, memos, champs, priorityOpps = [], onClose }) {
+// lol pick のメモのポップアップの中に出す、review のメモ (見るだけ)。編集は review タブで
+export function ReviewNotesList({ memos, champs, priorityOpps = [] }) {
+  if (!memos.length) return null;
   const groups = groupByOpp(memos, priorityOpps);
   return (
-    <div className="overlay" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog">
-        <h2 style={{ fontSize: 18, margin: "0 0 4px" }}>{title}</h2>
-        <p className="label" style={{ margin: "0 0 12px" }}>
-          review タブのメモ (アーカイブしたものは除く)。編集は review タブで
-        </p>
-        <div style={{ overflowY: "auto", flex: 1 }}>
-          {groups.length === 0 && (
-            <p style={{ color: "#666", fontSize: 14 }}>メモはまだありません。</p>
-          )}
-          {groups.map((g) => (
-            <section key={g.opp ?? "general"} className="review-notes-group">
-              <h3 className="review-notes-title">
-                {g.opp === null ? (
-                  "全般"
-                ) : (
-                  <>
-                    <span className="sub">vs</span>
-                    <Champ champ={champs[g.opp]} />
-                    {priorityOpps.includes(g.opp) && (
-                      <span className="review-general">対面中</span>
-                    )}
-                  </>
-                )}
-              </h3>
-              <ul className="review-memos">
-                {g.memos.map((m) => (
-                  <li key={m.id} className={m.important ? "important" : undefined}>
-                    <div className="review-body">
-                      <div className="review-meta">
-                        {m.game_time && <b className="review-time">{m.game_time}</b>}
-                        <span className="review-genre">{m.genre}</span>
-                      </div>
-                      <div className="review-detail">{m.detail}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="primary" onClick={onClose}>
-            閉じる
-          </button>
-        </div>
-      </div>
+    <div className="review-notes">
+      <p className="label" style={{ margin: "0 0 8px" }}>
+        レビュー (アーカイブしたものは除く。編集は review タブで)
+      </p>
+      {groups.map((g) => (
+    <section key={g.opp ?? "general"} className="review-notes-group">
+      <h3 className="review-notes-title">
+        {g.opp === null ? (
+          "全般"
+        ) : (
+          <>
+            <span className="sub">vs</span>
+            <Champ champ={champs[g.opp]} />
+            {priorityOpps.includes(g.opp) && <span className="review-general">対面中</span>}
+          </>
+        )}
+      </h3>
+      <ul className="review-memos">
+        {g.memos.map((m) => (
+          <li key={m.id} className={m.important ? "important" : undefined}>
+            <div className="review-body">
+              <div className="review-meta">
+                {m.game_time && <b className="review-time">{m.game_time}</b>}
+                <span className="review-genre">{m.genre}</span>
+              </div>
+              <div className="review-detail">{m.detail}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+      ))}
     </div>
   );
 }
