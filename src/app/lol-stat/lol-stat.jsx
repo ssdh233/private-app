@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useSession } from "@/lib/use-session";
-import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "../lol/summoner";
+import { RIOT_ID, fetchChampions } from "../lol/summoner";
+import { useGameStore } from "../lol/games";
 import "../lol/lol.css";
 import "./lol-stat.css";
 
 // OP.GG のレーン戦スコア (lane_score: 開始14分間に同じロールの相手をどれだけ上回ったか、自分:相手 = x:100-x)
-const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時・旧データの移行用)
-const TABLE = "lol_stat";
-const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだけまで)
 const RECENT = 50;
 const CHAMP_RECENT = 10; // チャンプ別の「直近」で数える試合数 (チャンプごと)
 
@@ -27,159 +23,6 @@ const bucketOf = (s) => BUCKETS.find((b) => b.test(s)).key;
 // 対象はランク (ソロ/フレックス) の MID だけ
 const QUEUES = { SOLORANKED: "ソロ", FLEXRANKED: "フレックス" };
 const POSITION = "MID";
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// 1試合を必要な項目だけに縮める。ランク MID 以外、レーンスコアなし、リメイクは null
-function compact(game, puuid) {
-  const me = game.participants.find((p) => p.summoner?.puuid === puuid);
-  const lane = me?.stats?.lane_score;
-  if (!me || lane == null || game.is_remake) return null;
-  if (!QUEUES[game.game_type] || me.position !== POSITION) return null;
-  // 対面: 相手チームで同じポジションのチャンピオン
-  const opp = game.participants.find(
-    (p) => p.team_key !== me.team_key && p.position === POSITION
-  );
-  return {
-    id: game.id,
-    at: game.created_at,
-    type: game.game_type,
-    champ: me.champion_id,
-    opp: opp?.champion_id ?? null,
-    lane,
-    win: me.stats.result === "WIN",
-  };
-}
-
-const time = (iso) => Date.parse(iso);
-// opp: 対面チャンピオン (games[].opp) を取る版で取り直したか
-const empty = (puuid = null) => ({
-  puuid,
-  games: [],
-  newest: null,
-  oldest: null,
-  complete: false,
-  opp: true,
-});
-
-// 旧形式 ({ games, seen, complete }) も読めるように newest / oldest を補う
-function normalize(d) {
-  if (!d || !Array.isArray(d.games)) return null;
-  const ats = d.games.map((g) => g.at).sort((a, b) => time(a) - time(b));
-  return {
-    puuid: d.puuid ?? null,
-    games: d.games,
-    newest: d.newest ?? ats[ats.length - 1] ?? null,
-    oldest: d.oldest ?? ats[0] ?? null,
-    complete: !!d.complete,
-    opp: !!d.opp,
-  };
-}
-
-function loadLocal() {
-  try {
-    return normalize(JSON.parse(localStorage.getItem(CACHE_KEY)));
-  } catch {
-    return null;
-  }
-}
-
-async function saveStore(d, userId) {
-  localStorage.setItem(CACHE_KEY, JSON.stringify(d));
-  if (!userId) return;
-  const { error } = await supabase
-    .from(TABLE)
-    .upsert({ user_id: userId, data: d, updated_at: new Date().toISOString() });
-  if (error) throw new Error(error.message);
-}
-
-// ログイン中はサーバー (lol_stat) が正。サーバーが空ならローカルの控えを上げる
-async function loadStore(userId) {
-  const local = loadLocal();
-  if (!userId) return local ?? empty();
-  const { data, error } = await supabase.from(TABLE).select("data").maybeSingle();
-  if (error) throw new Error(error.message);
-  const remote = normalize(data?.data);
-  if (remote) return remote;
-  if (local) await saveStore(local, userId);
-  return local ?? empty();
-}
-
-// 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
-async function syncGames(store, onProgress) {
-  const puuid = await fetchPuuid();
-
-  const d = store.puuid === puuid ? { ...store, games: [...store.games] } : empty(puuid);
-  // 対面を持たない旧データは、一度だけ全期間を取り直して対面を埋める
-  if (!d.opp) Object.assign(d, { newest: null, oldest: null, complete: false, opp: true });
-  const ids = new Map(d.games.map((g, i) => [g.id, i]));
-  const page = (endedAt) => fetchGamePage(puuid, endedAt);
-  const add = (g) => {
-    const i = ids.get(g.id);
-    if (i != null) {
-      // 取り直し中: 対面のない保存済み試合を置き換える
-      if (i >= 0 && !("opp" in d.games[i])) {
-        const c = compact(g, puuid);
-        if (c) d.games[i] = c;
-      }
-      return;
-    }
-    const c = compact(g, puuid);
-    ids.set(g.id, c ? d.games.length : -1);
-    if (c) d.games.push(c);
-  };
-  const done = () => {
-    d.games.sort((a, b) => time(b.at) - time(a.at));
-    return d;
-  };
-
-  try {
-    // 新しい側: 保存済みの一番新しい試合に届くまで
-    const known = d.newest ? time(d.newest) : -Infinity;
-    let newest = d.newest;
-    let endedAt = "";
-    let reached = false;
-    for (let i = 0; i < MAX_PAGES && !reached; i++) {
-      const list = await page(endedAt);
-      if (!list.length) {
-        reached = true;
-        if (!d.newest) d.complete = true; // 初回で全部取り切った
-        break;
-      }
-      for (const g of list) {
-        if (time(g.created_at) <= known) {
-          reached = true;
-          break;
-        }
-        add(g);
-        if (!newest || time(g.created_at) > time(newest)) newest = g.created_at;
-        if (!d.oldest || time(g.created_at) < time(d.oldest)) d.oldest = g.created_at;
-      }
-      onProgress(d.games.length);
-      endedAt = list[list.length - 1].created_at;
-      if (!reached) await sleep(300);
-    }
-    // 途中で止まると隙間ができるので、届いたとき (初回は常に) だけ newest を進める
-    if (reached || !d.newest) d.newest = newest;
-
-    // 古い側: 一番古い取得済み試合から、データが尽きるまで
-    for (let i = 0; i < MAX_PAGES && !d.complete && d.oldest; i++) {
-      const list = await page(d.oldest);
-      if (!list.length) {
-        d.complete = true;
-        break;
-      }
-      list.forEach(add);
-      d.oldest = list[list.length - 1].created_at;
-      onProgress(d.games.length);
-      await sleep(300);
-    }
-  } catch (e) {
-    e.partial = done();
-    throw e;
-  }
-  return done();
-}
 
 function summarize(games) {
   const counts = Object.fromEntries(BUCKETS.map((b) => [b.key, 0]));
@@ -208,63 +51,21 @@ function summarize(games) {
 const pct = (x) => `${Math.round(x * 100)}%`;
 
 export function LolStat() {
-  const session = useSession();
-  const userId = (supabase && session?.user.id) || null;
-  const [store, setStore] = useState(null);
+  const { games, loading, signedIn, syncing, progress, added, error, sync } = useGameStore();
   const [champs, setChamps] = useState({});
-  const [progress, setProgress] = useState(0);
-  const [syncing, setSyncing] = useState(false);
-  const [added, setAdded] = useState(null);
-  const [error, setError] = useState("");
   // チャンプ別をチャンプごとの直近 CHAMP_RECENT 試合だけで集計するか
   const [champRecent, setChampRecent] = useState(false);
-  const games = store?.games ?? null;
-  const loading = session === undefined || (!store && !error);
 
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
   }, []);
 
-  // 開いたときは保存済みデータを読むだけ (OP.GG には行かない)
-  useEffect(() => {
-    if (session === undefined) return;
-    let cancelled = false;
-    loadStore(userId).then(
-      (d) => !cancelled && setStore(d),
-      (e) => !cancelled && setError(e.message)
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [session, userId]);
-
-  // 更新: 保存済みより新しい試合だけ OP.GG から取って保存
-  const sync = async () => {
-    const before = store?.games.length ?? 0;
-    setSyncing(true);
-    setError("");
-    setAdded(null);
-    setProgress(before);
-    let next = null;
-    try {
-      next = await syncGames(store ?? empty(), setProgress);
-    } catch (e) {
-      next = e.partial ?? null;
-      setError(e.message);
-    }
-    if (next) {
-      setStore(next);
-      setAdded(next.games.length - before);
-      try {
-        await saveStore(next, userId);
-      } catch (e) {
-        setError(`保存失敗: ${e.message}`);
-      }
-    }
-    setSyncing(false);
-  };
-
-  const filtered = useMemo(() => games || [], [games]);
+  // 共通の試合データから、ランク MID でレーンスコアのある試合だけ
+  const filtered = useMemo(
+    () =>
+      (games || []).filter((g) => QUEUES[g.type] && g.position === POSITION && g.lane != null),
+    [games]
+  );
   const total = useMemo(() => summarize(filtered), [filtered]);
   const recent = useMemo(() => filtered.slice(0, RECENT), [filtered]);
   const recentSummary = useMemo(() => summarize(recent), [recent]);
@@ -295,8 +96,8 @@ export function LolStat() {
               ? `エラー: ${error}`
               : loading
                 ? "読み込み中…"
-                : `${games.length}試合${added != null ? ` (+${added})` : ""} · ${
-                    userId ? "サーバー保存" : "ローカル保存 (未ログイン)"
+                : `${filtered.length}試合${added != null ? ` (+${added})` : ""} · ${
+                    signedIn ? "サーバー保存" : "ローカル保存 (未ログイン)"
                   }`}
         </p>
         <div className="stat-toolbar">

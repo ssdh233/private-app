@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea } from "./lol-pick";
-import { RIOT_ID, fetchChampions, fetchGamePage, fetchPuuid } from "./summoner";
+import { RIOT_ID, fetchChampions } from "./summoner";
+import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
 import { compareGameTime } from "./review-notes";
 import "./lol.css";
@@ -18,27 +19,6 @@ const QUEUES = {
   ARAM: "ARAM",
 };
 const POSITIONS = { TOP: "TOP", JUNGLE: "JG", MID: "MID", ADC: "ADC", SUPPORT: "SUP" };
-
-// 1試合を表示に必要な項目だけにする。リメイクは null
-function toGame(game, puuid) {
-  const me = game.participants.find((p) => p.summoner?.puuid === puuid);
-  if (!me || game.is_remake) return null;
-  // 対面: 相手チームで同じポジションのチャンピオン (ARAM などポジションなしは null)
-  const opp =
-    me.position &&
-    game.participants.find((p) => p.team_key !== me.team_key && p.position === me.position);
-  return {
-    id: game.id,
-    at: game.created_at,
-    type: game.game_type,
-    length: game.game_length_second,
-    position: me.position || null,
-    champ: me.champion_id,
-    opp: opp?.champion_id ?? null,
-    kda: `${me.stats.kill}/${me.stats.death}/${me.stats.assist}`,
-    win: me.stats.result === "WIN",
-  };
-}
 
 const two = (n) => String(n).padStart(2, "0");
 const formatDate = (iso) => {
@@ -73,49 +53,12 @@ export function LolReview() {
   const [filter, setFilter] = useState({ champ: "", opp: "", genre: "" });
   const [openGame, setOpenGame] = useState(null);
 
-  // cursor: 次のページの起点 (取得済みの一番古い試合)
-  const [history, setHistory] = useState({ puuid: null, games: [], cursor: null, done: false });
+  // 試合は lane と共通のデータ (保存済み)。「更新」で OP.GG から新しい試合を取る
+  const { games: allGames, loading, syncing, progress, error: gameError, sync } = useGameStore();
   const [shown, setShown] = useState(GAMES_STEP);
-  const [loading, setLoading] = useState(true);
-  const [gameError, setGameError] = useState("");
-
-  // prev なしなら最新から、ありならその続きを取る
-  const load = async (prev) => {
-    try {
-      const puuid = prev?.puuid ?? (await fetchPuuid());
-      const list = await fetchGamePage(puuid, prev?.cursor);
-      setHistory({
-        puuid,
-        games: [...(prev?.games ?? []), ...list.map((g) => toGame(g, puuid)).filter(Boolean)],
-        cursor: list.at(-1)?.created_at ?? null,
-        done: !list.length,
-      });
-      setGameError("");
-    } catch (e) {
-      setGameError(e.message);
-    }
-    setLoading(false);
-  };
-  const reload = (prev) => {
-    setLoading(true);
-    load(prev);
-  };
-  const refresh = () => {
-    setShown(GAMES_STEP);
-    reload();
-  };
-  // 取得済みの分で足りなければ次のページも取る
-  const showMore = () => {
-    const next = Math.min(shown, history.games.length) + GAMES_STEP;
-    setShown(next);
-    if (history.games.length < next && !history.done) reload(history);
-  };
 
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
-    // load は await の後でしか state を変えない
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load();
   }, []);
 
   const archivedCount = memos?.filter((m) => m.archived).length ?? 0;
@@ -164,17 +107,18 @@ export function LolReview() {
     .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
 
   const itemProps = { genres, champs, update, remove, now };
-  const games = history.games.slice(0, shown);
-  const hasMore = games.length > 0 && (history.games.length > shown || !history.done);
+  const games = (allGames ?? []).slice(0, shown);
+  const hasMore = (allGames?.length ?? 0) > shown;
 
   return (
     <main className="stat-main">
       <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL レビュー</h1>
       <p className="label" style={{ margin: "0 0 12px" }}>
         {RIOT_ID} · OP.GG の全試合
+        {syncing && ` · 取得中… ${progress}試合`}
       </p>
       <div className="stat-toolbar">
-        <button onClick={refresh} disabled={loading}>
+        <button onClick={sync} disabled={loading || syncing}>
           更新
         </button>
         <button
@@ -314,7 +258,9 @@ export function LolReview() {
         {loading ? (
           <p className="label">読み込み中…</p>
         ) : (
-          hasMore && <button onClick={showMore}>もっと見る</button>
+          hasMore && (
+            <button onClick={() => setShown((n) => n + GAMES_STEP)}>もっと見る</button>
+          )
         )}
       </section>
     </main>

@@ -26,6 +26,21 @@ export async function fetchGamePage(puuid, endedAt) {
   return res.data || [];
 }
 
+// OP.GG に戦績の更新を頼み、終わるまで待つ (OP.GG の「更新」ボタンと同じ)
+// 更新中は 200 { data: { finish: false, delay } }、終わった・2分の間隔待ちのときは 202 "Already renewed"
+export async function renewSummoner(puuid) {
+  const url = `${API}/${REGION}/summoners/${puuid}/renewal`;
+  const deadline = Date.now() + 30 * 1000;
+  while (Date.now() < deadline) {
+    const res = await fetch(url, { method: "POST" });
+    if (!res.ok) throw new Error(`OP.GG 更新 HTTP ${res.status}`);
+    if (res.status !== 200) return;
+    const { data } = await res.json();
+    if (!data || data.finish) return;
+    await new Promise((r) => setTimeout(r, Math.min(data.delay || 1000, 5000)));
+  }
+}
+
 // チャンピオン ID (数値) → 英語名と画像 (Data Dragon)
 export async function fetchChampions() {
   const [version] = await getJson("https://ddragon.leagueoflegends.com/api/versions.json");
