@@ -162,17 +162,21 @@
   font-size: 12px;
   color: #999;
 }
-.lol-root .review-hide {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.lol-root .review-hide button {
-  padding: 2px 8px;
-  font-size: 13px;
-}
-/* 隠したチャンプは透明にする (フォームのボタンと一覧の対戦表示で共通) */
-.lol-root .review-hide button.hidden,
+/* 隠したチャンプは透明にする */
 .lol-root .review-faded {
   opacity: 0.3;
+}
+/* 編集中の見出し: チャンプを押して隠す・戻す */
+.lol-root .review-edit-meta {
+  flex: 1 1 100%;
+  margin-bottom: 0;
+}
+.lol-root .review-champ-toggle {
+  padding: 2px 6px;
+  font-size: 13px;
+  background: transparent;
+  border: 1px dashed #444;
+}
+.lol-root .review-champ-toggle:hover {
+  border-color: #7aa2f7;
 }
