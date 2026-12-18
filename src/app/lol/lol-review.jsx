@@ -386,7 +386,7 @@ function DigitInput({ label, onRaw, onCommit, ...props }) {
   );
 }
 
-// 分と秒の入力。":" は固定表示で、分が2桁になったら秒へ移る
+// 分と秒の入力。":" は固定表示で、":" を打つと秒へ移る
 function TimeInput({ value, onChange }) {
   const minRef = useRef(null);
   const secRef = useRef(null);
@@ -397,8 +397,8 @@ function TimeInput({ value, onChange }) {
     // "530" や "5:30" とまとめて入ったら、残りは秒に入れる
     const sec = rest && (colon || !value.sec) ? rest : value.sec;
     onChange({ min, sec });
-    // 消しているときは移らない
-    if (grew && (min.length === 2 || colon)) {
+    // 2桁では移らない (自分で Tab を押すので)。":" を打ったときだけ秒へ
+    if (grew && colon) {
       secRef.current.focus();
       secRef.current.select();
     }
