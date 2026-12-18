@@ -10,6 +10,10 @@ import { compareGameTime } from "./review-notes";
 import "./lol.css";
 import "./lol-review.css";
 
+const VIEWS = [
+  { id: "add", label: "追加" },
+  { id: "review", label: "振り返り" },
+];
 const GAMES_STEP = 10; // 最初に表示する試合数 =「もっと見る」で増やす数
 
 const QUEUES = {
@@ -50,7 +54,8 @@ export function LolReview() {
   const [showArchived, setShowArchived] = useState(false);
   // 振り返りの基準時刻。開いた時点で固定 (「また3日後」で一覧から消える)
   const [now] = useState(() => Date.now());
-  const [filter, setFilter] = useState({ champ: "", opp: "", genre: "" });
+  // 画面: add (試合を選んでメモを追加) / review (振り返り)
+  const [view, setView] = useState("add");
   const [openGame, setOpenGame] = useState(null);
 
   // 試合は lane と共通のデータ (保存済み)。「更新」で OP.GG から新しい試合を取る
@@ -74,33 +79,6 @@ export function LolReview() {
     return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
   }, [memos]);
 
-  // 絞り込み (メモ一覧だけに効く)。選択肢は表示中のメモにあるものだけ
-  const championName = (id) => champs[id]?.name ?? String(id);
-  const byName = (a, b) => championName(a).localeCompare(championName(b));
-  const valuesOf = (key) => [
-    ...new Set(
-      visible
-        .filter((m) => !isHidden(m, key))
-        .map((m) => m[key])
-        .filter((v) => v != null)
-    ),
-  ];
-  const filters = [
-    { key: "champ", label: "チャンプ", values: valuesOf("champ").sort(byName), name: championName },
-    { key: "opp", label: "対面", values: valuesOf("opp").sort(byName), name: championName },
-    {
-      key: "genre",
-      label: "ジャンル",
-      values: valuesOf("genre").sort((a, b) => genres.indexOf(a) - genres.indexOf(b)),
-      name: (v) => v,
-    },
-    // 選んだ値のメモがなくなったら「すべて」に戻す
-  ].map((f) => ({ ...f, value: f.values.find((v) => String(v) === filter[f.key]) ?? null }));
-  const listed = visible.filter((m) =>
-    // 隠したチャンプはそのチャンプに関わらないメモなので、どのチャンプで絞っても出す
-    filters.every((f) => f.value === null || isHidden(m, f.key) || m[f.key] === f.value)
-  );
-
   // 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
   const due = (memos ?? [])
     .filter((m) => isDue(m, now))
@@ -117,160 +95,141 @@ export function LolReview() {
         {RIOT_ID} · OP.GG の全試合
         {syncing && ` · 取得中… ${progress}試合`}
       </p>
-      <div className="stat-toolbar">
-        <button onClick={sync} disabled={loading || syncing}>
-          更新
-        </button>
-        <button
-          className={showArchived ? "toggle-on" : ""}
-          aria-pressed={showArchived}
-          onClick={() => setShowArchived((v) => !v)}
-        >
-          アーカイブも表示 ({archivedCount})
-        </button>
-      </div>
+      <nav className="lol-tabs review-tabs" role="tablist">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            role="tab"
+            aria-selected={view === v.id}
+            className={view === v.id ? "active" : undefined}
+            onClick={() => setView(v.id)}
+          >
+            {v.label}
+            {v.id === "review" && due.length > 0 && ` (${due.length})`}
+          </button>
+        ))}
+      </nav>
       {memoError && <p className="review-error">メモのエラー: {memoError}</p>}
 
-      {due.length > 0 && (
+      {view === "review" ? (
         <section>
-          <h2>振り返り ({due.length})</h2>
           <p className="label" style={{ margin: "0 0 8px" }}>
-            把握できていればアーカイブ、まだなら3日後にもう一度
+            書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後にもう一度
           </p>
-          <ul className="review-memos">
-            {due.map((m) => (
-              <MemoItem key={m.id} m={m} showGame {...itemProps} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <h2>メモ</h2>
-        {visible.length > 0 && (
-          <div className="review-filters">
-            {filters.map((f) => (
-              <select
-                key={f.key}
-                className={f.value === null ? undefined : "on"}
-                value={f.value ?? ""}
-                onChange={(e) => setFilter((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                aria-label={`${f.label}で絞り込む`}
-              >
-                <option value="">{f.label}: すべて</option>
-                {f.values.map((v) => (
-                  <option key={v} value={v}>
-                    {f.name(v)}
-                  </option>
-                ))}
-              </select>
-            ))}
-          </div>
-        )}
-        {listed.length > 0 ? (
-          <ul className="review-memos">
-            {listed.map((m) => (
-              <MemoItem key={m.id} m={m} showGame {...itemProps} />
-            ))}
-          </ul>
-        ) : (
-          <p className="label">
-            {signedOut
-              ? "メモを使うにはログインしてください"
-              : visible.length > 0
-                ? "条件に合うメモはありません"
+          {due.length > 0 ? (
+            <ul className="review-memos">
+              {due.map((m) => (
+                <MemoItem key={m.id} m={m} showGame {...itemProps} />
+              ))}
+            </ul>
+          ) : (
+            <p className="label">
+              {signedOut
+                ? "メモを使うにはログインしてください"
                 : memos
-                  ? "表示するメモはありません。下の試合を選んで追加できます"
+                  ? "今振り返るメモはありません"
                   : memoError
                     ? "メモを読み込めませんでした"
                     : "読み込み中…"}
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h2>試合</h2>
-        <ol className="review-games">
-          {games.map((g) => {
-            const open = openGame === g.id;
-            const own = visible.filter((m) => m.game_id === g.id);
-            return (
-              <li key={g.id}>
-                <button
-                  className="review-game"
-                  aria-expanded={open}
-                  onClick={() => setOpenGame(open ? null : g.id)}
-                >
-                  <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
-                  <Matchup champs={champs} champ={g.champ} opp={g.opp} />
-                  <span className="sub">
-                    {[
-                      POSITIONS[g.position],
-                      g.kda,
-                      QUEUES[g.type] ?? g.type,
-                      formatLength(g.length),
-                      formatDate(g.at),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                  <span className="review-count">
-                    {own.length > 0 && `メモ ${own.length} `}
-                    {open ? "▴" : "＋"}
-                  </span>
-                </button>
-                {open && (
-                  <div className="review-game-body">
-                    {own.length > 0 && (
-                      <ul className="review-memos">
-                        {own.map((m) => (
-                          <MemoItem key={m.id} m={m} {...itemProps} />
-                        ))}
-                      </ul>
+            </p>
+          )}
+        </section>
+      ) : (
+        <>
+          <div className="stat-toolbar">
+            <button onClick={sync} disabled={loading || syncing}>
+              更新
+            </button>
+            <button
+              className={showArchived ? "toggle-on" : ""}
+              aria-pressed={showArchived}
+              onClick={() => setShowArchived((v) => !v)}
+            >
+              アーカイブも表示 ({archivedCount})
+            </button>
+          </div>
+          <section>
+            <h2>試合</h2>
+            <ol className="review-games">
+              {games.map((g) => {
+                const open = openGame === g.id;
+                const own = visible.filter((m) => m.game_id === g.id);
+                return (
+                  <li key={g.id}>
+                    <button
+                      className="review-game"
+                      aria-expanded={open}
+                      onClick={() => setOpenGame(open ? null : g.id)}
+                    >
+                      <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
+                      <Matchup champs={champs} champ={g.champ} opp={g.opp} />
+                      <span className="sub">
+                        {[
+                          POSITIONS[g.position],
+                          g.kda,
+                          QUEUES[g.type] ?? g.type,
+                          formatLength(g.length),
+                          formatDate(g.at),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <span className="review-count">
+                        {own.length > 0 && `メモ ${own.length} `}
+                        {open ? "▴" : "＋"}
+                      </span>
+                    </button>
+                    {open && (
+                      <div className="review-game-body">
+                        {own.length > 0 && (
+                          <ul className="review-memos">
+                            {own.map((m) => (
+                              <MemoItem key={m.id} m={m} {...itemProps} />
+                            ))}
+                          </ul>
+                        )}
+                        {memos ? (
+                          <MemoForm
+                            genres={genres}
+                            champs={champs}
+                            champ={g.champ}
+                            opp={g.opp}
+                            submitLabel="追加"
+                            onSubmit={(input) =>
+                              add({
+                                game_id: g.id,
+                                game_at: g.at,
+                                champ: g.champ,
+                                opp: g.opp,
+                                position: g.position,
+                                win: g.win,
+                                ...input,
+                              })
+                            }
+                          />
+                        ) : (
+                          signedOut && <p className="label">メモを使うにはログインしてください</p>
+                        )}
+                      </div>
                     )}
-                    {memos ? (
-                      <MemoForm
-                        genres={genres}
-                        champs={champs}
-                        champ={g.champ}
-                        opp={g.opp}
-                        submitLabel="追加"
-                        onSubmit={(input) =>
-                          add({
-                            game_id: g.id,
-                            game_at: g.at,
-                            champ: g.champ,
-                            opp: g.opp,
-                            position: g.position,
-                            win: g.win,
-                            ...input,
-                          })
-                        }
-                      />
-                    ) : (
-                      signedOut && <p className="label">メモを使うにはログインしてください</p>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        {gameError && <p className="review-error">戦績のエラー: {gameError}</p>}
-        {loading ? (
-          <p className="label">読み込み中…</p>
-        ) : (
-          hasMore && (
-            <button onClick={() => setShown((n) => n + GAMES_STEP)}>もっと見る</button>
-          )
-        )}
-      </section>
+                  </li>
+                );
+              })}
+            </ol>
+            {gameError && <p className="review-error">戦績のエラー: {gameError}</p>}
+            {loading ? (
+              <p className="label">読み込み中…</p>
+            ) : (
+              hasMore && (
+                <button onClick={() => setShown((n) => n + GAMES_STEP)}>もっと見る</button>
+              )
+            )}
+          </section>
+        </>
+      )}
     </main>
   );
 }
-
-// メモでそのチャンプ (champ / opp) を隠しているか
-const isHidden = (m, key) => (key === "champ" && m.hide_champ) || (key === "opp" && m.hide_opp);
 
 // 隠したチャンプは透明にして残す。onToggle* があればチャンプを押して隠す・戻す
 function Matchup({

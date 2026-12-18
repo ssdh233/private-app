@@ -209,3 +209,8 @@
   margin: 0 0 4px;
   font-size: 14px;
 }
+/* review の中の画面切り替え (追加 / 振り返り) */
+.lol-root .review-tabs {
+  padding: 0;
+  margin-bottom: 12px;
+}
