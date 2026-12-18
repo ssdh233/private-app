@@ -232,6 +232,8 @@ export function LolReview() {
                       <MemoForm
                         genres={genres}
                         champs={champs}
+                        champ={g.champ}
+                        opp={g.opp}
                         submitLabel="追加"
                         onSubmit={(input) =>
                           add({
@@ -487,7 +489,16 @@ function TimeInput({ value, onChange }) {
 }
 
 // 追加・編集の共通フォーム。onSubmit は保存できたら true を返す
-function MemoForm({ initial, genres, champs, submitLabel, onSubmit, onCancel }) {
+function MemoForm({
+  initial,
+  genres,
+  champs,
+  champ = initial?.champ,
+  opp = initial?.opp ?? null,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}) {
   const initialTime = splitTime(initial?.game_time ?? "");
   const [time, setTime] = useState(initialTime);
   const [genre, setGenre] = useState(initial?.genre ?? "");
@@ -516,29 +527,27 @@ function MemoForm({ initial, genres, champs, submitLabel, onSubmit, onCancel }) 
     if (ok && !initial) {
       setTime(splitTime(""));
       setDetail("");
+      setHideChamp(false);
+      setHideOpp(false);
     }
   };
 
   return (
     <form className="review-form" onSubmit={submit}>
-      {initial ? (
-        // 編集: メモの見出し (対戦と時間) をそのまま編集にする。チャンプを押すと隠す
-        // = そのチャンプに関わらない一般的なメモ
-        <div className="review-meta review-edit-meta">
-          <Matchup
-            champs={champs}
-            champ={initial.champ}
-            opp={initial.opp}
-            hideChamp={hideChamp}
-            hideOpp={hideOpp}
-            onToggleChamp={() => setHideChamp((v) => !v)}
-            onToggleOpp={() => setHideOpp((v) => !v)}
-          />
-          <TimeInput value={time} onChange={setTime} />
-        </div>
-      ) : (
+      {/* 見出し (対戦と時間) をそのまま入力にする。チャンプを押すと隠す
+          = そのチャンプに関わらない一般的なメモ */}
+      <div className="review-meta review-edit-meta">
+        <Matchup
+          champs={champs}
+          champ={champ}
+          opp={opp}
+          hideChamp={hideChamp}
+          hideOpp={hideOpp}
+          onToggleChamp={() => setHideChamp((v) => !v)}
+          onToggleOpp={() => setHideOpp((v) => !v)}
+        />
         <TimeInput value={time} onChange={setTime} />
-      )}
+      </div>
       <input
         className="genre"
         value={genre}
