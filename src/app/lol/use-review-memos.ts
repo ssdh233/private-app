@@ -28,6 +28,8 @@ export type ReviewMemo = ReviewMemoInput & {
   id: string;
   important: boolean;
   archived: boolean;
+  /** When to look back at it next (3 days after writing, then every 3 days until archived). */
+  review_at: string;
   created_at: string;
 };
 
@@ -83,7 +85,14 @@ export function useReviewMemos() {
       patch: Partial<
         Pick<
           ReviewMemo,
-          "game_time" | "genre" | "detail" | "hide_champ" | "hide_opp" | "important" | "archived"
+          | "game_time"
+          | "genre"
+          | "detail"
+          | "hide_champ"
+          | "hide_opp"
+          | "important"
+          | "archived"
+          | "review_at"
         >
       >,
     ): Promise<boolean> => {

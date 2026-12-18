@@ -58,6 +58,11 @@ function splitTime(t) {
 }
 const joinTime = ({ min, sec }) => (min || sec ? `${min || "0"}:${sec.padStart(2, "0")}` : "");
 // 新しい試合から、試合の中では時間順
+const REVIEW_INTERVAL = 3 * 24 * 60 * 60 * 1000;
+
+// 振り返りの時期が来ているか (アーカイブしたものはもう振り返らない)
+const isDue = (m, now) => !m.archived && m.review_at != null && Date.parse(m.review_at) <= now;
+
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
   const x = gameSeconds(a.game_time);
@@ -69,6 +74,8 @@ export function LolReview() {
   const { memos, signedOut, error: memoError, add, update, remove } = useReviewMemos();
   const [champs, setChamps] = useState({});
   const [showArchived, setShowArchived] = useState(false);
+  // 振り返りの基準時刻。開いた時点で固定 (「また3日後」で一覧から消える)
+  const [now] = useState(() => Date.now());
   const [filter, setFilter] = useState({ champ: "", opp: "", genre: "" });
   const [openGame, setOpenGame] = useState(null);
 
@@ -157,7 +164,12 @@ export function LolReview() {
     filters.every((f) => f.value === null || isHidden(m, f.key) || m[f.key] === f.value)
   );
 
-  const itemProps = { genres, champs, update, remove };
+  // 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
+  const due = (memos ?? [])
+    .filter((m) => isDue(m, now))
+    .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
+
+  const itemProps = { genres, champs, update, remove, now };
   const games = history.games.slice(0, shown);
   const hasMore = games.length > 0 && (history.games.length > shown || !history.done);
 
@@ -180,6 +192,20 @@ export function LolReview() {
         </button>
       </div>
       {memoError && <p className="review-error">メモのエラー: {memoError}</p>}
+
+      {due.length > 0 && (
+        <section>
+          <h2>振り返り ({due.length})</h2>
+          <p className="label" style={{ margin: "0 0 8px" }}>
+            把握できていればアーカイブ、まだなら3日後にもう一度
+          </p>
+          <ul className="review-memos">
+            {due.map((m) => (
+              <MemoItem key={m.id} m={m} showGame {...itemProps} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2>メモ</h2>
@@ -359,11 +385,17 @@ function scopeLabel(m) {
   return null;
 }
 
-function MemoItem({ m, genres, champs, update, remove, showGame }) {
+function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
   const [editing, setEditing] = useState(false);
+  const due = isDue(m, now);
   return (
     <li
-      className={[m.important && "important", m.archived && "archived", editing && "editing"]
+      className={[
+        m.important && "important",
+        m.archived && "archived",
+        due && "due",
+        editing && "editing",
+      ]
         .filter(Boolean)
         .join(" ")}
     >
@@ -388,6 +420,19 @@ function MemoItem({ m, genres, champs, update, remove, showGame }) {
               <span className="sub">
                 {formatDate(m.game_at)}{" "}
                 <span className={m.win ? "res-win" : "res-lose"}>{m.win ? "勝" : "負"}</span>
+              </span>
+            )}
+            {due && (
+              <span className="review-due" role="group" aria-label="振り返り">
+                <span className="review-due-mark">振り返り</span>
+                <button onClick={() => update(m.id, { archived: true })}>把握した</button>
+                <button
+                  onClick={() =>
+                    update(m.id, { review_at: new Date(Date.now() + REVIEW_INTERVAL).toISOString() })
+                  }
+                >
+                  また3日後
+                </button>
               </span>
             )}
           </div>

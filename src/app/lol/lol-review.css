@@ -180,3 +180,21 @@
 .lol-root .review-champ-toggle:hover {
   border-color: #7aa2f7;
 }
+/* 振り返りの時期が来たメモ: マークと「把握した」「また3日後」 */
+.lol-root .review-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.lol-root .review-due-mark {
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #e5c07b;
+  border: 1px solid #e5c07b;
+  border-radius: 4px;
+}
+.lol-root .review-due button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
