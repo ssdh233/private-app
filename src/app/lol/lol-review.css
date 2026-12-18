@@ -171,8 +171,8 @@
   padding: 2px 8px;
   font-size: 13px;
 }
-.lol-root .review-hide button.hidden {
-  opacity: 0.35;
-  text-decoration: line-through;
-  border-style: dashed;
+/* 隠したチャンプは透明にする (フォームのボタンと一覧の対戦表示で共通) */
+.lol-root .review-hide button.hidden,
+.lol-root .review-faded {
+  opacity: 0.3;
 }

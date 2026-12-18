@@ -306,20 +306,22 @@ export function LolReview() {
 // メモでそのチャンプ (champ / opp) を隠しているか
 const isHidden = (m, key) => (key === "champ" && m.hide_champ) || (key === "opp" && m.hide_opp);
 
-// 隠したチャンプは出さない。どちらも出なければ「全般」
+// 隠したチャンプは透明にして残す
 function Matchup({ champs, champ, opp, hideChamp = false, hideOpp = false }) {
-  const showChamp = !hideChamp;
-  const showOpp = opp != null && !hideOpp;
+  const faded = (hidden) => (hidden ? "review-faded" : undefined);
   return (
     <span className="review-matchup">
-      {showChamp && <Champ champ={champs[champ]} />}
-      {showOpp && (
+      <span className={faded(hideChamp)}>
+        <Champ champ={champs[champ]} />
+      </span>
+      {opp != null && (
         <>
           <span className="sub">vs</span>
-          <Champ champ={champs[opp]} />
+          <span className={faded(hideOpp)}>
+            <Champ champ={champs[opp]} />
+          </span>
         </>
       )}
-      {!showChamp && !showOpp && <span className="review-general">全般</span>}
     </span>
   );
 }
@@ -566,7 +568,7 @@ function MemoForm({ initial, genres, champs, champ, opp, submitLabel, onSubmit, 
   );
 }
 
-// 押すとそのチャンプを隠す (薄く・打ち消し線で表示)
+// 押すとそのチャンプを隠す (透明にする)
 function HideButton({ champ, hidden, onToggle }) {
   return (
     <button
