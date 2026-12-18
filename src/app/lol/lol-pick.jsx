@@ -8,7 +8,6 @@ import { useLolSync } from "./use-lol-sync";
 import { useReviewMemos } from "./use-review-memos";
 import { fetchChampions } from "./summoner";
 import { ReviewNotesList } from "./review-notes";
-import { useResultCheck } from "./result-check";
 import "./lol.css";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
@@ -127,8 +126,6 @@ export function LolPick() {
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
   }, []);
-  // 勝ち/負けを押したら、裏で OP.GG を更新して記録と照らし合わせる
-  const resultCheck = useResultCheck(champs);
   const [loaded, setLoaded] = useState(false);
   // 5時をまたいだら本日の表示を切り替える
   const [today, setToday] = useState(dayKey);
@@ -269,14 +266,6 @@ export function LolPick() {
       };
     });
   const addRecord = (role, name, field, diff) => {
-    // 3秒後に裏で OP.GG の最新の試合と照らし合わせる (-1 は訂正なので待っている分をやめる)
-    if (diff > 0)
-      resultCheck.check({
-        name,
-        champ: champNum[championId(name)] ?? null,
-        win: field === "w",
-      });
-    else resultCheck.cancel();
     if (field === "w" && diff > 0)
       setSelected(role, (list) => list.filter((n) => n !== name));
     updateProject((p) => {
@@ -487,7 +476,7 @@ export function LolPick() {
               ? "読み込み中…"
               : sync.saving
                 ? "保存中…"
-                : resultCheck.status}
+                : "Supabase に保存済み"}
       </p>
 
       <div
@@ -1115,7 +1104,7 @@ function focusEnd(root, id) {
 }
 
 // 「⋯」ボタンとそのメニュー。items: [{ label, onClick, disabled, danger }]
-function MenuButton({ items, className = "" }) {
+export function MenuButton({ items, className = "" }) {
   // メニューの表示位置 (ダイアログのスクロールで切れないよう fixed 配置)
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
