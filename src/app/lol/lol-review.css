@@ -166,9 +166,9 @@
 .lol-root .review-faded {
   opacity: 0.3;
 }
-/* 編集中の見出し: チャンプを押して隠す・戻す */
+/* フォームの見出し (対戦と時間): チャンプを押して隠す・戻す。ジャンルの入力と同じ行に並べる */
 .lol-root .review-edit-meta {
-  flex: 1 1 100%;
+  flex: 0 1 auto;
   margin-bottom: 0;
 }
 .lol-root .review-champ-toggle {
