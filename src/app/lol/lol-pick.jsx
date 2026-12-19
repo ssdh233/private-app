@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { POOL, championId, OPGG_POSITION } from "./pool.mjs";
+import { POOL, championId } from "./pool.mjs";
 // OP.GG の対面勝率データ (npm run fetch:lol で更新)
 import counters from "./counters.json";
 import { useLolSync } from "./use-lol-sync";
@@ -64,10 +64,11 @@ const iconUrl = (name) =>
     name
   )}.png`;
 
-// OP.GG のビルドページ
-const opggUrl = (role, name) =>
-  `https://op.gg/lol/champions/${championId(name).toLowerCase()}/build/${
-    OPGG_POSITION[role]
+// LoLalytics のビルドページ (URL は表示名を小文字にして英字以外を除いたもの: Lee Sin → leesin)
+const LOLALYTICS_LANE = { mid: "middle", jg: "jungle" };
+const buildUrl = (role, name) =>
+  `https://lolalytics.com/lol/${name.toLowerCase().replace(/[^a-z]/g, "")}/build/?lane=${
+    LOLALYTICS_LANE[role]
   }`;
 
 const PICK_COUNT = { mid: 5, jg: 3 };
@@ -928,10 +929,10 @@ function Row({
       }}
     >
       <a
-        href={opggUrl(role, name)}
+        href={buildUrl(role, name)}
         target="_blank"
         rel="noopener noreferrer"
-        title={`${name} (OP.GG)`}
+        title={`${name} (LoLalytics)`}
         style={{ display: "flex" }}
       >
         <img
