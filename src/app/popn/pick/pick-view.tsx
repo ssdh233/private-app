@@ -24,6 +24,10 @@ const LOW_COUNT = 5;
 /** Pick group of a chart: its level, or LOW_MAX for 45 and below. */
 const groupOf = (s: Song) => (s.level <= LOW_MAX ? LOW_MAX : s.level);
 
+/** Picks a group's charts from its candidates (COUNTS / LOW_COUNT). */
+const pickGroup = (key: number, candidates: string[]) =>
+  sample(candidates, key <= LOW_MAX ? LOW_COUNT : (COUNTS.get(key) ?? 0));
+
 /** Up to n distinct random items of list. */
 function sample<T>(list: T[], n: number): T[] {
   const a = [...list];
@@ -62,12 +66,15 @@ function Pick({
   );
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  // Picked chart ids; rows are looked up in songs so they reflect edits.
-  const [pickedIds, setPickedIds] = useState<string[] | null>(null);
-  // Whether the shown result was picked from marked charts only.
-  const [pickedOnlyMarked, setPickedOnlyMarked] = useState(false);
+  // The last pick: per group (highest first), the candidate and picked chart ids, kept so
+  // a group can be re-picked from the same candidates. Rows are looked up in songs so they
+  // reflect edits.
+  const [result, setResult] = useState<{
+    onlyMarked: boolean;
+    groups: { key: number; candidates: string[]; picked: string[] }[];
+  } | null>(null);
   const byId = useMemo(() => new Map(songs.map((s) => [s.chartId, s])), [songs]);
-  const picked = pickedIds?.map((id) => byId.get(id)!) ?? null;
+  const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
 
   const toggleBin = (bin: number) =>
     setSelected((prev) => {
@@ -87,14 +94,28 @@ function Pick({
       const key = groupOf(s);
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
-    setPickedOnlyMarked(onlyMarked);
-    setPickedIds(
-      [...groups.entries()]
-        .flatMap(([key, list]) => sample(list, key <= LOW_MAX ? LOW_COUNT : (COUNTS.get(key) ?? 0)))
-        .sort((a, b) => b.level - a.level)
-        .map((s) => s.chartId),
-    );
+    setResult({
+      onlyMarked,
+      groups: [...groups.entries()]
+        .sort(([a], [b]) => b - a)
+        .map(([key, list]) => {
+          const candidates = list.map((s) => s.chartId);
+          return { key, candidates, picked: pickGroup(key, candidates) };
+        }),
+    });
   };
+
+  // Picks one group again from the candidates it had.
+  const repick = (key: number) =>
+    setResult(
+      (prev) =>
+        prev && {
+          ...prev,
+          groups: prev.groups.map((g) =>
+            g.key === key ? { ...g, picked: pickGroup(key, g.candidates) } : g,
+          ),
+        },
+    );
 
   const chip = (active: boolean) =>
     `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-colors disabled:opacity-40 ${
@@ -172,28 +193,44 @@ function Pick({
         </>
       )}
 
-      {picked && (
+      {result && (
         <section>
           <h2 className="text-base font-semibold">
-            選曲結果（{pickedOnlyMarked ? "マーク済みEX譜面" : "全EX譜面"}）
+            選曲結果（{result.onlyMarked ? "マーク済みEX譜面" : "全EX譜面"}）
           </h2>
-          <p className="mb-2 text-sm text-neutral-500">{picked.length} 曲</p>
+          <p className="mb-2 text-sm text-neutral-500">{pickedCount} 曲</p>
           {markError && (
             <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>
           )}
-          {picked.length === 0 ? (
+          {pickedCount === 0 ? (
             <p className="text-sm text-neutral-500">該当する譜面がありません</p>
           ) : (
             // Grouped like the pick rule: Lv50 … Lv46 each, then 45以下 together.
             <div className="flex flex-col gap-4">
-              {[...new Set(picked.map(groupOf))].map((g) => (
-                <div key={g}>
-                  <h3 className="mb-1 font-mono text-sm font-semibold">
-                    {g === LOW_MAX ? `${LOW_MAX}-` : g}
-                  </h3>
+              {result.groups.map((g) => (
+                <div key={g.key}>
+                  <div className="mb-1 flex items-center gap-2">
+                    <h3 className="font-mono text-sm font-semibold">
+                      {g.key === LOW_MAX ? `${LOW_MAX}-` : g.key}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => repick(g.key)}
+                      disabled={g.candidates.length <= g.picked.length}
+                      title={
+                        g.candidates.length <= g.picked.length
+                          ? "候補がこれ以上ありません"
+                          : `候補 ${g.candidates.length} 譜面から再抽選`
+                      }
+                      className="rounded-md border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
+                    >
+                      再抽選
+                    </button>
+                  </div>
                   <ul className="flex flex-col gap-1">
-                    {picked
-                      .filter((s) => groupOf(s) === g)
+                    {g.picked
+                      .map((id) => byId.get(id)!)
+                      .sort((a, b) => b.level - a.level)
                       .map((s) => (
                         <SongRow
                           key={s.chartId}
