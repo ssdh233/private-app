@@ -11,22 +11,27 @@ import { type Song, useSongs } from "../use-songs";
 
 const binOf = (s: Song) => songBin(s);
 
-/** How many charts to pick per level group; levels not listed (45 and below) share LOW_COUNT. */
-const COUNTS: ReadonlyMap<number, number> = new Map([
-  [50, 1],
-  [49, 2],
-  [48, 3],
-  [47, 3],
-  [46, 2],
-]);
-const LOW_MAX = 45;
-const LOW_COUNT = 5;
-/** Pick group of a chart: its level, or LOW_MAX for 45 and below. */
-const groupOf = (s: Song) => (s.level <= LOW_MAX ? LOW_MAX : s.level);
+/**
+ * Pick groups, highest first: levels min..max share one section and pick `count` charts.
+ * Keyed by max.
+ */
+const GROUPS: readonly { min: number; max: number; count: number; label: string }[] = [
+  { min: 50, max: 50, count: 1, label: "50" },
+  { min: 49, max: 49, count: 2, label: "49" },
+  { min: 48, max: 48, count: 3, label: "48" },
+  { min: 47, max: 47, count: 3, label: "47" },
+  { min: 46, max: 46, count: 2, label: "46" },
+  { min: 44, max: 45, count: 2, label: "44-45" },
+  { min: 41, max: 43, count: 2, label: "41-43" },
+  { min: Number.NEGATIVE_INFINITY, max: 40, count: 1, label: "~40" },
+];
+const GROUP_BY_KEY = new Map(GROUPS.map((g) => [g.max, g]));
+/** Pick group key (its max level) of a chart. */
+const groupOf = (s: Song) => GROUPS.find((g) => s.level >= g.min && s.level <= g.max)!.max;
 
-/** Picks a group's charts from its candidates (COUNTS / LOW_COUNT). */
+/** Picks a group's charts from its candidates. */
 const pickGroup = (key: number, candidates: string[]) =>
-  sample(candidates, key <= LOW_MAX ? LOW_COUNT : (COUNTS.get(key) ?? 0));
+  sample(candidates, GROUP_BY_KEY.get(key)?.count ?? 0);
 
 /** Up to n distinct random items of list. */
 function sample<T>(list: T[], n: number): T[] {
@@ -84,11 +89,11 @@ function Pick({
       return next;
     });
 
-  // Random charts from the selected BPM bins: COUNTS per level (Lv50: 1, 49: 2, 48: 3,
-  // 47: 3, 46: 2) and LOW_COUNT across Lv45 and below. Fewer when a group runs short.
+  // Random charts from the selected BPM bins, GROUPS[].count per group (50: 1, 49: 2, 48: 3,
+  // 47: 3, 46: 2, 44-45: 2, 41-43: 2, ~40: 1). Fewer when a group runs short.
   // Highest level first.
   const pick = () => {
-    const groups = new Map<number, Song[]>(); // level, or LOW_MAX for 45 and below
+    const groups = new Map<number, Song[]>(); // group key -> candidates
     for (const s of pool) {
       if (!selected.has(binOf(s))) continue;
       const key = groupOf(s);
@@ -205,13 +210,13 @@ function Pick({
           {pickedCount === 0 ? (
             <p className="text-sm text-neutral-500">該当する譜面がありません</p>
           ) : (
-            // Grouped like the pick rule: Lv50 … Lv46 each, then 45以下 together.
+            // One section per pick group (GROUPS).
             <div className="flex flex-col gap-4">
               {result.groups.map((g) => (
                 <div key={g.key}>
                   <div className="mb-1 flex items-center gap-2">
                     <h3 className="font-mono text-sm font-semibold">
-                      {g.key === LOW_MAX ? `${LOW_MAX}-` : g.key}
+                      {GROUP_BY_KEY.get(g.key)?.label}
                     </h3>
                     <button
                       type="button"
