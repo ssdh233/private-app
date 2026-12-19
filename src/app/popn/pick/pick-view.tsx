@@ -11,6 +11,27 @@ import { type Song, useSongs } from "../use-songs";
 
 const binOf = (s: Song) => songBin(s);
 
+/** How many charts to pick per level group; levels not listed (45 and below) share LOW_COUNT. */
+const COUNTS: ReadonlyMap<number, number> = new Map([
+  [50, 1],
+  [49, 2],
+  [48, 3],
+  [47, 3],
+  [46, 2],
+]);
+const LOW_MAX = 45;
+const LOW_COUNT = 5;
+
+/** Up to n distinct random items of list. */
+function sample<T>(list: T[], n: number): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
+
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
   if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
@@ -46,17 +67,21 @@ function Pick({
       return next;
     });
 
-  // One random chart per level from the selected BPM bins, highest level first.
+  // Random charts from the selected BPM bins: COUNTS per level (Lv50: 1, 49: 2, 48: 3,
+  // 47: 3, 46: 2) and LOW_COUNT across Lv45 and below. Fewer when a group runs short.
+  // Highest level first.
   const pick = () => {
-    const byLevel = new Map<number, Song[]>();
+    const groups = new Map<number, Song[]>(); // level, or LOW_MAX for 45 and below
     for (const s of pool) {
       if (!selected.has(binOf(s))) continue;
-      byLevel.set(s.level, [...(byLevel.get(s.level) ?? []), s]);
+      const key = s.level <= LOW_MAX ? LOW_MAX : s.level;
+      groups.set(key, [...(groups.get(key) ?? []), s]);
     }
     setPickedIds(
-      [...byLevel.entries()]
-        .sort(([a], [b]) => b - a)
-        .map(([, list]) => list[Math.floor(Math.random() * list.length)].chartId),
+      [...groups.entries()]
+        .flatMap(([key, list]) => sample(list, key <= LOW_MAX ? LOW_COUNT : (COUNTS.get(key) ?? 0)))
+        .sort((a, b) => b.level - a.level)
+        .map((s) => s.chartId),
     );
   };
 
@@ -112,7 +137,7 @@ function Pick({
 
       {picked && (
         <section>
-          <h2 className="text-base font-semibold">選曲結果（マーク済み譜面・各レベル1曲）</h2>
+          <h2 className="text-base font-semibold">選曲結果（マーク済み譜面）</h2>
           <p className="mb-2 text-sm text-neutral-500">{picked.length} 曲</p>
           {markError && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>}
           {picked.length === 0 ? (
