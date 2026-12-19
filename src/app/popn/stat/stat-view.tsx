@@ -44,17 +44,20 @@ function Stat({
       ].sort((a, b) => b - a),
     [ex, signedIn, marked],
   );
-  // Marked / total EX charts per level, for chip tooltips.
+  // Empty = all BPM bins. Toggled by clicking a row of the BPM chart.
+  const [selectedBins, setSelectedBins] = useState<Set<number>>(new Set());
+  // Marked / total EX charts per level (in the selected BPM bins), for chip tooltips.
   const levelCounts = useMemo(() => {
     const m = new Map<number, { marked: number; total: number }>();
     for (const s of ex) {
+      if (selectedBins.size > 0 && !selectedBins.has(bpmBin(s.realBpm))) continue;
       const c = m.get(s.level) ?? { marked: 0, total: 0 };
       c.total += 1;
       if (marked.has(s.chartId)) c.marked += 1;
       m.set(s.level, c);
     }
     return m;
-  }, [ex, marked]);
+  }, [ex, marked, selectedBins]);
   // Empty = all levels.
   const [selected, setSelected] = useState<Set<number>>(new Set());
 
@@ -79,21 +82,33 @@ function Stat({
     toggleMark(chartId);
   };
 
-  // Marked EX charts in the selected levels, listed below the chart.
+  // Marked EX charts in the selected levels and BPM bins, listed below the chart.
   const listedSongs = useMemo(
     () =>
       ex.filter(
         (s) =>
           (marked.has(s.chartId) || kept.has(s.chartId)) &&
-          (selected.size === 0 || selected.has(s.level)),
+          (selected.size === 0 || selected.has(s.level)) &&
+          (selectedBins.size === 0 || selectedBins.has(bpmBin(s.realBpm))),
       ),
-    [ex, marked, kept, selected],
+    [ex, marked, kept, selected, selectedBins],
   );
   const listedMarked = listedSongs.filter((s) => marked.has(s.chartId)).length;
 
   const max = Math.max(1, ...rows.map((r) => r.total));
-  const totalMarked = rows.reduce((n, r) => n + r.marked, 0);
-  const total = rows.reduce((n, r) => n + r.total, 0);
+  // Rows stay visible when BPM bins are selected (so they can be toggled back);
+  // the summary counts only the selected ones.
+  const summaryRows = selectedBins.size === 0 ? rows : rows.filter((r) => selectedBins.has(r.bin));
+  const totalMarked = summaryRows.reduce((n, r) => n + r.marked, 0);
+  const total = summaryRows.reduce((n, r) => n + r.total, 0);
+
+  const toggleBin = (bin: number) =>
+    setSelectedBins((prev) => {
+      const next = new Set(prev);
+      if (next.has(bin)) next.delete(bin);
+      else next.add(bin);
+      return next;
+    });
 
   const toggle = (lv: number) =>
     setSelected((prev) => {
@@ -170,10 +185,21 @@ function Stat({
       )}
 
       <h2 className="text-base font-semibold">BPM別 マーク数（EX譜面）</h2>
-      <p className="mb-3 text-sm text-neutral-500">
+      <p className="mb-1 text-sm text-neutral-500">
+        {selectedBins.size > 0 && `BPM ${[...selectedBins].sort((a, b) => a - b).join(", ")}：`}
         マーク済み {totalMarked} / {total} 譜面
         {total > 0 && `（${Math.round((totalMarked / total) * 100)}%）`}
+        {selectedBins.size > 0 && (
+          <button
+            type="button"
+            className="ml-2 underline underline-offset-4 hover:text-neutral-900 dark:hover:text-neutral-100"
+            onClick={() => setSelectedBins(new Set())}
+          >
+            BPM選択を解除
+          </button>
+        )}
       </p>
+      <p className="mb-3 text-xs text-neutral-500">行をクリックでBPMを絞り込み（複数選択可）</p>
 
       <div className="mb-3 flex gap-4 text-xs text-neutral-600 dark:text-neutral-400">
         <span className="flex items-center gap-1.5">
@@ -201,15 +227,26 @@ function Stat({
             {rows.map((r) => {
               const unmarked = r.total - r.marked;
               const pct = Math.round((r.marked / r.total) * 100);
+              const on = selectedBins.has(r.bin);
+              const dim = selectedBins.size > 0 && !on;
               return (
                 <tr
                   key={r.bin}
-                  className="group"
+                  className={`group cursor-pointer ${on ? "bg-neutral-200/70 dark:bg-neutral-800" : ""} ${dim ? "opacity-40" : ""}`}
+                  tabIndex={0}
+                  aria-selected={on}
+                  onClick={() => toggleBin(r.bin)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleBin(r.bin);
+                    }
+                  }}
                   title={`BPM ${bpmBinRange(r.bin)}: マーク済み ${r.marked} / 未マーク ${unmarked} / 合計 ${r.total}（${pct}%）`}
                 >
                   <th
                     scope="row"
-                    className="w-12 pr-2 text-right font-mono text-xs font-normal text-neutral-600 dark:text-neutral-400"
+                    className={`w-12 pr-2 text-right font-mono text-xs ${on ? "font-bold text-neutral-900 dark:text-neutral-100" : "font-normal text-neutral-600 dark:text-neutral-400"}`}
                   >
                     {r.bin}
                   </th>
