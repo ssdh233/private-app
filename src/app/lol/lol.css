@@ -497,3 +497,8 @@
   border-bottom-color: #7aa2f7;
   font-weight: bold;
 }
+/* メモのポップアップの MID / JUNGLE タブ */
+.lol-root .memo-tabs {
+  padding: 0;
+  margin-bottom: 8px;
+}

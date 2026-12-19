@@ -362,6 +362,11 @@ export function LolPick() {
         (m.position === REVIEW_POSITION[role] ||
           !Object.values(REVIEW_POSITION).includes(m.position))
     );
+  const roles = Object.keys(POOL);
+  // メモボタン・タブの件数 (自分のメモ + review の一般的なメモ。両ロールに出るものは1回だけ数える)
+  const mainMemoCount = (rs) =>
+    rs.reduce((n, r) => n + mainMemoOf(r).length, 0) +
+    new Set(rs.flatMap((r) => generalNotesOf(r).map((m) => m.id))).size;
   const champNum = Object.fromEntries(
     Object.entries(champs).map(([n, c]) => [c.id, Number(n)])
   );
@@ -523,27 +528,38 @@ export function LolPick() {
         <button onClick={addProject}>新規</button>
         <button onClick={renameProject}>名前変更</button>
         <button onClick={deleteProject}>削除</button>
-        {Object.keys(POOL).map((role, i) => {
-          const notes = generalNotesOf(role);
-          const count = mainMemoOf(role).length + notes.length;
-          return (
-            <button
-              key={role}
-              className={`memo-button main${
-                notes.some((m) => m.important) ? " has-memo" : ""
-              }`}
-              style={i === 0 ? { marginLeft: "auto" } : undefined}
-              onClick={() => setMainMemoRole(role)}
-            >
-              {ROLE_LABEL[role]} メモ
-              {count > 0 && ` (${count})`}
-            </button>
-          );
-        })}
+        <button
+          className={`memo-button main${
+            roles.some((r) => generalNotesOf(r).some((m) => m.important)) ? " has-memo" : ""
+          }`}
+          style={{ marginLeft: "auto" }}
+          onClick={() => setMainMemoRole(roles[0])}
+        >
+          メモ
+          {mainMemoCount(roles) > 0 && ` (${mainMemoCount(roles)})`}
+        </button>
       </div>
       {mainMemoRole && (
         <MemoListDialog
-          title={`${ROLE_LABEL[mainMemoRole]} メモ`}
+          // タブを替えたら入力欄をそのロールのメモで作り直す (編集は入力ごとに保存済み)
+          key={mainMemoRole}
+          title="メモ"
+          header={
+            <nav className="lol-tabs memo-tabs" role="tablist">
+              {roles.map((r) => (
+                <button
+                  key={r}
+                  role="tab"
+                  aria-selected={mainMemoRole === r}
+                  className={mainMemoRole === r ? "active" : undefined}
+                  onClick={() => setMainMemoRole(r)}
+                >
+                  {ROLE_LABEL[r]}
+                  {mainMemoCount([r]) > 0 && ` (${mainMemoCount([r])})`}
+                </button>
+              ))}
+            </nav>
+          }
           items={mainMemoOf(mainMemoRole)}
           onChange={(next) => changeMainMemo(mainMemoRole, next)}
           onClose={() => setMainMemoRole(null)}
@@ -1046,7 +1062,7 @@ function toMemoList(value) {
 // 箇条書きのメモを編集するポップアップ
 // Enter で下に追加、Shift+Enter で改行、空の行で Backspace で削除
 // children: 下に並べる review のメモ (見るだけ)
-function MemoListDialog({ title, items: initial, onChange, onClose, children }) {
+function MemoListDialog({ title, header, items: initial, onChange, onClose, children }) {
   const [items, setItems] = useState(() =>
     initial.length ? initial : [{ id: genId(), text: "" }]
   );
@@ -1076,6 +1092,7 @@ function MemoListDialog({ title, items: initial, onChange, onClose, children }) 
     >
       <div className="dialog">
         <h2 style={{ fontSize: 18, margin: "0 0 4px" }}>{title}</h2>
+        {header}
         <p style={{ color: "#999", fontSize: 13, margin: "0 0 12px" }}>
           Enter で下に追加、Shift+Enter で改行、空の行で Backspace で削除。
         </p>
