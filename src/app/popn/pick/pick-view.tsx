@@ -189,7 +189,7 @@ function Pick({
               {[...new Set(picked.map(groupOf))].map((g) => (
                 <div key={g}>
                   <h3 className="mb-1 font-mono text-sm font-semibold">
-                    {g === LOW_MAX ? `${LOW_MAX}以下` : g}
+                    {g === LOW_MAX ? `${LOW_MAX}-` : g}
                   </h3>
                   <ul className="flex flex-col gap-1">
                     {picked
