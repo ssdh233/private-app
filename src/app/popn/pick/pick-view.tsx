@@ -51,11 +51,11 @@ function Pick({
 }) {
   const { signedIn, marked, loading, toggle: toggleMark, error: markError } = useMarks();
   const editor = useEditor(songs, allTags, saveEdit);
-  // マーク済みのみ / 全曲 (any difficulty). Signed out: 全曲 only.
+  // EX charts only; マーク済みのみ / 全曲. Signed out: 全曲 only.
   const [onlyMarkedChoice, setOnlyMarked] = useState(true);
   const onlyMarked = signedIn === true && onlyMarkedChoice;
   const pool = useMemo(
-    () => (onlyMarked ? songs.filter((s) => marked.has(s.chartId)) : songs),
+    () => songs.filter((s) => s.difficulty === "EX" && (!onlyMarked || marked.has(s.chartId))),
     [songs, marked, onlyMarked],
   );
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
@@ -138,7 +138,7 @@ function Pick({
       </div>
 
       {bins.length === 0 ? (
-        <p className="text-sm text-neutral-500">マークした譜面がありません</p>
+        <p className="text-sm text-neutral-500">マークしたEX譜面がありません</p>
       ) : (
         <>
           <div className="mb-4">
@@ -173,7 +173,7 @@ function Pick({
       {picked && (
         <section>
           <h2 className="text-base font-semibold">
-            選曲結果（{pickedOnlyMarked ? "マーク済み譜面" : "全曲"}）
+            選曲結果（{pickedOnlyMarked ? "マーク済みEX譜面" : "全EX譜面"}）
           </h2>
           <p className="mb-2 text-sm text-neutral-500">{picked.length} 曲</p>
           {markError && (
