@@ -81,7 +81,11 @@ const formatDuration = (ms) => {
 };
 
 const key = (role, name) => `${role}:${name}`;
-const MAIN_MEMO_KEY = "main";
+// ロールごとのメインメモ。以前はロール共通の "main" だけだった (MID のメモとして引き継ぐ)
+const LEGACY_MAIN_MEMO_KEY = "main";
+const mainMemoKey = (role) => `main:${role}`;
+// review のメモの position (OP.GG) とロールの対応
+const REVIEW_POSITION = { mid: "MID", jg: "JUNGLE" };
 
 const genId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -117,10 +121,12 @@ export function LolPick() {
   //   (日ごとの合計と試合ログ。games は導入前の日にはない)
   const [projects, setProjects] = useState([]);
   const [currentId, setCurrentId] = useState(null);
-  // memos: { "mid:Orianna": [{ id, text }], main: [{ id, text }] } (プロジェクト共通の箇条書き)
+  // memos: { "mid:Orianna": [{ id, text }], "main:mid": [{ id, text }], "main:jg": [...] }
+  //   (プロジェクト共通の箇条書き)
   // 以前のセクション / タブ形式のデータは、編集したときに箇条書きに直す (toMemoList)
   const [memos, setMemos] = useState({});
-  const [mainMemoOpen, setMainMemoOpen] = useState(false);
+  // 開いているメインメモのロール (null = 閉じている)
+  const [mainMemoRole, setMainMemoRole] = useState(null);
   // review タブのメモ。チャンピオンは Riot の数値 ID で持っている
   const { memos: reviewMemos } = useReviewMemos();
   const [champs, setChamps] = useState({});
@@ -333,12 +339,29 @@ export function LolPick() {
   const getMemos = (role, name) => toMemoList(memos[key(role, name)]);
   const changeMemos = (role, name, next) =>
     setMemos((m) => ({ ...m, [key(role, name)]: next }));
-  // チャンピオンに紐づかないメインメモ
-  const mainMemo = toMemoList(memos[MAIN_MEMO_KEY]);
+  // チャンピオンに紐づかないメインメモ (ロールごと)
+  const mainMemoOf = (role) =>
+    toMemoList(
+      memos[mainMemoKey(role)] ??
+        (role === "mid" ? memos[LEGACY_MAIN_MEMO_KEY] : undefined)
+    );
+  const changeMainMemo = (role, next) =>
+    setMemos((m) => {
+      const out = { ...m, [mainMemoKey(role)]: next };
+      if (role === "mid") delete out[LEGACY_MAIN_MEMO_KEY];
+      return out;
+    });
   // review のメモ (アーカイブしたもの = 把握済みは除く)
-  // 自チャンプを隠したメモは一般的なメモとして TOP のメモへ、それ以外はそのチャンピオンのメモへ
+  // 自チャンプを隠したメモは一般的なメモとしてロールのメモへ、それ以外はそのチャンピオンのメモへ
   const openNotes = (reviewMemos ?? []).filter((m) => !m.archived);
-  const generalNotes = openNotes.filter((m) => m.hide_champ);
+  // ロールの一般的なメモ。MID / JUNGLE 以外の試合 (ARAM など) のものは両方に出す
+  const generalNotesOf = (role) =>
+    openNotes.filter(
+      (m) =>
+        m.hide_champ &&
+        (m.position === REVIEW_POSITION[role] ||
+          !Object.values(REVIEW_POSITION).includes(m.position))
+    );
   const champNum = Object.fromEntries(
     Object.entries(champs).map(([n, c]) => [c.id, Number(n)])
   );
@@ -354,9 +377,6 @@ export function LolPick() {
     const hit = Object.entries(champs).find(([, c]) => normalizeName(c.name) === en);
     return hit ? Number(hit[0]) : null;
   };
-  const enemyNums = Object.keys(POOL)
-    .map(enemyNum)
-    .filter((n) => n !== null);
   const sumRecords = (roles, get = getRecord) => {
     const total = { w: 0, l: 0 };
     for (const role of roles)
@@ -503,28 +523,36 @@ export function LolPick() {
         <button onClick={addProject}>新規</button>
         <button onClick={renameProject}>名前変更</button>
         <button onClick={deleteProject}>削除</button>
-        <button
-          className={`memo-button main${
-            generalNotes.some((m) => m.important) ? " has-memo" : ""
-          }`}
-          style={{ marginLeft: "auto" }}
-          onClick={() => setMainMemoOpen(true)}
-        >
-          メモ
-          {mainMemo.length + generalNotes.length > 0 &&
-            ` (${mainMemo.length + generalNotes.length})`}
-        </button>
+        {Object.keys(POOL).map((role, i) => {
+          const notes = generalNotesOf(role);
+          const count = mainMemoOf(role).length + notes.length;
+          return (
+            <button
+              key={role}
+              className={`memo-button main${
+                notes.some((m) => m.important) ? " has-memo" : ""
+              }`}
+              style={i === 0 ? { marginLeft: "auto" } : undefined}
+              onClick={() => setMainMemoRole(role)}
+            >
+              {ROLE_LABEL[role]} メモ
+              {count > 0 && ` (${count})`}
+            </button>
+          );
+        })}
       </div>
-      {mainMemoOpen && (
+      {mainMemoRole && (
         <MemoListDialog
-          title="メモ"
-          items={mainMemo}
-          onChange={(next) =>
-            setMemos((m) => ({ ...m, [MAIN_MEMO_KEY]: next }))
-          }
-          onClose={() => setMainMemoOpen(false)}
+          title={`${ROLE_LABEL[mainMemoRole]} メモ`}
+          items={mainMemoOf(mainMemoRole)}
+          onChange={(next) => changeMainMemo(mainMemoRole, next)}
+          onClose={() => setMainMemoRole(null)}
         >
-          <ReviewNotesList memos={generalNotes} champs={champs} priorityOpps={enemyNums} />
+          <ReviewNotesList
+            memos={generalNotesOf(mainMemoRole)}
+            champs={champs}
+            priorityOpps={[enemyNum(mainMemoRole)].filter((n) => n !== null)}
+          />
         </MemoListDialog>
       )}
 
