@@ -21,6 +21,8 @@ const COUNTS: ReadonlyMap<number, number> = new Map([
 ]);
 const LOW_MAX = 45;
 const LOW_COUNT = 5;
+/** Pick group of a chart: its level, or LOW_MAX for 45 and below. */
+const groupOf = (s: Song) => (s.level <= LOW_MAX ? LOW_MAX : s.level);
 
 /** Up to n distinct random items of list. */
 function sample<T>(list: T[], n: number): T[] {
@@ -82,7 +84,7 @@ function Pick({
     const groups = new Map<number, Song[]>(); // level, or LOW_MAX for 45 and below
     for (const s of pool) {
       if (!selected.has(binOf(s))) continue;
-      const key = s.level <= LOW_MAX ? LOW_MAX : s.level;
+      const key = groupOf(s);
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
     setPickedOnlyMarked(onlyMarked);
@@ -182,18 +184,30 @@ function Pick({
           {picked.length === 0 ? (
             <p className="text-sm text-neutral-500">該当する譜面がありません</p>
           ) : (
-            <ul className="flex flex-col gap-1">
-              {picked.map((s) => (
-                <SongRow
-                  key={s.chartId}
-                  song={s}
-                  marked={marked.has(s.chartId)}
-                  canMark={!!signedIn}
-                  onToggle={toggleMark}
-                  onEdit={signedIn ? editor.open : undefined}
-                />
+            // Grouped like the pick rule: Lv50 … Lv46 each, then 45以下 together.
+            <div className="flex flex-col gap-4">
+              {[...new Set(picked.map(groupOf))].map((g) => (
+                <div key={g}>
+                  <h3 className="mb-1 font-mono text-sm font-semibold">
+                    {g === LOW_MAX ? `${LOW_MAX}以下` : g}
+                  </h3>
+                  <ul className="flex flex-col gap-1">
+                    {picked
+                      .filter((s) => groupOf(s) === g)
+                      .map((s) => (
+                        <SongRow
+                          key={s.chartId}
+                          song={s}
+                          marked={marked.has(s.chartId)}
+                          canMark={!!signedIn}
+                          onToggle={toggleMark}
+                          onEdit={signedIn ? editor.open : undefined}
+                        />
+                      ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </section>
       )}
