@@ -34,7 +34,8 @@ function sample<T>(list: T[], n: number): T[] {
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
-  if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
+  if (error)
+    return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
   if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
   return <Pick songs={songs} allTags={allTags} saveEdit={saveEdit} />;
 }
@@ -50,12 +51,19 @@ function Pick({
 }) {
   const { signedIn, marked, loading, toggle: toggleMark, error: markError } = useMarks();
   const editor = useEditor(songs, allTags, saveEdit);
-  // Marked charts only (any difficulty).
-  const pool = useMemo(() => songs.filter((s) => marked.has(s.chartId)), [songs, marked]);
+  // マーク済みのみ / 全曲 (any difficulty). Signed out: 全曲 only.
+  const [onlyMarkedChoice, setOnlyMarked] = useState(true);
+  const onlyMarked = signedIn === true && onlyMarkedChoice;
+  const pool = useMemo(
+    () => (onlyMarked ? songs.filter((s) => marked.has(s.chartId)) : songs),
+    [songs, marked, onlyMarked],
+  );
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   // Picked chart ids; rows are looked up in songs so they reflect edits.
   const [pickedIds, setPickedIds] = useState<string[] | null>(null);
+  // Whether the shown result was picked from marked charts only.
+  const [pickedOnlyMarked, setPickedOnlyMarked] = useState(false);
   const byId = useMemo(() => new Map(songs.map((s) => [s.chartId, s])), [songs]);
   const picked = pickedIds?.map((id) => byId.get(id)!) ?? null;
 
@@ -77,6 +85,7 @@ function Pick({
       const key = s.level <= LOW_MAX ? LOW_MAX : s.level;
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
+    setPickedOnlyMarked(onlyMarked);
     setPickedIds(
       [...groups.entries()]
         .flatMap(([key, list]) => sample(list, key <= LOW_MAX ? LOW_COUNT : (COUNTS.get(key) ?? 0)))
@@ -86,60 +95,90 @@ function Pick({
   };
 
   const chip = (active: boolean) =>
-    `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-colors ${
+    `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-colors disabled:opacity-40 ${
       active
         ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
         : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
     }`;
 
-  if (signedIn === false)
-    return (
-      <p className="text-sm text-neutral-500">
-        <Link href="/login" className="underline underline-offset-4">
-          ログイン
-        </Link>
-        するとマークした譜面から選曲できます
-      </p>
-    );
   if (signedIn === undefined || loading)
     return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  if (bins.length === 0)
-    return <p className="text-sm text-neutral-500">マークした譜面がありません</p>;
 
   return (
     <>
       <div className="mb-4">
-        <p className="mb-2 text-sm">BPM（複数選択可）</p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="BPM">
-          {bins.map((bin) => (
-            <button
-              key={bin}
-              type="button"
-              className={chip(selected.has(bin))}
-              aria-pressed={selected.has(bin)}
-              title={`BPM ${bpmBinRange(bin)}`}
-              onClick={() => toggleBin(bin)}
-            >
-              {bpmBinLabel(bin)}
-            </button>
-          ))}
+        <p className="mb-2 text-sm">対象</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="対象">
+          <button
+            type="button"
+            className={chip(onlyMarked)}
+            aria-pressed={onlyMarked}
+            disabled={!signedIn}
+            onClick={() => setOnlyMarked(true)}
+          >
+            マーク済みのみ
+          </button>
+          <button
+            type="button"
+            className={chip(!onlyMarked)}
+            aria-pressed={!onlyMarked}
+            onClick={() => setOnlyMarked(false)}
+          >
+            全曲
+          </button>
         </div>
+        {signedIn === false && (
+          <p className="mt-2 text-xs text-neutral-500">
+            <Link href="/login" className="underline underline-offset-4">
+              ログイン
+            </Link>
+            するとマークした譜面から選曲できます
+          </p>
+        )}
       </div>
 
-      <button
-        type="button"
-        disabled={selected.size === 0}
-        onClick={pick}
-        className="mb-6 rounded-md bg-[#257de0] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 dark:bg-[#338ced]"
-      >
-        選曲
-      </button>
+      {bins.length === 0 ? (
+        <p className="text-sm text-neutral-500">マークした譜面がありません</p>
+      ) : (
+        <>
+          <div className="mb-4">
+            <p className="mb-2 text-sm">BPM（複数選択可）</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="BPM">
+              {bins.map((bin) => (
+                <button
+                  key={bin}
+                  type="button"
+                  className={chip(selected.has(bin))}
+                  aria-pressed={selected.has(bin)}
+                  title={`BPM ${bpmBinRange(bin)}`}
+                  onClick={() => toggleBin(bin)}
+                >
+                  {bpmBinLabel(bin)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={selected.size === 0}
+            onClick={pick}
+            className="mb-6 rounded-md bg-[#257de0] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 dark:bg-[#338ced]"
+          >
+            選曲
+          </button>
+        </>
+      )}
 
       {picked && (
         <section>
-          <h2 className="text-base font-semibold">選曲結果（マーク済み譜面）</h2>
+          <h2 className="text-base font-semibold">
+            選曲結果（{pickedOnlyMarked ? "マーク済み譜面" : "全曲"}）
+          </h2>
           <p className="mb-2 text-sm text-neutral-500">{picked.length} 曲</p>
-          {markError && <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>}
+          {markError && (
+            <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>
+          )}
           {picked.length === 0 ? (
             <p className="text-sm text-neutral-500">該当する譜面がありません</p>
           ) : (
