@@ -22,8 +22,10 @@ type RawSong = {
 export type Song = RawSong & {
   /** Real BPM computed from the BPM text (before any hand-entered override). */
   autoRealBpm: number;
-  /** True when realBpm is a hand-entered override. */
+  /** True when realBpm is a hand-entered override, or the BPM is marked "???". */
   bpmEdited: boolean;
+  /** True when the real BPM cannot be measured (shown as "???"; realBpm keeps the auto value). */
+  bpmUnknown: boolean;
   tags: string[];
   /** Reading before any hand-entered correction. */
   autoReading: string;
@@ -92,7 +94,8 @@ export function useSongs() {
           ...s,
           realBpm: e?.realBpm ?? s.realBpm,
           autoRealBpm: s.realBpm,
-          bpmEdited: e?.realBpm != null,
+          bpmEdited: e?.realBpm != null || !!e?.bpmUnknown,
+          bpmUnknown: !!e?.bpmUnknown,
           tags: e?.tags ?? [],
           reading: readings.get(sortName(s)) ?? s.reading,
           autoReading: s.reading,

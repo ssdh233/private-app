@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useEditor } from "../edit-dialog";
-import { bpmBin, bpmBinRange } from "../bpm-bin";
+import { bpmBinLabel, bpmBinRange, songBin } from "../bpm-bin";
 import { SongRow } from "../song-row";
 import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
@@ -50,7 +50,7 @@ function Stat({
   const levelCounts = useMemo(() => {
     const m = new Map<number, { marked: number; total: number }>();
     for (const s of ex) {
-      if (selectedBins.size > 0 && !selectedBins.has(bpmBin(s.realBpm))) continue;
+      if (selectedBins.size > 0 && !selectedBins.has(songBin(s))) continue;
       const c = m.get(s.level) ?? { marked: 0, total: 0 };
       c.total += 1;
       if (marked.has(s.chartId)) c.marked += 1;
@@ -65,7 +65,7 @@ function Stat({
     const byBin = new Map<number, Row>();
     for (const s of ex) {
       if (selected.size > 0 && !selected.has(s.level)) continue;
-      const bin = bpmBin(s.realBpm);
+      const bin = songBin(s);
       const row = byBin.get(bin) ?? { bin, marked: 0, total: 0 };
       row.total += 1;
       if (marked.has(s.chartId)) row.marked += 1;
@@ -89,7 +89,7 @@ function Stat({
         (s) =>
           (marked.has(s.chartId) || kept.has(s.chartId)) &&
           (selected.size === 0 || selected.has(s.level)) &&
-          (selectedBins.size === 0 || selectedBins.has(bpmBin(s.realBpm))),
+          (selectedBins.size === 0 || selectedBins.has(songBin(s))),
       ),
     [ex, marked, kept, selected, selectedBins],
   );
@@ -186,7 +186,7 @@ function Stat({
 
       <h2 className="text-base font-semibold">BPM別 マーク数（EX譜面）</h2>
       <p className="mb-1 text-sm text-neutral-500">
-        {selectedBins.size > 0 && `BPM ${[...selectedBins].sort((a, b) => a - b).join(", ")}：`}
+        {selectedBins.size > 0 && `BPM ${[...selectedBins].sort((a, b) => a - b).map(bpmBinLabel).join(", ")}：`}
         マーク済み {totalMarked} / {total} 譜面
         {total > 0 && `（${Math.round((totalMarked / total) * 100)}%）`}
         {selectedBins.size > 0 && (
@@ -248,7 +248,7 @@ function Stat({
                     scope="row"
                     className={`w-12 pr-2 text-right font-mono text-xs ${on ? "font-bold text-neutral-900 dark:text-neutral-100" : "font-normal text-neutral-600 dark:text-neutral-400"}`}
                   >
-                    {r.bin}
+                    {bpmBinLabel(r.bin)}
                   </th>
                   <td className="py-0.5">
                     <div

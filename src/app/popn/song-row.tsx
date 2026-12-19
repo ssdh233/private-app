@@ -74,9 +74,9 @@ export function SongRow({
           className={`block ${s.bpmEdited ? "text-sky-600 dark:text-sky-400" : ""}`}
           title={s.bpmEdited ? `手入力（自動計算: ${s.autoRealBpm}）` : undefined}
         >
-          {s.realBpm}
+          {s.bpmUnknown ? "???" : s.realBpm}
         </span>
-        {s.bpm !== String(s.realBpm) && (
+        {(s.bpmUnknown || s.bpm !== String(s.realBpm)) && (
           <span className="block text-xs text-neutral-500">{s.bpm}</span>
         )}
       </span>

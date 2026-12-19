@@ -26,7 +26,9 @@ export function EditDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const listId = useId();
-  const [bpm, setBpm] = useState(song.bpmEdited ? String(song.realBpm) : "");
+  const [bpm, setBpm] = useState(
+    song.bpmUnknown ? "???" : song.bpmEdited ? String(song.realBpm) : "",
+  );
   const [reading, setReading] = useState(song.readingEdited ? song.reading : "");
   const [tags, setTags] = useState(song.tags);
   const [tagInput, setTagInput] = useState("");
@@ -43,7 +45,10 @@ export function EditDialog({
     setTagInput("");
   };
 
-  const bpmValue = bpm.trim() === "" ? null : Number(bpm);
+  // "???" (half- or full-width) = the BPM cannot be measured.
+  const bpmText = bpm.normalize("NFKC").trim();
+  const bpmUnknown = bpmText === "???";
+  const bpmValue = bpmText === "" || bpmUnknown ? null : Number(bpmText);
   const bpmInvalid = bpmValue !== null && !(Number.isInteger(bpmValue) && bpmValue > 0);
 
   const save = async () => {
@@ -54,7 +59,12 @@ export function EditDialog({
     // Empty, or the same as the auto reading = no correction.
     const r = toHiragana(reading.normalize("NFKC").trim());
     const nextReading = r === "" || r === song.autoReading ? null : r;
-    const err = await onSave(song.chartId, { realBpm: bpmValue, tags: nextTags, reading: nextReading });
+    const err = await onSave(song.chartId, {
+      realBpm: bpmValue,
+      bpmUnknown,
+      tags: nextTags,
+      reading: nextReading,
+    });
     setSaving(false);
     if (err) setError(err);
     else onClose();
@@ -88,10 +98,7 @@ export function EditDialog({
         <label className="flex flex-col gap-1 text-sm">
           <span>Real BPM</span>
           <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            step={1}
+            inputMode="text"
             value={bpm}
             onChange={(e) => setBpm(e.target.value)}
             placeholder={String(song.autoRealBpm)}
@@ -99,8 +106,8 @@ export function EditDialog({
           />
           <span className={`text-xs ${bpmInvalid ? "text-red-600" : "text-neutral-500"}`}>
             {bpmInvalid
-              ? "正の整数を入力してください"
-              : `空欄なら自動計算の値（${song.autoRealBpm}）を使います`}
+              ? "正の整数か ??? を入力してください"
+              : `空欄なら自動計算の値（${song.autoRealBpm}）を使います。測れない曲は ???`}
           </span>
         </label>
 

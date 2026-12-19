@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useEditor } from "../edit-dialog";
-import { bpmBin, bpmBinRange } from "../bpm-bin";
+import { bpmBinLabel, bpmBinRange, songBin } from "../bpm-bin";
 import { SongRow } from "../song-row";
 import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
 
-const binOf = (s: Song) => bpmBin(s.realBpm);
+const binOf = (s: Song) => songBin(s);
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
@@ -95,7 +95,7 @@ function Pick({
               title={`BPM ${bpmBinRange(bin)}`}
               onClick={() => toggleBin(bin)}
             >
-              {bin}
+              {bpmBinLabel(bin)}
             </button>
           ))}
         </div>

@@ -11,6 +11,8 @@ const READINGS_TABLE = "popn_genre_readings";
 export type ChartEdit = {
   /** Hand-entered real BPM; null = use the computed one. */
   realBpm: number | null;
+  /** True = the real BPM cannot be measured ("???"); realBpm is then null. */
+  bpmUnknown: boolean;
   tags: string[];
   /** Corrected genre reading (hiragana), shared by every chart of the genre; null = auto. */
   reading: string | null;
@@ -41,7 +43,7 @@ export function useEdits() {
     if (!supabase || !userId) return;
     let cancelled = false;
     Promise.all([
-      supabase.from(TABLE).select("chart_id, real_bpm, tags"),
+      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags"),
       supabase.from(READINGS_TABLE).select("genre, reading"),
     ]).then(([edits, readings]) => {
       if (cancelled) return;
@@ -53,7 +55,11 @@ export function useEdits() {
           edits: new Map(
             (edits.data ?? []).map((r) => [
               r.chart_id as string,
-              { realBpm: r.real_bpm as number | null, tags: (r.tags as string[]) ?? [] },
+              {
+                realBpm: r.real_bpm as number | null,
+                bpmUnknown: (r.bpm_unknown as boolean) ?? false,
+                tags: (r.tags as string[]) ?? [],
+              },
             ]),
           ),
           readings: new Map((readings.data ?? []).map((r) => [r.genre as string, r.reading as string])),
@@ -72,13 +78,14 @@ export function useEdits() {
     async (chartId: string, genre: string, edit: ChartEdit): Promise<string | null> => {
       if (!supabase || !userId) return "ログインしていません";
       const now = new Date().toISOString();
-      const empty = edit.realBpm === null && edit.tags.length === 0;
+      const empty = edit.realBpm === null && !edit.bpmUnknown && edit.tags.length === 0;
       const { error } = empty
         ? await supabase.from(TABLE).delete().eq("chart_id", chartId)
         : await supabase.from(TABLE).upsert({
             user_id: userId,
             chart_id: chartId,
             real_bpm: edit.realBpm,
+            bpm_unknown: edit.bpmUnknown,
             tags: edit.tags,
             updated_at: now,
           });
@@ -93,7 +100,8 @@ export function useEdits() {
         const base = prev?.userId === userId ? prev : null;
         const edits = new Map(base?.edits);
         if (empty) edits.delete(chartId);
-        else edits.set(chartId, { realBpm: edit.realBpm, tags: edit.tags });
+        else
+          edits.set(chartId, { realBpm: edit.realBpm, bpmUnknown: edit.bpmUnknown, tags: edit.tags });
         const readings = new Map(base?.readings);
         if (!readingError) {
           if (edit.reading === null) readings.delete(genre);
