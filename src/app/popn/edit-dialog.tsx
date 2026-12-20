@@ -8,6 +8,14 @@ import type { Song } from "./use-songs";
 const toHiragana = (text: string) =>
   text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 
+/** Loose tag matching: full/half width, case, katakana/hiragana are ignored. */
+const loose = (text: string) => toHiragana(text.normalize("NFKC").toLowerCase().trim());
+
+/** Auto-suggest rows shown while typing a tag. */
+const MAX_MATCHES = 8;
+/** Recently edited tags shown as buttons under the input. */
+const MAX_RECENT = 5;
+
 /**
  * Modal editor for one chart: real BPM override, tags and the genre's reading.
  * Render with a key per chart.
@@ -19,7 +27,7 @@ export function EditDialog({
   onClose,
 }: {
   song: Song;
-  /** Existing tags, most used first (suggestions). */
+  /** Existing tags, most recently edited first (suggestions). */
   allTags: string[];
   onSave: (chartId: string, edit: ChartEdit) => Promise<string | null>;
   onClose: () => void;
@@ -32,6 +40,9 @@ export function EditDialog({
   const [reading, setReading] = useState(song.readingEdited ? song.reading : "");
   const [tags, setTags] = useState(song.tags);
   const [tagInput, setTagInput] = useState("");
+  const [tagFocused, setTagFocused] = useState(false);
+  // Highlighted auto-suggest row (-1 = none: Enter adds the typed text).
+  const [active, setActive] = useState(-1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +54,7 @@ export function EditDialog({
     const t = raw.trim();
     if (t && !tags.includes(t)) setTags([...tags, t]);
     setTagInput("");
+    setActive(-1);
   };
 
   // "???" (half- or full-width) = the BPM cannot be measured.
@@ -71,6 +83,15 @@ export function EditDialog({
   };
 
   const suggestions = allTags.filter((t) => !tags.includes(t));
+  // Auto-suggest while typing: tags containing the input (prefix matches first).
+  const q = loose(tagInput);
+  const matches = q
+    ? suggestions
+        .filter((t) => loose(t).includes(q))
+        .sort((a, b) => Number(!loose(a).startsWith(q)) - Number(!loose(b).startsWith(q)))
+        .slice(0, MAX_MATCHES)
+    : [];
+  const showMatches = tagFocused && matches.length > 0;
 
   return (
     <dialog
@@ -146,29 +167,74 @@ export function EditDialog({
               ))}
             </ul>
           )}
-          <input
-            id={`${listId}-input`}
-            list={listId}
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter adds the tag instead of submitting (unless the input is empty).
-              if (e.key === "Enter" && !e.nativeEvent.isComposing && tagInput.trim()) {
-                e.preventDefault();
-                addTag(tagInput);
-              }
-            }}
-            placeholder="タグを入力して Enter"
-            className="rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
-          />
-          <datalist id={listId}>
-            {suggestions.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
+          <div className="relative">
+            <input
+              id={`${listId}-input`}
+              role="combobox"
+              aria-expanded={showMatches}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={showMatches && active >= 0 ? `${listId}-${active}` : undefined}
+              autoComplete="off"
+              value={tagInput}
+              onChange={(e) => {
+                setTagInput(e.target.value);
+                setActive(-1);
+                setTagFocused(true); // reopen after Escape
+              }}
+              onFocus={() => setTagFocused(true)}
+              onBlur={() => setTagFocused(false)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (showMatches && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                  e.preventDefault();
+                  const n = matches.length;
+                  setActive((i) => (e.key === "ArrowDown" ? (i + 1) % n : i <= 0 ? n - 1 : i - 1));
+                } else if (showMatches && e.key === "Escape") {
+                  // Close the list, not the dialog.
+                  e.preventDefault();
+                  setTagFocused(false);
+                } else if (e.key === "Enter" && tagInput.trim()) {
+                  // Enter adds the highlighted suggestion, or the typed tag, instead of
+                  // submitting (unless the input is empty).
+                  e.preventDefault();
+                  addTag(showMatches && active >= 0 ? matches[active] : tagInput);
+                }
+              }}
+              placeholder="タグを入力して Enter"
+              className="w-full rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+            />
+            {showMatches && (
+              <ul
+                id={listId}
+                role="listbox"
+                className="absolute inset-x-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-md border border-neutral-300 bg-white py-1 shadow-lg dark:border-neutral-700 dark:bg-neutral-950"
+              >
+                {matches.map((t, i) => (
+                  <li
+                    key={t}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={i === active}
+                    // mousedown, so the input keeps focus.
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      addTag(t);
+                    }}
+                    onMouseEnter={() => setActive(i)}
+                    className={`cursor-pointer px-2 py-1 ${
+                      i === active ? "bg-neutral-200 dark:bg-neutral-800" : ""
+                    }`}
+                  >
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           {suggestions.length > 0 && (
             <div className="flex flex-wrap gap-1">
-              {suggestions.slice(0, 12).map((t) => (
+              {suggestions.slice(0, MAX_RECENT).map((t) => (
                 <button
                   key={t}
                   type="button"

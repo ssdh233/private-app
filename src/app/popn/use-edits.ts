@@ -18,7 +18,8 @@ export type ChartEdit = {
   reading: string | null;
 };
 
-type StoredEdit = Omit<ChartEdit, "reading">;
+/** A stored edit; updatedAt is when it was last saved (ISO time). */
+type StoredEdit = Omit<ChartEdit, "reading"> & { updatedAt: string };
 
 const EMPTY_EDITS: ReadonlyMap<string, StoredEdit> = new Map();
 const EMPTY_READINGS: ReadonlyMap<string, string> = new Map();
@@ -43,7 +44,7 @@ export function useEdits() {
     if (!supabase || !userId) return;
     let cancelled = false;
     Promise.all([
-      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags"),
+      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags, updated_at"),
       supabase.from(READINGS_TABLE).select("genre, reading"),
     ]).then(([edits, readings]) => {
       if (cancelled) return;
@@ -59,6 +60,7 @@ export function useEdits() {
                 realBpm: r.real_bpm as number | null,
                 bpmUnknown: (r.bpm_unknown as boolean) ?? false,
                 tags: (r.tags as string[]) ?? [],
+                updatedAt: r.updated_at as string,
               },
             ]),
           ),
@@ -101,7 +103,12 @@ export function useEdits() {
         const edits = new Map(base?.edits);
         if (empty) edits.delete(chartId);
         else
-          edits.set(chartId, { realBpm: edit.realBpm, bpmUnknown: edit.bpmUnknown, tags: edit.tags });
+          edits.set(chartId, {
+            realBpm: edit.realBpm,
+            bpmUnknown: edit.bpmUnknown,
+            tags: edit.tags,
+            updatedAt: now,
+          });
         const readings = new Map(base?.readings);
         if (!readingError) {
           if (edit.reading === null) readings.delete(genre);

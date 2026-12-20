@@ -119,11 +119,24 @@ export function useSongs() {
     [raw, save],
   );
 
-  // Every tag in use, most used first (for suggestions).
+  // Every tag in use, most recently edited first (latest save of a chart carrying it),
+  // then most used (for suggestions).
   const allTags = useMemo(() => {
-    const count = new Map<string, number>();
-    for (const e of edits.values()) for (const t of e.tags) count.set(t, (count.get(t) ?? 0) + 1);
-    return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+    const stat = new Map<string, { count: number; last: number }>();
+    for (const e of edits.values()) {
+      const at = Date.parse(e.updatedAt) || 0;
+      for (const t of e.tags) {
+        const s = stat.get(t);
+        if (!s) stat.set(t, { count: 1, last: at });
+        else {
+          s.count++;
+          s.last = Math.max(s.last, at);
+        }
+      }
+    }
+    return [...stat.entries()]
+      .sort(([, a], [, b]) => b.last - a.last || b.count - a.count)
+      .map(([t]) => t);
   }, [edits]);
 
   return {
