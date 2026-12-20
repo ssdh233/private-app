@@ -82,6 +82,12 @@ function SongListView({
     initialFilter.difficulty,
   );
   const [markedOnly, setMarkedOnly] = useState(initialFilter.markedOnly);
+  // Exact tag; null = all. Not saved with the other filters.
+  const [tag, setTag] = useState<string | null>(null);
+  const tagOptions = useMemo(
+    () => [...allTags].sort(new Intl.Collator("ja", { numeric: true }).compare),
+    [allTags],
+  );
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
@@ -131,9 +137,10 @@ function SongListView({
         words.every((w) => searchText.get(s.chartId)!.includes(w)) &&
         (level === null || s.level === level) &&
         (difficulty === null || s.difficulty === difficulty) &&
+        (tag === null || s.tags.includes(tag)) &&
         (!markedOnly || marked.has(s.chartId) || kept.has(s.chartId)),
     );
-  }, [songs, searchText, deferredQuery, level, difficulty, markedOnly, marked, kept]);
+  }, [songs, searchText, deferredQuery, level, difficulty, tag, markedOnly, marked, kept]);
 
   const visible = filtered.slice(0, limit);
   // Index in filtered where the divider goes (charts above it are "done").
@@ -242,6 +249,25 @@ function SongListView({
             {DIFFICULTIES.map((d) => (
               <option key={d} value={d}>
                 {d}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <span>タグ</span>
+          <select
+            value={tag ?? ""}
+            disabled={tagOptions.length === 0}
+            onChange={(e) => {
+              setTag(e.target.value || null);
+              resetScroll();
+            }}
+            className={`${SELECT_CLASS} disabled:opacity-50`}
+          >
+            <option value="">ALL</option>
+            {tagOptions.map((t) => (
+              <option key={t} value={t}>
+                {t}
               </option>
             ))}
           </select>
