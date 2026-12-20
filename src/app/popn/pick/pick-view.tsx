@@ -123,10 +123,12 @@ function Pick({
         },
     );
 
-  // Changes a group's count by ±1. With a result, +1 adds one random unpicked candidate and
-  // −1 removes one random picked chart.
+  // Changes a result group's chart count by ±1: +1 adds one random unpicked candidate, −1
+  // removes one random picked chart. The new count is kept for later picks.
   const changeCount = (key: number, delta: 1 | -1) => {
-    const n = Math.max(0, (counts[key] ?? 0) + delta);
+    const group = result?.groups.find((g) => g.key === key);
+    if (!group) return;
+    const n = Math.min(group.candidates.length, Math.max(0, group.picked.length + delta));
     setCounts((prev) => ({ ...prev, [key]: n }));
     setResult(
       (prev) =>
@@ -216,38 +218,6 @@ function Pick({
             </div>
           </div>
 
-          <div className="mb-4">
-            <p className="mb-2 text-sm">曲数</p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5" role="group" aria-label="曲数">
-              {GROUPS.map((g) => {
-                const n = counts[g.max] ?? 0;
-                return (
-                  <div key={g.max} className="flex items-center gap-1 font-mono text-sm">
-                    <span className="mr-0.5 font-semibold">{g.label}</span>
-                    <button
-                      type="button"
-                      onClick={() => changeCount(g.max, -1)}
-                      disabled={n === 0}
-                      aria-label={`${g.label} を1曲減らす`}
-                      className={stepper}
-                    >
-                      −
-                    </button>
-                    <span className="w-5 text-center tabular-nums">{n}</span>
-                    <button
-                      type="button"
-                      onClick={() => changeCount(g.max, 1)}
-                      aria-label={`${g.label} を1曲増やす`}
-                      className={stepper}
-                    >
-                      +
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
           <button
             type="button"
             disabled={selected.size === 0}
@@ -268,17 +238,43 @@ function Pick({
           {markError && (
             <p className="mb-2 text-sm text-red-600">保存に失敗しました: {markError}</p>
           )}
-          {pickedCount === 0 ? (
+          {result.groups.length === 0 ? (
             <p className="text-sm text-neutral-500">該当する譜面がありません</p>
           ) : (
-            // One section per pick group (GROUPS).
+            // One section per pick group (GROUPS) that has candidates.
             <div className="flex flex-col gap-4">
-              {result.groups.filter((g) => g.picked.length > 0).map((g) => (
+              {result.groups.map((g) => (
                 <div key={g.key}>
                   <div className="mb-1 flex items-center gap-2">
                     <h3 className="font-mono text-sm font-semibold">
                       {GROUP_BY_KEY.get(g.key)?.label}
                     </h3>
+                    <div className="flex items-center gap-1 font-mono text-sm">
+                      <button
+                        type="button"
+                        onClick={() => changeCount(g.key, -1)}
+                        disabled={g.picked.length === 0}
+                        aria-label="1曲減らす"
+                        className={stepper}
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center tabular-nums">{g.picked.length}</span>
+                      <button
+                        type="button"
+                        onClick={() => changeCount(g.key, 1)}
+                        disabled={g.picked.length >= g.candidates.length}
+                        aria-label="1曲増やす"
+                        title={
+                          g.picked.length >= g.candidates.length
+                            ? "候補がこれ以上ありません"
+                            : undefined
+                        }
+                        className={stepper}
+                      >
+                        +
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => repick(g.key)}
