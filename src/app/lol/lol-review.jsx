@@ -6,7 +6,7 @@ import { AutoTextarea, MenuButton } from "./lol-pick";
 import { RIOT_ID, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
-import { compareGameTime } from "./review-notes";
+import { REVIEW_INTERVAL, compareGameTime, isDue } from "./review-notes";
 import "./lol.css";
 import "./lol-review.css";
 
@@ -37,26 +37,22 @@ function splitTime(t) {
   return { min: m?.[1] ?? "", sec: m?.[2] ?? "" };
 }
 const joinTime = ({ min, sec }) => (min || sec ? `${min || "0"}:${sec.padStart(2, "0")}` : "");
-// 新しい試合から、試合の中では時間順
-const REVIEW_INTERVAL = 3 * 24 * 60 * 60 * 1000;
-
-// 振り返りの時期が来ているか (アーカイブしたものはもう振り返らない)
-const isDue = (m, now) => !m.archived && m.review_at != null && Date.parse(m.review_at) <= now;
 
 // 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
-export function dueMemos(memos, now) {
+function dueMemos(memos, now) {
   return (memos ?? [])
     .filter((m) => isDue(m, now))
     .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
 }
 
 // ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
-export function genreOptions(memos) {
+function genreOptions(memos) {
   const counts = new Map();
   for (const m of memos ?? []) counts.set(m.genre, (counts.get(m.genre) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
 }
 
+// 新しい試合から、試合の中では時間順
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
   return compareGameTime(a, b);
@@ -221,8 +217,8 @@ export function LolReview() {
   );
 }
 
-// 振り返りの一覧。review タブと lol pick の振り返りダイアログで共通
-export function ReviewDueList({ due, memos, signedOut, memoError, ...itemProps }) {
+// 振り返りの一覧
+function ReviewDueList({ due, memos, signedOut, memoError, ...itemProps }) {
   return (
     <section>
       <p className="label" style={{ margin: "0 0 8px" }}>

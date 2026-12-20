@@ -3,6 +3,13 @@
 import { Champ } from "../lol-stat/lol-stat";
 import "./lol-review.css";
 
+// 振り返りの間隔: 書いて3日後、そのあとアーカイブするまで3日ごと
+export const REVIEW_INTERVAL = 3 * 24 * 60 * 60 * 1000;
+
+// 振り返りの時期が来ているか (アーカイブしたものはもう振り返らない)
+export const isDue = (m, now) =>
+  !m.archived && m.review_at != null && Date.parse(m.review_at) <= now;
+
 // "5:30" / "5" (分) → 秒。時間なし・読めないものは試合の最後に並べる
 export function gameSeconds(t) {
   const m = t.match(/^(\d+)(?:[:：](\d+))?/);
@@ -38,8 +45,9 @@ function groupByOpp(memos, priorityOpps) {
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }
 
-// lol pick のメモのポップアップの中に出す、review のメモ (見るだけ)。編集は review タブで
-export function ReviewNotesList({ memos, champs, priorityOpps = [] }) {
+// lol pick のメモのポップアップの中に出す、review のメモ。編集は review タブで
+// 振り返りの時期が来たメモにはマークと「アーカイブ」「また3日後」を出す (onUpdate があるとき)
+export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdate }) {
   if (!memos.length) return null;
   const groups = groupByOpp(memos, priorityOpps);
   return (
@@ -61,17 +69,40 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [] }) {
         )}
       </h3>
       <ul className="review-memos">
-        {g.memos.map((m) => (
-          <li key={m.id} className={m.important ? "important" : undefined}>
-            <div className="review-body">
-              <div className="review-meta">
-                {m.game_time && <b className="review-time">{m.game_time}</b>}
-                <span className="review-genre">{m.genre}</span>
+        {g.memos.map((m) => {
+          const due = onUpdate && now != null && isDue(m, now);
+          return (
+            <li
+              key={m.id}
+              className={[m.important && "important", due && "due"].filter(Boolean).join(" ")}
+            >
+              <div className="review-body">
+                <div className="review-meta">
+                  {m.game_time && <b className="review-time">{m.game_time}</b>}
+                  <span className="review-genre">{m.genre}</span>
+                  {due && <span className="review-due-mark">振り返り</span>}
+                </div>
+                <div className="review-detail">{m.detail}</div>
+                {due && (
+                  <div className="review-due-actions" role="group" aria-label="振り返り">
+                    <button onClick={() => onUpdate(m.id, { archived: true })}>
+                      アーカイブ
+                    </button>
+                    <button
+                      onClick={() =>
+                        onUpdate(m.id, {
+                          review_at: new Date(Date.now() + REVIEW_INTERVAL).toISOString(),
+                        })
+                      }
+                    >
+                      また3日後
+                    </button>
+                  </div>
+                )}
               </div>
-              <div className="review-detail">{m.detail}</div>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </section>
       ))}

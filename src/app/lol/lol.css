@@ -184,11 +184,6 @@
   color: #e06c75;
   border-color: #6b2f35;
 }
-/* 振り返りの時期が来たメモがある (review の「振り返り」マークと同じ色) */
-.lol-root .memo-button.has-due {
-  color: #e5c07b;
-  border-color: #6b5a33;
-}
 .lol-root .overlay {
   position: fixed;
   inset: 0;
@@ -506,4 +501,18 @@
 .lol-root .memo-tabs {
   padding: 0;
   margin-bottom: 8px;
+}
+/* メモボタン・タブの「振り返り n」 */
+.lol-root .due-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: #e5c07b;
+  border: 1px solid #e5c07b;
+  border-radius: 9px;
+}
+.lol-root .more-button.row-more.has-due {
+  color: #e5c07b;
+  border-color: #6b5a33;
 }
