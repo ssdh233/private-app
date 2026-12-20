@@ -12,8 +12,8 @@ import { type Song, useSongs } from "../use-songs";
 const binOf = (s: Song) => songBin(s);
 
 /**
- * Pick groups, highest first: levels min..max share one section and pick `count` charts.
- * Keyed by max.
+ * Pick groups, highest first: levels min..max share one section and pick `count` charts by
+ * default (adjustable with the −/+ buttons). Keyed by max.
  */
 const GROUPS: readonly { min: number; max: number; count: number; label: string }[] = [
   { min: 50, max: 50, count: 1, label: "50" },
@@ -29,9 +29,9 @@ const GROUP_BY_KEY = new Map(GROUPS.map((g) => [g.max, g]));
 /** Pick group key (its max level) of a chart. */
 const groupOf = (s: Song) => GROUPS.find((g) => s.level >= g.min && s.level <= g.max)!.max;
 
-/** Picks a group's charts from its candidates. */
-const pickGroup = (key: number, candidates: string[]) =>
-  sample(candidates, GROUP_BY_KEY.get(key)?.count ?? 0);
+const DEFAULT_COUNTS: Record<number, number> = Object.fromEntries(
+  GROUPS.map((g) => [g.max, g.count]),
+);
 
 /** Up to n distinct random items of list. */
 function sample<T>(list: T[], n: number): T[] {
@@ -71,6 +71,8 @@ function Pick({
   );
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // Charts to pick per group key.
+  const [counts, setCounts] = useState<Record<number, number>>(DEFAULT_COUNTS);
   // The last pick: per group (highest first), the candidate and picked chart ids, kept so
   // a group can be re-picked from the same candidates. Rows are looked up in songs so they
   // reflect edits.
@@ -89,9 +91,8 @@ function Pick({
       return next;
     });
 
-  // Random charts from the selected BPM bins, GROUPS[].count per group (50: 1, 49: 2, 48: 3,
-  // 47: 3, 46: 2, 44-45: 2, 41-43: 2, ~40: 1). Fewer when a group runs short.
-  // Highest level first.
+  // Random charts from the selected BPM bins, counts[key] per group. Fewer when a group runs
+  // short. Highest level first.
   const pick = () => {
     const groups = new Map<number, Song[]>(); // group key -> candidates
     for (const s of pool) {
@@ -105,7 +106,7 @@ function Pick({
         .sort(([a], [b]) => b - a)
         .map(([key, list]) => {
           const candidates = list.map((s) => s.chartId);
-          return { key, candidates, picked: pickGroup(key, candidates) };
+          return { key, candidates, picked: sample(candidates, counts[key] ?? 0) };
         }),
     });
   };
@@ -117,10 +118,35 @@ function Pick({
         prev && {
           ...prev,
           groups: prev.groups.map((g) =>
-            g.key === key ? { ...g, picked: pickGroup(key, g.candidates) } : g,
+            g.key === key ? { ...g, picked: sample(g.candidates, counts[key] ?? 0) } : g,
           ),
         },
     );
+
+  // Changes a group's count by ±1. With a result, +1 adds one random unpicked candidate and
+  // −1 removes one random picked chart.
+  const changeCount = (key: number, delta: 1 | -1) => {
+    const n = Math.max(0, (counts[key] ?? 0) + delta);
+    setCounts((prev) => ({ ...prev, [key]: n }));
+    setResult(
+      (prev) =>
+        prev && {
+          ...prev,
+          groups: prev.groups.map((g) => {
+            if (g.key !== key) return g;
+            if (g.picked.length < n) {
+              const rest = g.candidates.filter((id) => !g.picked.includes(id));
+              return { ...g, picked: [...g.picked, ...sample(rest, n - g.picked.length)] };
+            }
+            if (g.picked.length > n) {
+              const drop = new Set(sample(g.picked, g.picked.length - n));
+              return { ...g, picked: g.picked.filter((id) => !drop.has(id)) };
+            }
+            return g;
+          }),
+        },
+    );
+  };
 
   const chip = (active: boolean) =>
     `rounded-full border px-2.5 py-0.5 font-mono text-sm transition-colors disabled:opacity-40 ${
@@ -128,6 +154,9 @@ function Pick({
         ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
         : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
     }`;
+
+  const stepper =
+    "h-6 w-6 rounded-md border border-neutral-300 leading-none hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900";
 
   if (signedIn === undefined || loading)
     return <p className="text-sm text-neutral-500">読み込み中…</p>;
@@ -187,6 +216,38 @@ function Pick({
             </div>
           </div>
 
+          <div className="mb-4">
+            <p className="mb-2 text-sm">曲数</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5" role="group" aria-label="曲数">
+              {GROUPS.map((g) => {
+                const n = counts[g.max] ?? 0;
+                return (
+                  <div key={g.max} className="flex items-center gap-1 font-mono text-sm">
+                    <span className="mr-0.5 font-semibold">{g.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => changeCount(g.max, -1)}
+                      disabled={n === 0}
+                      aria-label={`${g.label} を1曲減らす`}
+                      className={stepper}
+                    >
+                      −
+                    </button>
+                    <span className="w-5 text-center tabular-nums">{n}</span>
+                    <button
+                      type="button"
+                      onClick={() => changeCount(g.max, 1)}
+                      aria-label={`${g.label} を1曲増やす`}
+                      className={stepper}
+                    >
+                      +
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <button
             type="button"
             disabled={selected.size === 0}
@@ -212,7 +273,7 @@ function Pick({
           ) : (
             // One section per pick group (GROUPS).
             <div className="flex flex-col gap-4">
-              {result.groups.map((g) => (
+              {result.groups.filter((g) => g.picked.length > 0).map((g) => (
                 <div key={g.key}>
                   <div className="mb-1 flex items-center gap-2">
                     <h3 className="font-mono text-sm font-semibold">
