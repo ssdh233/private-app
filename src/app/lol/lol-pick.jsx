@@ -8,6 +8,7 @@ import { useLolSync } from "./use-lol-sync";
 import { useReviewMemos } from "./use-review-memos";
 import { fetchChampions } from "./summoner";
 import { ReviewNotesList } from "./review-notes";
+import { ReviewDueList, dueMemos, genreOptions } from "./lol-review";
 import "./lol.css";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
@@ -128,7 +129,15 @@ export function LolPick() {
   // 開いているメインメモのロール (null = 閉じている)
   const [mainMemoRole, setMainMemoRole] = useState(null);
   // review タブのメモ。チャンピオンは Riot の数値 ID で持っている
-  const { memos: reviewMemos } = useReviewMemos();
+  const {
+    memos: reviewMemos,
+    signedOut: reviewSignedOut,
+    error: reviewError,
+    update: updateReview,
+    remove: removeReview,
+  } = useReviewMemos();
+  // 振り返りダイアログを開いた時刻 (null = 閉じている)。開いている間はこの時刻で判定する
+  const [reviewOpenedAt, setReviewOpenedAt] = useState(null);
   const [champs, setChamps] = useState({});
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
@@ -153,6 +162,7 @@ export function LolPick() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+  const dueReviewCount = dueMemos(reviewMemos, now).length;
 
   useEffect(() => {
     let list = [];
@@ -538,7 +548,26 @@ export function LolPick() {
           メモ
           {mainMemoCount(roles) > 0 && ` (${mainMemoCount(roles)})`}
         </button>
+        <button
+          className={`memo-button main${dueReviewCount > 0 ? " has-due" : ""}`}
+          onClick={() => setReviewOpenedAt(Date.now())}
+        >
+          振り返り
+          {dueReviewCount > 0 && ` (${dueReviewCount})`}
+        </button>
       </div>
+      {reviewOpenedAt !== null && (
+        <ReviewDueDialog
+          memos={reviewMemos}
+          signedOut={reviewSignedOut}
+          error={reviewError}
+          update={updateReview}
+          remove={removeReview}
+          champs={champs}
+          now={reviewOpenedAt}
+          onClose={() => setReviewOpenedAt(null)}
+        />
+      )}
       {mainMemoRole && (
         <MemoListDialog
           // タブを替えたら入力欄をそのロールのメモで作り直す (編集は入力ごとに保存済み)
@@ -1057,6 +1086,38 @@ function toMemoList(value) {
     ? value.tabs.flatMap((t) => fromSections(t.memos))
     : fromSections(value);
   return list.filter((m) => typeof m.text === "string" && m.text.trim());
+}
+
+// review のメモの振り返り (書いて3日たったもの)。把握した / また3日後 / 編集もここでできる
+function ReviewDueDialog({ memos, signedOut, error, update, remove, champs, now, onClose }) {
+  const genres = useMemo(() => genreOptions(memos), [memos]);
+  return (
+    <div
+      className="overlay"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="dialog">
+        <h2 style={{ fontSize: 18, margin: "0 0 12px" }}>振り返り</h2>
+        {error && <p className="review-error">メモのエラー: {error}</p>}
+        <div style={{ overflowY: "auto", flex: 1 }}>
+          <ReviewDueList
+            due={dueMemos(memos, now)}
+            memos={memos}
+            signedOut={signedOut}
+            memoError={error}
+            genres={genres}
+            champs={champs}
+            update={update}
+            remove={remove}
+            now={now}
+          />
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+          <button onClick={onClose}>閉じる</button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // 箇条書きのメモを編集するポップアップ

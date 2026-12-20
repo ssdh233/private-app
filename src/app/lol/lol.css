@@ -184,6 +184,11 @@
   color: #e06c75;
   border-color: #6b2f35;
 }
+/* 振り返りの時期が来たメモがある (review の「振り返り」マークと同じ色) */
+.lol-root .memo-button.has-due {
+  color: #e5c07b;
+  border-color: #6b5a33;
+}
 .lol-root .overlay {
   position: fixed;
   inset: 0;

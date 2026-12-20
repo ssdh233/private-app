@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
-import { AutoTextarea } from "./lol-pick";
+import { AutoTextarea, MenuButton } from "./lol-pick";
 import { RIOT_ID, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
@@ -43,6 +43,20 @@ const REVIEW_INTERVAL = 3 * 24 * 60 * 60 * 1000;
 // 振り返りの時期が来ているか (アーカイブしたものはもう振り返らない)
 const isDue = (m, now) => !m.archived && m.review_at != null && Date.parse(m.review_at) <= now;
 
+// 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
+export function dueMemos(memos, now) {
+  return (memos ?? [])
+    .filter((m) => isDue(m, now))
+    .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
+}
+
+// ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
+export function genreOptions(memos) {
+  const counts = new Map();
+  for (const m of memos ?? []) counts.set(m.genre, (counts.get(m.genre) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+}
+
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
   return compareGameTime(a, b);
@@ -72,17 +86,8 @@ export function LolReview() {
     [memos, showArchived]
   );
 
-  // ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
-  const genres = useMemo(() => {
-    const counts = new Map();
-    for (const m of memos ?? []) counts.set(m.genre, (counts.get(m.genre) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
-  }, [memos]);
-
-  // 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
-  const due = (memos ?? [])
-    .filter((m) => isDue(m, now))
-    .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
+  const genres = useMemo(() => genreOptions(memos), [memos]);
+  const due = dueMemos(memos, now);
 
   const itemProps = { genres, champs, update, remove, now };
   const games = (allGames ?? []).slice(0, shown);
@@ -112,28 +117,13 @@ export function LolReview() {
       {memoError && <p className="review-error">メモのエラー: {memoError}</p>}
 
       {view === "review" ? (
-        <section>
-          <p className="label" style={{ margin: "0 0 8px" }}>
-            書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後にもう一度
-          </p>
-          {due.length > 0 ? (
-            <ul className="review-memos">
-              {due.map((m) => (
-                <MemoItem key={m.id} m={m} showGame {...itemProps} />
-              ))}
-            </ul>
-          ) : (
-            <p className="label">
-              {signedOut
-                ? "メモを使うにはログインしてください"
-                : memos
-                  ? "今振り返るメモはありません"
-                  : memoError
-                    ? "メモを読み込めませんでした"
-                    : "読み込み中…"}
-            </p>
-          )}
-        </section>
+        <ReviewDueList
+          due={due}
+          memos={memos}
+          signedOut={signedOut}
+          memoError={memoError}
+          {...itemProps}
+        />
       ) : (
         <>
           <div className="stat-toolbar">
@@ -228,6 +218,34 @@ export function LolReview() {
         </>
       )}
     </main>
+  );
+}
+
+// 振り返りの一覧。review タブと lol pick の振り返りダイアログで共通
+export function ReviewDueList({ due, memos, signedOut, memoError, ...itemProps }) {
+  return (
+    <section>
+      <p className="label" style={{ margin: "0 0 8px" }}>
+        書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後にもう一度
+      </p>
+      {due.length > 0 ? (
+        <ul className="review-memos">
+          {due.map((m) => (
+            <MemoItem key={m.id} m={m} showGame {...itemProps} />
+          ))}
+        </ul>
+      ) : (
+        <p className="label">
+          {signedOut
+            ? "メモを使うにはログインしてください"
+            : memos
+              ? "今振り返るメモはありません"
+              : memoError
+                ? "メモを読み込めませんでした"
+                : "読み込み中…"}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -355,32 +373,27 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
           <div className="review-detail">{m.detail}</div>
         )}
       </div>
-      <div className="review-actions">
-        <button
-          className={editing ? "on" : ""}
-          aria-pressed={editing}
-          onClick={() => setEditing((v) => !v)}
-        >
-          編集
-        </button>
-        <button
-          className={m.important ? "on" : ""}
-          aria-pressed={m.important}
-          onClick={() => update(m.id, { important: !m.important })}
-        >
-          重要
-        </button>
-        <button
-          className={m.archived ? "on" : ""}
-          aria-pressed={m.archived}
-          onClick={() => update(m.id, { archived: !m.archived })}
-        >
-          アーカイブ
-        </button>
-        <button onClick={() => window.confirm("このメモを削除しますか？") && remove(m.id)}>
-          削除
-        </button>
-      </div>
+      {/* 編集中はフォームの保存・キャンセルだけにする */}
+      {!editing && (
+        <MenuButton
+          items={[
+            { label: "編集", onClick: () => setEditing(true) },
+            {
+              label: m.important ? "重要を外す" : "重要にする",
+              onClick: () => update(m.id, { important: !m.important }),
+            },
+            {
+              label: m.archived ? "アーカイブを解除" : "アーカイブする",
+              onClick: () => update(m.id, { archived: !m.archived }),
+            },
+            {
+              label: "削除",
+              danger: true,
+              onClick: () => window.confirm("このメモを削除しますか？") && remove(m.id),
+            },
+          ]}
+        />
+      )}
     </li>
   );
 }

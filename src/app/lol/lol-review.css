@@ -11,9 +11,8 @@
 }
 .lol-root .review-memos li {
   display: flex;
-  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 4px 12px;
+  gap: 8px;
   padding: 8px 0 8px 10px;
   border-bottom: 1px solid #222;
   border-left: 3px solid #3a3a3a;
@@ -29,7 +28,7 @@
   opacity: 0.45;
 }
 .lol-root .review-body {
-  flex: 1 1 260px;
+  flex: 1;
   min-width: 0;
 }
 .lol-root .review-meta,
@@ -55,22 +54,6 @@
   font-size: 14px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.lol-root .review-actions {
-  display: flex;
-  gap: 4px;
-  margin-left: auto;
-}
-.lol-root .review-actions button {
-  padding: 4px 8px;
-  font-size: 12px;
-  color: #999;
-  background: transparent;
-}
-.lol-root .review-actions button:hover,
-.lol-root .review-actions button.on {
-  color: #e6e6e6;
-  background: #333;
 }
 .lol-root .review-games {
   margin-bottom: 12px;
@@ -138,9 +121,7 @@
 .lol-root .review-form .detail {
   flex: 1 1 100%;
 }
-/* 編集中はフォームを横幅いっぱいに広げる (ボタン類は下の行へ) */
 .lol-root .review-memos li.editing .review-body {
-  flex-basis: 100%;
   opacity: 1;
 }
 .lol-root .review-filters {
