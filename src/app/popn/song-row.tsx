@@ -12,7 +12,7 @@ const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
 };
 
 /**
- * One chart row (level, genre/title, tags, BPM).
+ * One chart row (level, genre/title, memo icon, tags, BPM).
  * Clicking the row toggles the mark; the "⋯" menu opens the chart page or the editor.
  */
 export function SongRow({
@@ -54,7 +54,19 @@ export function SongRow({
       </button>
       <span className="min-w-0 flex-1 py-2">
         {/* Some charts have no genre: show the title as the main line instead. */}
-        <span className="block truncate">{s.genre || s.title}</span>
+        <span className="flex items-center gap-1">
+          <span className="truncate">{s.genre || s.title}</span>
+          {s.memo && (
+            <span
+              role="img"
+              aria-label="メモあり"
+              title={s.memo}
+              className="shrink-0 text-amber-600 dark:text-amber-400"
+            >
+              <MemoIcon />
+            </span>
+          )}
+        </span>
         {s.genre && <span className="block truncate text-xs text-neutral-500">{s.title}</span>}
         {s.tags.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
@@ -193,6 +205,28 @@ function ChartIcon() {
       <path d="M15 3h6v6" />
       <path d="M10 14 21 3" />
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  );
+}
+
+function MemoIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9Z" />
+      <path d="M15 3v6h6" />
+      <path d="M7 13h10" />
+      <path d="M7 17h6" />
     </svg>
   );
 }

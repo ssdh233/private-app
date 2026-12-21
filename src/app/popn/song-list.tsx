@@ -88,6 +88,8 @@ function SongListView({
     () => [...allTags].sort(new Intl.Collator("ja", { numeric: true }).compare),
     [allTags],
   );
+  // With / without a memo; null = all. Not saved with the other filters.
+  const [hasMemo, setHasMemo] = useState<boolean | null>(null);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
@@ -138,9 +140,10 @@ function SongListView({
         (level === null || s.level === level) &&
         (difficulty === null || s.difficulty === difficulty) &&
         (tag === null || s.tags.includes(tag)) &&
+        (hasMemo === null || (s.memo !== "") === hasMemo) &&
         (!markedOnly || marked.has(s.chartId) || kept.has(s.chartId)),
     );
-  }, [songs, searchText, deferredQuery, level, difficulty, tag, markedOnly, marked, kept]);
+  }, [songs, searchText, deferredQuery, level, difficulty, tag, hasMemo, markedOnly, marked, kept]);
 
   const visible = filtered.slice(0, limit);
   // Index in filtered where the divider goes (charts above it are "done").
@@ -270,6 +273,22 @@ function SongListView({
                 {t}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <span>メモ</span>
+          <select
+            value={hasMemo === null ? "" : hasMemo ? "with" : "without"}
+            disabled={!signedIn}
+            onChange={(e) => {
+              setHasMemo(e.target.value === "" ? null : e.target.value === "with");
+              resetScroll();
+            }}
+            className={`${SELECT_CLASS} disabled:opacity-50`}
+          >
+            <option value="">ALL</option>
+            <option value="with">あり</option>
+            <option value="without">なし</option>
           </select>
         </label>
         <label className="flex items-center gap-2">
