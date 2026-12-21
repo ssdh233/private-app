@@ -8,6 +8,7 @@ import { SongRow } from "../song-row";
 import type { ChartEdit } from "../use-edits";
 import { useMarks } from "../use-marks";
 import { type Song, useSongs } from "../use-songs";
+import { type LastPick, useLastPick } from "./use-last-pick";
 
 const binOf = (s: Song) => songBin(s);
 
@@ -45,42 +46,80 @@ function sample<T>(list: T[], n: number): T[] {
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
+  const lastPick = useLastPick();
   if (error)
     return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
-  if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  return <Pick songs={songs} allTags={allTags} saveEdit={saveEdit} />;
+  if (!songs || !lastPick.ready)
+    return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  return (
+    <>
+      {lastPick.error && (
+        <p className="mb-2 text-sm text-red-600">
+          選曲結果の保存/読み込みに失敗しました: {lastPick.error}
+        </p>
+      )}
+      <Pick
+        songs={songs}
+        allTags={allTags}
+        saveEdit={saveEdit}
+        initial={lastPick.initial}
+        onPick={lastPick.save}
+      />
+    </>
+  );
 }
 
 function Pick({
   songs,
   allTags,
   saveEdit,
+  initial,
+  onPick,
 }: {
   songs: Song[];
   allTags: string[];
   saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+  /** The last pick, shown again. */
+  initial: LastPick | null;
+  /** Called with every new or changed pick, to store it. */
+  onPick: (pick: LastPick) => void;
 }) {
   const { signedIn, marked, loading, toggle: toggleMark, error: markError } = useMarks();
   const editor = useEditor(songs, allTags, saveEdit);
   // EX charts only; マーク済みのみ / 全曲. Signed out: 全曲 only.
-  const [onlyMarkedChoice, setOnlyMarked] = useState(true);
+  const [onlyMarkedChoice, setOnlyMarked] = useState(initial?.onlyMarked ?? true);
   const onlyMarked = signedIn === true && onlyMarkedChoice;
   const pool = useMemo(
     () => songs.filter((s) => s.difficulty === "EX" && (!onlyMarked || marked.has(s.chartId))),
     [songs, marked, onlyMarked],
   );
   const bins = useMemo(() => [...new Set(pool.map(binOf))].sort((a, b) => a - b), [pool]);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selected, setSelected] = useState<Set<number>>(() => new Set(initial?.bins));
   // Charts to pick per group key.
-  const [counts, setCounts] = useState<Record<number, number>>(DEFAULT_COUNTS);
-  // The last pick: per group (highest first), the candidate and picked chart ids, kept so
-  // a group can be re-picked from the same candidates. Rows are looked up in songs so they
-  // reflect edits.
-  const [result, setResult] = useState<{
-    onlyMarked: boolean;
-    groups: { key: number; candidates: string[]; picked: string[] }[];
-  } | null>(null);
+  const [counts, setCounts] = useState<Record<number, number>>({
+    ...DEFAULT_COUNTS,
+    ...initial?.counts,
+  });
   const byId = useMemo(() => new Map(songs.map((s) => [s.chartId, s])), [songs]);
+  // The last pick. Candidates are kept so a group can be re-picked from them. Rows are looked
+  // up in songs so they reflect edits; charts and groups that no longer exist are dropped.
+  const [result, setResult] = useState<LastPick | null>(
+    () =>
+      initial && {
+        ...initial,
+        groups: initial.groups
+          .filter((g) => GROUP_BY_KEY.has(g.key))
+          .map((g) => ({
+            ...g,
+            candidates: g.candidates.filter((id) => byId.has(id)),
+            picked: g.picked.filter((id) => byId.has(id)),
+          })),
+      },
+  );
+  const updateResult = (next: LastPick) => {
+    setResult(next);
+    onPick(next);
+  };
   const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
 
   const toggleBin = (bin: number) =>
@@ -100,8 +139,10 @@ function Pick({
       const key = groupOf(s);
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
-    setResult({
+    updateResult({
       onlyMarked,
+      bins: [...selected],
+      counts,
       groups: [...groups.entries()]
         .sort(([a], [b]) => b - a)
         .map(([key, list]) => {
@@ -112,42 +153,38 @@ function Pick({
   };
 
   // Picks one group again from the candidates it had.
-  const repick = (key: number) =>
-    setResult(
-      (prev) =>
-        prev && {
-          ...prev,
-          groups: prev.groups.map((g) =>
-            g.key === key ? { ...g, picked: sample(g.candidates, counts[key] ?? 0) } : g,
-          ),
-        },
-    );
+  const repick = (key: number) => {
+    if (!result) return;
+    updateResult({
+      ...result,
+      groups: result.groups.map((g) =>
+        g.key === key ? { ...g, picked: sample(g.candidates, counts[key] ?? 0) } : g,
+      ),
+    });
+  };
 
   // Changes a result group's chart count by ±1: +1 adds one random unpicked candidate, −1
   // removes one random picked chart. The new count is kept for later picks.
   const changeCount = (key: number, delta: 1 | -1) => {
     const group = result?.groups.find((g) => g.key === key);
-    if (!group) return;
-    const n = Math.min(group.candidates.length, Math.max(0, group.picked.length + delta));
-    setCounts((prev) => ({ ...prev, [key]: n }));
-    setResult(
-      (prev) =>
-        prev && {
-          ...prev,
-          groups: prev.groups.map((g) => {
-            if (g.key !== key) return g;
-            if (g.picked.length < n) {
-              const rest = g.candidates.filter((id) => !g.picked.includes(id));
-              return { ...g, picked: [...g.picked, ...sample(rest, n - g.picked.length)] };
-            }
-            if (g.picked.length > n) {
-              const drop = new Set(sample(g.picked, g.picked.length - n));
-              return { ...g, picked: g.picked.filter((id) => !drop.has(id)) };
-            }
-            return g;
-          }),
-        },
-    );
+    if (!result || !group) return;
+    const { candidates, picked } = group;
+    const n = Math.min(candidates.length, Math.max(0, picked.length + delta));
+    let nextPicked = picked;
+    if (picked.length < n) {
+      const rest = candidates.filter((id) => !picked.includes(id));
+      nextPicked = [...picked, ...sample(rest, n - picked.length)];
+    } else if (picked.length > n) {
+      const drop = new Set(sample(picked, picked.length - n));
+      nextPicked = picked.filter((id) => !drop.has(id));
+    }
+    const nextCounts = { ...counts, [key]: n };
+    setCounts(nextCounts);
+    updateResult({
+      ...result,
+      counts: nextCounts,
+      groups: result.groups.map((g) => (g.key === key ? { ...g, picked: nextPicked } : g)),
+    });
   };
 
   const chip = (active: boolean) =>
