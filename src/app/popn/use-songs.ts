@@ -27,6 +27,8 @@ export type Song = RawSong & {
   /** True when the real BPM cannot be measured (shown as "???"; realBpm keeps the auto value). */
   bpmUnknown: boolean;
   tags: string[];
+  /** Free text; "" = none. */
+  memo: string;
   /** Reading before any hand-entered correction. */
   autoReading: string;
   /** True when reading is a hand-entered correction. */
@@ -68,7 +70,7 @@ function compareSongs(a: Song, b: Song) {
 
 /**
  * Loads public/data/popn.json (all charts) and applies the signed-in user's edits
- * (real BPM override, tags, genre readings; sorted by the corrected readings).
+ * (real BPM override, tags, memo, genre readings; sorted by the corrected readings).
  * songs is null until both are ready.
  */
 export function useSongs() {
@@ -97,6 +99,7 @@ export function useSongs() {
           bpmEdited: e?.realBpm != null || !!e?.bpmUnknown,
           bpmUnknown: !!e?.bpmUnknown,
           tags: e?.tags ?? [],
+          memo: e?.memo ?? "",
           reading: readings.get(sortName(s)) ?? s.reading,
           autoReading: s.reading,
           readingEdited: readings.has(sortName(s)),

@@ -17,7 +17,7 @@ const MAX_MATCHES = 8;
 const MAX_RECENT = 5;
 
 /**
- * Modal editor for one chart: real BPM override, tags and the genre's reading.
+ * Modal editor for one chart: real BPM override, tags, memo and the genre's reading.
  * Render with a key per chart.
  */
 export function EditDialog({
@@ -43,6 +43,7 @@ export function EditDialog({
   const [tagFocused, setTagFocused] = useState(false);
   // Highlighted auto-suggest row (-1 = none: Enter adds the typed text).
   const [active, setActive] = useState(-1);
+  const [memo, setMemo] = useState(song.memo);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +76,7 @@ export function EditDialog({
       realBpm: bpmValue,
       bpmUnknown,
       tags: nextTags,
+      memo: memo.trim(),
       reading: nextReading,
     });
     setSaving(false);
@@ -247,6 +249,16 @@ export function EditDialog({
             </div>
           )}
         </div>
+
+        <label className="flex flex-col gap-1 text-sm">
+          <span>メモ</span>
+          <textarea
+            rows={3}
+            value={memo}
+            onChange={(e) => setMemo(e.target.value)}
+            className="field-sizing-content max-h-60 min-h-20 w-full resize-y rounded-md border border-neutral-300 bg-transparent px-2 py-1 dark:border-neutral-700"
+          />
+        </label>
 
         {error && <p className="text-sm text-red-600">保存に失敗しました: {error}</p>}
 

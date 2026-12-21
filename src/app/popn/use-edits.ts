@@ -14,6 +14,8 @@ export type ChartEdit = {
   /** True = the real BPM cannot be measured ("???"); realBpm is then null. */
   bpmUnknown: boolean;
   tags: string[];
+  /** Free text; "" = none. */
+  memo: string;
   /** Corrected genre reading (hiragana), shared by every chart of the genre; null = auto. */
   reading: string | null;
 };
@@ -25,7 +27,7 @@ const EMPTY_EDITS: ReadonlyMap<string, StoredEdit> = new Map();
 const EMPTY_READINGS: ReadonlyMap<string, string> = new Map();
 
 /**
- * Per-chart edits (real BPM override, tags) and per-genre reading corrections,
+ * Per-chart edits (real BPM override, tags, memo) and per-genre reading corrections,
  * stored in Supabase. Only while signed in.
  */
 export function useEdits() {
@@ -44,7 +46,7 @@ export function useEdits() {
     if (!supabase || !userId) return;
     let cancelled = false;
     Promise.all([
-      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags, updated_at"),
+      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags, memo, updated_at"),
       supabase.from(READINGS_TABLE).select("genre, reading"),
     ]).then(([edits, readings]) => {
       if (cancelled) return;
@@ -60,6 +62,7 @@ export function useEdits() {
                 realBpm: r.real_bpm as number | null,
                 bpmUnknown: (r.bpm_unknown as boolean) ?? false,
                 tags: (r.tags as string[]) ?? [],
+                memo: r.memo as string,
                 updatedAt: r.updated_at as string,
               },
             ]),
@@ -80,7 +83,8 @@ export function useEdits() {
     async (chartId: string, genre: string, edit: ChartEdit): Promise<string | null> => {
       if (!supabase || !userId) return "ログインしていません";
       const now = new Date().toISOString();
-      const empty = edit.realBpm === null && !edit.bpmUnknown && edit.tags.length === 0;
+      const empty =
+        edit.realBpm === null && !edit.bpmUnknown && edit.tags.length === 0 && edit.memo === "";
       const { error } = empty
         ? await supabase.from(TABLE).delete().eq("chart_id", chartId)
         : await supabase.from(TABLE).upsert({
@@ -89,6 +93,7 @@ export function useEdits() {
             real_bpm: edit.realBpm,
             bpm_unknown: edit.bpmUnknown,
             tags: edit.tags,
+            memo: edit.memo,
             updated_at: now,
           });
       if (error) return error.message;
@@ -107,6 +112,7 @@ export function useEdits() {
             realBpm: edit.realBpm,
             bpmUnknown: edit.bpmUnknown,
             tags: edit.tags,
+            memo: edit.memo,
             updatedAt: now,
           });
         const readings = new Map(base?.readings);
