@@ -229,18 +229,12 @@ function sortEntries(entries, sort, latest) {
   });
 }
 
-// 1つの表: 一番上が自分、その下に相手 (既定は記録が新しい順)。伸びは記録したときから今まで
+// 1つの表: 相手を1行ずつ (既定は記録が新しい順)。伸びは記録したときから今まで
 // 自分の伸びは、その人を記録したときの自分から今まで (同じ期間で比べる)
 function BlacklistTable({ entries, latest, update, remove }) {
   const [sort, setSort] = useState("new");
   const ordered = sortEntries(entries, sort, latest);
-  // 見返す前は、一番新しく記録したときの自分を出す
-  const meNow = latest?.me;
-  const byAt = [...entries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
-  const meShown = meNow ?? byAt[byAt.length - 1].me;
-  // 自分の伸びは、一番古い記録のときの自分から今まで
-  const meFrom = byAt[0].me;
-  const mine = growth(meFrom, meNow);
+  const meNow = latest?.me; // 見返したときだけある
   return (
     <div className="bl-table-wrap">
       <div className="bl-sorts" role="group" aria-label="並び替え">
@@ -262,33 +256,9 @@ function BlacklistTable({ entries, latest, update, remove }) {
             <th>最高ランク・試合数</th>
             <th>伸び</th>
             <th>記録時の自分</th>
+            <th>今の自分</th>
           </tr>
         </thead>
-        <tbody className="bl-me-row">
-          <tr>
-            <td>
-              <b>自分</b>
-              {!meNow && <div className="sub">{formatDate(meShown.at)} 時点</div>}
-            </td>
-            <td>
-              {formatRank(meShown.high)}
-              <div className="sub">{meShown.games}試合</div>
-            </td>
-            <td>
-              {meNow ? (
-                <>
-                  <b>{mine.rank == null ? "-" : `${signed(mine.rank)}LP`}</b>
-                  <div className="sub">
-                    {signed(mine.games)}試合 · {formatDate(meFrom.at)} から
-                  </div>
-                </>
-              ) : (
-                <span className="sub">見返すで取得</span>
-              )}
-            </td>
-            <td className="sub">-</td>
-          </tr>
-        </tbody>
         {ordered.map((e) => (
           <EntryRows
             key={e.id}
@@ -371,10 +341,20 @@ function EntryRows({ e, now, meNow, update, remove }) {
           {formatRank(e.me.high)}
           <div className="sub">{e.me.games}試合</div>
         </td>
+        <td>
+          {meNow ? (
+            <>
+              {formatRank(meNow.high)}
+              <div className="sub">{meNow.games}試合</div>
+            </>
+          ) : (
+            <span className="sub">見返すで取得</span>
+          )}
+        </td>
       </tr>
       {(editing || e.memo) && (
         <tr className="bl-memo-row">
-          <td colSpan={4}>
+          <td colSpan={5}>
             {editing ? (
               <form
                 className="bl-memo-form"

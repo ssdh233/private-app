@@ -23,7 +23,7 @@
 .lol-root .bl-add input {
   flex: 1 1 200px;
 }
-/* 1つの表: 一番上が自分、その下に記録順で相手 */
+/* 1つの表: 相手を1行ずつ */
 .lol-root .bl-score {
   margin: 12px 0 0;
   font-size: 14px;
@@ -51,9 +51,6 @@
 }
 .lol-root .bl-table tbody {
   border-bottom: 1px solid #2c2c2c;
-}
-.lol-root .bl-me-row td {
-  background: #1a1f2b;
 }
 .lol-root .bl-name {
   display: flex;
