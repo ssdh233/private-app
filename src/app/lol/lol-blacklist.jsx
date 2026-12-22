@@ -164,30 +164,18 @@ export function LolBlacklist() {
           )}
           {checkError && <p className="bl-error">取得のエラー: {checkError}</p>}
           {latest && (
-            <div className="card bl-me">
-              <div>
-                <span className="label">今の自分</span> 最高 <b>{formatRank(latest.me.high)}</b> ·
-                今 {formatRank(latest.me.current)} · {latest.me.games}試合
-              </div>
-              <div className="bl-score">
-                自分のほうが伸びた: <b>{wins}</b> / {entries?.length ?? 0}人
-              </div>
-            </div>
+            <p className="bl-score">
+              自分のほうが伸びた: <b>{wins}</b> / {entries?.length ?? 0}人
+            </p>
           )}
           {entries ? (
             entries.length > 0 ? (
-              <ul className="bl-list">
-                {entries.map((e) => (
-                  <Entry
-                    key={e.id}
-                    e={e}
-                    now={latest?.them[e.puuid]}
-                    meNow={latest?.me}
-                    update={update}
-                    remove={remove}
-                  />
-                ))}
-              </ul>
+              <BlacklistTable
+                entries={entries}
+                latest={latest}
+                update={update}
+                remove={remove}
+              />
             ) : (
               <p className="label">まだ誰もいません</p>
             )
@@ -200,115 +188,149 @@ export function LolBlacklist() {
   );
 }
 
-function Entry({ e, now, meNow, update, remove }) {
+// 1つの表: 一番上が自分、その下に記録した順で相手。伸びは記録したときから今まで
+// 自分の伸びは、その人を記録したときの自分から今まで (同じ期間で比べる)
+function BlacklistTable({ entries, latest, update, remove }) {
+  const ordered = [...entries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  // 見返す前は、一番新しく記録したときの自分を出す
+  const meNow = latest?.me;
+  const meShown = meNow ?? ordered[ordered.length - 1].me;
+  return (
+    <div className="bl-table-wrap">
+      <table className="bl-table">
+        <thead>
+          <tr>
+            <th>名前</th>
+            <th>最高ランク</th>
+            <th>試合数</th>
+            <th>伸び</th>
+            <th>自分の伸び</th>
+          </tr>
+        </thead>
+        <tbody className="bl-me-row">
+          <tr>
+            <td>
+              <b>自分</b>
+              {!meNow && <div className="sub">{formatDate(meShown.at)} 時点</div>}
+            </td>
+            <td>{formatRank(meShown.high)}</td>
+            <td>{meShown.games}</td>
+            <td className="sub">-</td>
+            <td className="sub">-</td>
+          </tr>
+        </tbody>
+        {ordered.map((e) => (
+          <EntryRows
+            key={e.id}
+            e={e}
+            now={latest?.them[e.puuid]}
+            meNow={meNow}
+            update={update}
+            remove={remove}
+          />
+        ))}
+      </table>
+    </div>
+  );
+}
+
+function EntryRows({ e, now, meNow, update, remove }) {
   const [editing, setEditing] = useState(false);
   const [memo, setMemo] = useState(e.memo);
   const nowOk = now && !now.error ? now : null;
   const theirs = growth(e.them, nowOk);
   const mine = growth(e.me, meNow);
   const diff = mine.rank != null && theirs.rank != null ? mine.rank - theirs.rank : null;
-  const renamed = nowOk && nowOk.riotId !== e.riot_id;
+  const name = nowOk?.riotId ?? e.riot_id;
+  const seasonChanged = theirs.seasonChanged || mine.seasonChanged;
 
   return (
-    <li className="card bl-entry">
-      <div className="bl-head">
-        <a href={opggUrl(nowOk?.riotId ?? e.riot_id)} target="_blank" rel="noreferrer">
-          <b>{nowOk?.riotId ?? e.riot_id}</b>
-        </a>
-        {renamed && <span className="label">(旧 {e.riot_id})</span>}
-        <span className="label">{formatDate(e.created_at)} に記録</span>
-        <MenuButton
-          items={[
-            { label: "メモを編集", onClick: () => setEditing(true) },
-            {
-              label: "削除",
-              danger: true,
-              onClick: () => window.confirm(`${e.riot_id} を削除しますか？`) && remove(e.id),
-            },
-          ]}
-        />
-      </div>
-      {editing ? (
-        <form
-          className="bl-memo-form"
-          onSubmit={async (ev) => {
-            ev.preventDefault();
-            if (await update(e.id, { memo: memo.trim() })) setEditing(false);
-          }}
-        >
-          <AutoTextarea rows={2} value={memo} onChange={(ev) => setMemo(ev.target.value)} />
-          <button className="primary">保存</button>
-          <button
-            type="button"
-            onClick={() => {
-              setMemo(e.memo);
-              setEditing(false);
-            }}
-          >
-            キャンセル
-          </button>
-        </form>
-      ) : (
-        e.memo && <div className="bl-memo">{e.memo}</div>
+    <tbody className="bl-entry">
+      <tr>
+        <td>
+          <div className="bl-name">
+            <a href={opggUrl(name)} target="_blank" rel="noreferrer">
+              {name}
+            </a>
+            <MenuButton
+              items={[
+                { label: "メモを編集", onClick: () => setEditing(true) },
+                {
+                  label: "削除",
+                  danger: true,
+                  onClick: () => window.confirm(`${e.riot_id} を削除しますか？`) && remove(e.id),
+                },
+              ]}
+            />
+          </div>
+          <div className="sub">
+            {formatDate(e.created_at)} 記録
+            {name !== e.riot_id && ` · 旧 ${e.riot_id}`}
+          </div>
+        </td>
+        <td>
+          {formatRank((nowOk ?? e.them).high)}
+          {nowOk && <div className="sub">記録時 {formatRank(e.them.high)}</div>}
+        </td>
+        <td>
+          {(nowOk ?? e.them).games}
+          {nowOk && <div className="sub">記録時 {e.them.games}</div>}
+        </td>
+        <td>
+          {nowOk ? (
+            <>
+              {theirs.rank == null ? "-" : `${signed(theirs.rank)}LP`}
+              <div className="sub">{signed(theirs.games)}試合</div>
+            </>
+          ) : (
+            <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
+          )}
+        </td>
+        <td className={diff == null ? undefined : diff > 0 ? "bl-win" : diff < 0 ? "bl-lose" : ""}>
+          {meNow && (
+            <>
+              <b>{mine.rank == null ? "-" : `${signed(mine.rank)}LP`}</b>
+              {seasonChanged && (
+                <span className="sub" title="シーズンが変わったので、最高ランクは別シーズンどうしの比較">
+                  {" "}
+                  ※
+                </span>
+              )}
+              <div className="sub">{signed(mine.games)}試合</div>
+            </>
+          )}
+        </td>
+      </tr>
+      {(editing || e.memo) && (
+        <tr className="bl-memo-row">
+          <td colSpan={5}>
+            {editing ? (
+              <form
+                className="bl-memo-form"
+                onSubmit={async (ev) => {
+                  ev.preventDefault();
+                  if (await update(e.id, { memo: memo.trim() })) setEditing(false);
+                }}
+              >
+                <AutoTextarea rows={2} value={memo} onChange={(ev) => setMemo(ev.target.value)} />
+                <button className="primary">保存</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMemo(e.memo);
+                    setEditing(false);
+                  }}
+                >
+                  キャンセル
+                </button>
+              </form>
+            ) : (
+              <div className="bl-memo">{e.memo}</div>
+            )}
+          </td>
+        </tr>
       )}
-      <table className="bl-table">
-        <thead>
-          <tr>
-            <th />
-            <th>記録時</th>
-            <th>今</th>
-            <th>伸び</th>
-          </tr>
-        </thead>
-        <tbody>
-          <ProfileRow label="相手" then={e.them} now={nowOk} g={theirs} />
-          <ProfileRow label="自分" then={e.me} now={meNow} g={mine} />
-        </tbody>
-      </table>
-      {now?.error && <p className="bl-error">取得のエラー: {now.error}</p>}
-      {diff != null && (
-        <div className={`bl-verdict ${diff > 0 ? "win" : diff < 0 ? "lose" : ""}`}>
-          {diff > 0
-            ? `自分のほうが伸びた (${signed(diff)}LP 差)`
-            : diff < 0
-              ? `相手のほうが伸びた (${signed(diff)}LP 差)`
-              : "同じだけ伸びた"}
-        </div>
-      )}
-      {(theirs.seasonChanged || mine.seasonChanged) && (
-        <p className="label">シーズンが変わったので、最高ランクは別シーズンどうしの比較</p>
-      )}
-    </li>
-  );
-}
-
-function ProfileRow({ label, then, now, g }) {
-  return (
-    <tr>
-      <th>{label}</th>
-      <td>
-        最高 {formatRank(then.high)}
-        <div className="sub">{then.games}試合</div>
-      </td>
-      <td>
-        {now ? (
-          <>
-            最高 {formatRank(now.high)}
-            <div className="sub">{now.games}試合</div>
-          </>
-        ) : (
-          <span className="sub">見返すで取得</span>
-        )}
-      </td>
-      <td>
-        {now && (
-          <>
-            {g.rank == null ? "-" : <b>{signed(g.rank)}LP</b>}
-            <div className="sub">{signed(g.games)}試合</div>
-          </>
-        )}
-      </td>
-    </tr>
+    </tbody>
   );
 }
 

@@ -3,26 +3,6 @@
   color: #e06c75;
   font-size: 13px;
 }
-.lol-root .bl-list {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.lol-root .bl-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-}
-.lol-root .bl-head a {
-  color: inherit;
-}
-.lol-root .bl-head .row-actions {
-  margin-left: auto;
-}
 .lol-root .bl-memo {
   margin-top: 4px;
   font-size: 14px;
@@ -43,44 +23,56 @@
 .lol-root .bl-add input {
   flex: 1 1 200px;
 }
+/* 1つの表: 一番上が自分、その下に記録順で相手 */
+.lol-root .bl-score {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.lol-root .bl-table-wrap {
+  margin-top: 12px;
+  overflow-x: auto;
+}
 .lol-root .bl-table {
   width: 100%;
-  margin-top: 8px;
   font-size: 13px;
   border-collapse: collapse;
 }
 .lol-root .bl-table th,
 .lol-root .bl-table td {
-  padding: 4px 6px;
+  padding: 6px;
   text-align: left;
   vertical-align: top;
-  border-top: 1px solid #2c2c2c;
+  white-space: nowrap;
 }
 .lol-root .bl-table thead th {
   color: #999;
   font-weight: normal;
-  border-top: none;
+  border-bottom: 1px solid #3a3a3a;
 }
-.lol-root .bl-verdict {
-  margin-top: 6px;
-  font-size: 14px;
+.lol-root .bl-table tbody {
+  border-bottom: 1px solid #2c2c2c;
+}
+.lol-root .bl-me-row td {
+  background: #1a1f2b;
+}
+.lol-root .bl-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lol-root .bl-name a {
+  color: inherit;
   font-weight: bold;
 }
-.lol-root .bl-verdict.win {
+.lol-root .bl-memo-row td {
+  padding-top: 0;
+  white-space: normal;
+}
+.lol-root .bl-win {
   color: #98c379;
 }
-.lol-root .bl-verdict.lose {
+.lol-root .bl-lose {
   color: #e06c75;
-}
-.lol-root .bl-me {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 12px;
-  font-size: 14px;
-}
-.lol-root .bl-score {
-  margin-left: auto;
 }
 /* 追加: 直近の試合の参加者 */
 .lol-root .bl-recent {
