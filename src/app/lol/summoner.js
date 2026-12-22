@@ -18,9 +18,9 @@ export async function fetchPuuid() {
   return puuid;
 }
 
-// 新しい順に20試合。endedAt (試合の created_at) を渡すとそれより古い試合
-export async function fetchGamePage(puuid, endedAt) {
-  const q = new URLSearchParams({ limit: "20", game_type: "total", hl: "ja_JP" });
+// 新しい順に limit 試合 (既定 20)。endedAt (試合の created_at) を渡すとそれより古い試合
+export async function fetchGamePage(puuid, endedAt, limit = 20) {
+  const q = new URLSearchParams({ limit: String(limit), game_type: "total", hl: "ja_JP" });
   if (endedAt) q.set("ended_at", endedAt);
   const res = await getJson(`${API}/${REGION}/summoners/${puuid}/games?${q}`);
   return res.data || [];

@@ -91,7 +91,12 @@ export async function loadStore(userId) {
 
 // 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
 // renew: 先に OP.GG に戦績の更新を頼む (終わった直後の試合も入るように)
-export async function syncGames(store, onProgress = () => {}, { renew = false } = {}) {
+// latestOnly: 一番新しい1試合だけ取る (newest / oldest は動かさないので、隙間は次の全部更新で埋まる)
+export async function syncGames(
+  store,
+  onProgress = () => {},
+  { renew = false, latestOnly = false } = {}
+) {
   const puuid = await fetchPuuid();
   if (renew) await renewSummoner(puuid);
 
@@ -111,6 +116,12 @@ export async function syncGames(store, onProgress = () => {}, { renew = false } 
     d.games.sort((a, b) => time(b.at) - time(a.at));
     return d;
   };
+
+  if (latestOnly) {
+    (await fetchGamePage(puuid, "", 1)).forEach(add);
+    onProgress(d.games.length);
+    return done();
+  }
 
   try {
     // 新しい側: 保存済みの一番新しい試合に届くまで
@@ -183,8 +194,9 @@ export function useGameStore() {
     };
   }, [session, userId]);
 
-  // 更新: OP.GG に更新を頼んでから、保存済みより新しい試合を取って保存
-  const sync = async () => {
+  // OP.GG に更新を頼んでから試合を取って保存
+  // 既定 (更新) は一番新しい1試合だけ。all (全部更新) は保存済みより新しい試合全部と古い側の残り
+  const sync = async ({ all = false } = {}) => {
     const before = store?.games.length ?? 0;
     setSyncing(true);
     setError("");
@@ -192,7 +204,10 @@ export function useGameStore() {
     setProgress(before);
     let next = null;
     try {
-      next = await syncGames(store ?? emptyStore(), setProgress, { renew: true });
+      next = await syncGames(store ?? emptyStore(), setProgress, {
+        renew: true,
+        latestOnly: !all,
+      });
     } catch (e) {
       next = e.partial ?? null;
       setError(e.message);

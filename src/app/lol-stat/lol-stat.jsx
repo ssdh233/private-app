@@ -101,8 +101,11 @@ export function LolStat() {
                   }`}
         </p>
         <div className="stat-toolbar">
-          <button onClick={sync} disabled={loading || syncing}>
+          <button onClick={() => sync()} disabled={loading || syncing}>
             更新
+          </button>
+          <button onClick={() => sync({ all: true })} disabled={loading || syncing}>
+            全部更新
           </button>
         </div>
 
