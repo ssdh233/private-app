@@ -262,6 +262,7 @@ function BlacklistTable({ entries, latest, update, remove }) {
             <th>最高ランク</th>
             <th>試合数</th>
             <th>伸び</th>
+            <th>記録時の自分</th>
           </tr>
         </thead>
         <tbody className="bl-me-row">
@@ -284,6 +285,7 @@ function BlacklistTable({ entries, latest, update, remove }) {
                 <span className="sub">見返すで取得</span>
               )}
             </td>
+            <td className="sub">-</td>
           </tr>
         </tbody>
         {ordered.map((e) => (
@@ -363,10 +365,14 @@ function EntryRows({ e, now, meNow, update, remove }) {
             <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
           )}
         </td>
+        <td>
+          {formatRank(e.me.high)}
+          <div className="sub">{e.me.games}試合</div>
+        </td>
       </tr>
       {(editing || e.memo) && (
         <tr className="bl-memo-row">
-          <td colSpan={4}>
+          <td colSpan={5}>
             {editing ? (
               <form
                 className="bl-memo-form"
