@@ -393,10 +393,11 @@ function MatchupChamp({ champ, hidden, onToggle, onPick }) {
       if (e.button !== 0) return;
       pressed.current = false;
       cancel();
+      const el = e.currentTarget;
       timer.current = setTimeout(() => {
         timer.current = null;
         pressed.current = true;
-        onPick();
+        onPick(el);
       }, LONG_PRESS);
     },
     onPointerUp: cancel,
@@ -622,7 +623,9 @@ function MemoForm({
   const [hideOpp, setHideOpp] = useState(initial?.hide_opp ?? false);
   // 対面: 既定は試合の対面 (同じレーン)。選び直せる
   const [oppId, setOppId] = useState(opp);
-  const [picking, setPicking] = useState(false);
+  // 対面の選び直しのポップアップ: 見出しの行の中での対面ボタンの左端 (px)。null は閉じている
+  const [picking, setPicking] = useState(null);
+  const metaRef = useRef(null);
   const [saving, setSaving] = useState(false);
   const incomplete = !genre.trim() || !detail.trim();
 
@@ -649,7 +652,7 @@ function MemoForm({
       setHideChamp(false);
       setHideOpp(false);
       setOppId(opp);
-      setPicking(false);
+      setPicking(null);
     }
   };
 
@@ -657,7 +660,7 @@ function MemoForm({
     <form className="review-form" onSubmit={submit}>
       {/* 見出し (対戦と時間) をそのまま入力にする。チャンプを押すと隠す
           = そのチャンプに関わらない一般的なメモ。対面は長押しで選び直す */}
-      <div className="review-meta review-edit-meta">
+      <div className="review-meta review-edit-meta" ref={metaRef}>
         <Matchup
           champs={champs}
           champ={champ}
@@ -667,22 +670,28 @@ function MemoForm({
           hideOpp={hideOpp}
           onToggleChamp={() => setHideChamp((v) => !v)}
           onToggleOpp={() => setHideOpp((v) => !v)}
-          onPickOpp={() => setPicking(true)}
+          onPickOpp={(el) =>
+            setPicking(
+              el.getBoundingClientRect().left - metaRef.current.getBoundingClientRect().left
+            )
+          }
         />
         <TimeInput value={time} onChange={setTime} />
+        {picking != null && (
+          <OppPopup left={picking} onClose={() => setPicking(null)}>
+            <OppPicker
+              champs={champs}
+              enemies={enemies}
+              value={oppId}
+              onChange={(id) => {
+                setOppId(id);
+                setPicking(null);
+              }}
+              onClose={() => setPicking(null)}
+            />
+          </OppPopup>
+        )}
       </div>
-      {picking && (
-        <OppPicker
-          champs={champs}
-          enemies={enemies}
-          value={oppId}
-          onChange={(id) => {
-            setOppId(id);
-            setPicking(false);
-          }}
-          onClose={() => setPicking(false)}
-        />
-      )}
       <input
         className="genre"
         value={genre}
@@ -728,7 +737,29 @@ function MemoForm({
   );
 }
 
-// 対面を選ぶ: 試合の相手5人があればその中から、ない (古い試合・次の試合) なら全チャンピオンから
+// 対面の選び直しのポップアップ: 見出しの行のすぐ下、対面ボタンの位置に出す。外を押す・Esc で閉じる
+function OppPopup({ left, onClose, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const onPointerDown = (e) => {
+      if (!ref.current?.contains(e.target)) onClose();
+    };
+    const onKeyDown = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+  return (
+    <div className="review-opp-popup" ref={ref} style={{ left }}>
+      {children}
+    </div>
+  );
+}
+
+// 対面を選ぶ (ポップアップの中身): 試合の相手5人があればその中から、ない (古い試合・次の試合) なら全チャンピオンから
 function OppPicker({ champs, enemies, value, onChange, onClose }) {
   const close = (
     <button type="button" className="review-opp-close" title="閉じる" onClick={onClose}>
@@ -741,7 +772,6 @@ function OppPicker({ champs, enemies, value, onChange, onClose }) {
         className="review-opp-picker"
         role="group"
         aria-label="対面"
-        onKeyDown={(e) => e.key === "Escape" && onClose()}
       >
         <span className="sub">対面</span>
         {enemies.map((id) => (
@@ -765,7 +795,7 @@ function OppPicker({ champs, enemies, value, onChange, onClose }) {
     );
   }
   return (
-    <OppSearch champs={champs} value={value} onChange={onChange} onClose={onClose}>
+    <OppSearch champs={champs} value={value} onChange={onChange}>
       {close}
     </OppSearch>
   );
@@ -773,7 +803,7 @@ function OppPicker({ champs, enemies, value, onChange, onClose }) {
 
 const normalizeName = (s) => s.toLowerCase().replace(/[\s'.&]/g, "");
 
-function OppSearch({ champs, value, onChange, onClose, children }) {
+function OppSearch({ champs, value, onChange, children }) {
   const listId = useId();
   const [text, setText] = useState("");
   const options = useMemo(
@@ -804,7 +834,6 @@ function OppSearch({ champs, value, onChange, onClose, children }) {
         onKeyDown={(e) => {
           // Enter でフォームを送らない。Esc で閉じる
           if (e.key === "Enter") e.preventDefault();
-          if (e.key === "Escape") onClose();
         }}
         placeholder="チャンピオン名で選ぶ"
         aria-label="対面のチャンピオン"

@@ -210,10 +210,23 @@
   padding: 2px 10px;
   font-size: 12px;
 }
-/* メモのフォーム: 対面を長押しで出る選び直し (相手5人 / 全チャンピオンから検索) */
+/* メモのフォーム: 対面を長押しで出る選び直しのポップアップ (相手5人 / 全チャンピオンから検索) */
+.lol-root .review-edit-meta {
+  position: relative;
+}
+.lol-root .review-opp-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 110;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  background: #222;
+  border: 1px solid #3a3a3a;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
 .lol-root .review-opp-picker {
   display: flex;
-  flex: 1 1 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
