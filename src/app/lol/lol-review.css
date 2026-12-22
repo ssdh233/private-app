@@ -210,7 +210,7 @@
   padding: 2px 10px;
   font-size: 12px;
 }
-/* メモのフォームの1行目: 対面を選ぶ (相手5人 / 全チャンピオンから検索) */
+/* メモのフォーム: 対面をダブルクリックで出る選び直し (相手5人 / 全チャンピオンから検索) */
 .lol-root .review-opp-picker {
   display: flex;
   flex: 1 1 100%;
@@ -232,4 +232,10 @@
 }
 .lol-root .review-opp-picker input {
   flex: 0 1 200px;
+}
+.lol-root .review-opp-picker .review-opp-close {
+  padding: 2px 8px;
+  border: none;
+  opacity: 1;
+  color: #999;
 }
