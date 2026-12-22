@@ -381,14 +381,18 @@ function AddForm({ champs, entries, onAdd, onCancel }) {
                       <button
                         key={p.puuid}
                         type="button"
-                        className={picked?.puuid === p.puuid ? "on" : undefined}
+                        // 自分は見せるだけ (選べない)
+                        disabled={p.me}
+                        className={
+                          p.me ? "bl-recent-me" : picked?.puuid === p.puuid ? "on" : undefined
+                        }
                         onClick={() => {
                           setPicked({ puuid: p.puuid, riotId: p.riotId });
                           setRiotId(p.riotId);
                         }}
                       >
                         <Champ champ={champs[p.champ]} />
-                        <span className="sub">{p.riotId}</span>
+                        <span className="sub">{p.me ? "自分" : p.riotId}</span>
                       </button>
                     ))}
                 </div>

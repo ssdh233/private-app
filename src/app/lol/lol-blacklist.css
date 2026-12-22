@@ -109,3 +109,8 @@
 .lol-root .bl-recent-team button.on {
   border-color: #7aa2f7;
 }
+.lol-root .bl-recent-team button.bl-recent-me {
+  border-style: dashed;
+  opacity: 0.7;
+  cursor: default;
+}

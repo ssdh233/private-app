@@ -47,7 +47,7 @@ export async function fetchProfile(puuid) {
   };
 }
 
-// 直近の試合 (limit 試合) の参加者。blacklist の追加で相手を選ぶ用
+// 直近の試合 (limit 試合) の参加者 (自分も me: true で入れる)。blacklist の追加で相手を選ぶ用
 export async function fetchRecentPlayers(limit = 3) {
   const puuid = await fetchPuuid();
   const games = await fetchGamePage(puuid, "", limit);
@@ -57,8 +57,9 @@ export async function fetchRecentPlayers(limit = 3) {
       id: g.id,
       at: g.created_at,
       players: g.participants
-        .filter((p) => p !== me && p.summoner?.puuid)
+        .filter((p) => p.summoner?.puuid)
         .map((p) => ({
+          me: p === me,
           puuid: p.summoner.puuid,
           riotId: `${p.summoner.game_name}#${p.summoner.tagline}`,
           champ: p.champion_id,
