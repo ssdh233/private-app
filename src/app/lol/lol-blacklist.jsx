@@ -255,7 +255,6 @@ function BlacklistTable({ entries, latest, update, remove }) {
             <th>名前</th>
             <th>記録時の相手</th>
             <th>今の相手</th>
-            <th>伸び</th>
             <th>記録時の自分</th>
             <th>今の自分</th>
           </tr>
@@ -313,54 +312,23 @@ function EntryRows({ e, now, meNow, update, remove }) {
           {formatRank(e.them.high)}
           <div className="sub">{e.them.games}試合</div>
         </td>
-        <td>
-          {nowOk ? (
-            <>
-              {formatRank(nowOk.high)}
-              <div className="sub">{nowOk.games}試合</div>
-            </>
-          ) : (
-            <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
-          )}
-        </td>
-        {/* 同じ期間で自分のほうが伸びていれば緑、相手のほうが伸びていれば赤 */}
-        <td
+        {/* 今の相手の伸び: 同じ期間で自分のほうが伸びていれば緑、相手のほうが伸びていれば赤 */}
+        <NowCell
+          now={nowOk}
+          g={theirs}
+          empty={now?.error ? "取得失敗" : "見返すで取得"}
           className={diff == null ? undefined : diff > 0 ? "bl-win" : diff < 0 ? "bl-lose" : ""}
-          title={
-            mine.rank == null
-              ? undefined
-              : `同じ期間の自分: ${signed(mine.rank)}LP` +
-                (seasonChanged ? " (シーズンが変わったので別シーズンどうしの比較)" : "")
-          }
-        >
-          {nowOk ? (
-            <>
-              <b>{theirs.rank == null ? "-" : `${signed(theirs.rank)}LP`}</b>
-              {seasonChanged && <span className="sub"> ※</span>}
-              <div className="sub">{signed(theirs.games)}試合</div>
-            </>
-          ) : (
-            <span className="sub">-</span>
-          )}
-        </td>
+          seasonChanged={seasonChanged}
+        />
         <td>
           {formatRank(e.me.high)}
           <div className="sub">{e.me.games}試合</div>
         </td>
-        <td>
-          {meNow ? (
-            <>
-              {formatRank(meNow.high)}
-              <div className="sub">{meNow.games}試合</div>
-            </>
-          ) : (
-            <span className="sub">見返すで取得</span>
-          )}
-        </td>
+        <NowCell now={meNow} g={mine} empty="見返すで取得" seasonChanged={seasonChanged} />
       </tr>
       {(editing || e.memo) && (
         <tr className="bl-memo-row">
-          <td colSpan={6}>
+          <td colSpan={5}>
             {editing ? (
               <form
                 className="bl-memo-form"
@@ -388,6 +356,29 @@ function EntryRows({ e, now, meNow, update, remove }) {
         </tr>
       )}
     </tbody>
+  );
+}
+
+// 今の値と、記録したときからの伸び (className は伸びの色): "プラチナ4 19LP(+50LP)" / "187試合(+30試合)"
+function NowCell({ now, g, empty, className, seasonChanged }) {
+  if (!now) {
+    return (
+      <td>
+        <span className="sub">{empty}</span>
+      </td>
+    );
+  }
+  return (
+    <td
+      title={seasonChanged ? "シーズンが変わったので、最高ランクは別シーズンどうしの比較" : undefined}
+    >
+      {formatRank(now.high)}
+      {g.rank != null && <b className={className}>({signed(g.rank)}LP)</b>}
+      {seasonChanged && <span className="sub"> ※</span>}
+      <div className="sub">
+        {now.games}試合({signed(g.games)}試合)
+      </div>
+    </td>
   );
 }
 
