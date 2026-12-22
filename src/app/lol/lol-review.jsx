@@ -610,6 +610,7 @@ function MemoForm({
 
   return (
     <form className="review-form" onSubmit={submit}>
+      <OppPicker champs={champs} enemies={enemies} value={oppId} onChange={setOppId} />
       {/* 見出し (対戦と時間) をそのまま入力にする。チャンプを押すと隠す
           = そのチャンプに関わらない一般的なメモ */}
       <div className="review-meta review-edit-meta">
@@ -624,7 +625,6 @@ function MemoForm({
         />
         <TimeInput value={time} onChange={setTime} />
       </div>
-      <OppPicker champs={champs} enemies={enemies} value={oppId} onChange={setOppId} />
       <input
         className="genre"
         value={genre}
