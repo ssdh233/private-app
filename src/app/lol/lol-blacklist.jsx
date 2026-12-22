@@ -188,15 +188,73 @@ export function LolBlacklist() {
   );
 }
 
-// 1つの表: 一番上が自分、その下に記録した順で相手。伸びは記録したときから今まで
+// 相手の並び順。ランク・伸びは見返したあとは今の値で、わからないものは最後
+const SORTS = [
+  { id: "new", label: "記録が新しい順" },
+  { id: "old", label: "記録が古い順" },
+  { id: "rank", label: "最高ランク順" },
+  { id: "growth", label: "相手の伸び順" },
+  { id: "diff", label: "負けている順" },
+];
+
+function sortEntries(entries, sort, latest) {
+  const at = (e) => Date.parse(e.created_at);
+  const nowOf = (e) => {
+    const n = latest?.them[e.puuid];
+    return n && !n.error ? n : null;
+  };
+  // 大きい順に並べる値 (null は最後)
+  const key = {
+    rank: (e) => rankScore((nowOf(e) ?? e.them).high),
+    growth: (e) => growth(e.them, nowOf(e)).rank,
+    // 自分の伸び - 相手の伸び が小さい (= 負けている) 人から
+    diff: (e) => {
+      const theirs = growth(e.them, nowOf(e)).rank;
+      const mine = growth(e.me, latest?.me).rank;
+      return theirs == null || mine == null ? null : theirs - mine;
+    },
+  }[sort];
+  return [...entries].sort((a, b) => {
+    if (sort === "old") return at(a) - at(b);
+    if (key) {
+      const x = key(a);
+      const y = key(b);
+      if (x !== y) {
+        if (x == null) return 1;
+        if (y == null) return -1;
+        return y - x;
+      }
+    }
+    return at(b) - at(a); // 既定・同じ値は記録が新しい順
+  });
+}
+
+// 1つの表: 一番上が自分、その下に相手 (既定は記録が新しい順)。伸びは記録したときから今まで
 // 自分の伸びは、その人を記録したときの自分から今まで (同じ期間で比べる)
 function BlacklistTable({ entries, latest, update, remove }) {
-  const ordered = [...entries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  const [sort, setSort] = useState("new");
+  const ordered = sortEntries(entries, sort, latest);
   // 見返す前は、一番新しく記録したときの自分を出す
   const meNow = latest?.me;
-  const meShown = meNow ?? ordered[ordered.length - 1].me;
+  const byAt = [...entries].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  const meShown = meNow ?? byAt[byAt.length - 1].me;
+  // 自分の伸びは、一番古い記録のときの自分から今まで
+  const meFrom = byAt[0].me;
+  const mine = growth(meFrom, meNow);
   return (
     <div className="bl-table-wrap">
+      <div className="bl-sorts" role="group" aria-label="並び替え">
+        {SORTS.map((o) => (
+          <button
+            key={o.id}
+            className={sort === o.id ? "toggle-on" : ""}
+            aria-pressed={sort === o.id}
+            onClick={() => setSort(o.id)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
       <table className="bl-table">
         <thead>
           <tr>
@@ -204,7 +262,6 @@ function BlacklistTable({ entries, latest, update, remove }) {
             <th>最高ランク</th>
             <th>試合数</th>
             <th>伸び</th>
-            <th>自分の伸び</th>
           </tr>
         </thead>
         <tbody className="bl-me-row">
@@ -215,8 +272,18 @@ function BlacklistTable({ entries, latest, update, remove }) {
             </td>
             <td>{formatRank(meShown.high)}</td>
             <td>{meShown.games}</td>
-            <td className="sub">-</td>
-            <td className="sub">-</td>
+            <td>
+              {meNow ? (
+                <>
+                  <b>{mine.rank == null ? "-" : `${signed(mine.rank)}LP`}</b>
+                  <div className="sub">
+                    {signed(mine.games)}試合 · {formatDate(meFrom.at)} から
+                  </div>
+                </>
+              ) : (
+                <span className="sub">見返すで取得</span>
+              )}
+            </td>
           </tr>
         </tbody>
         {ordered.map((e) => (
@@ -276,34 +343,30 @@ function EntryRows({ e, now, meNow, update, remove }) {
           {(nowOk ?? e.them).games}
           {nowOk && <div className="sub">記録時 {e.them.games}</div>}
         </td>
-        <td>
+        {/* 同じ期間で自分のほうが伸びていれば緑、相手のほうが伸びていれば赤 */}
+        <td
+          className={diff == null ? undefined : diff > 0 ? "bl-win" : diff < 0 ? "bl-lose" : ""}
+          title={
+            mine.rank == null
+              ? undefined
+              : `同じ期間の自分: ${signed(mine.rank)}LP` +
+                (seasonChanged ? " (シーズンが変わったので別シーズンどうしの比較)" : "")
+          }
+        >
           {nowOk ? (
             <>
-              {theirs.rank == null ? "-" : `${signed(theirs.rank)}LP`}
+              <b>{theirs.rank == null ? "-" : `${signed(theirs.rank)}LP`}</b>
+              {seasonChanged && <span className="sub"> ※</span>}
               <div className="sub">{signed(theirs.games)}試合</div>
             </>
           ) : (
             <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
           )}
         </td>
-        <td className={diff == null ? undefined : diff > 0 ? "bl-win" : diff < 0 ? "bl-lose" : ""}>
-          {meNow && (
-            <>
-              <b>{mine.rank == null ? "-" : `${signed(mine.rank)}LP`}</b>
-              {seasonChanged && (
-                <span className="sub" title="シーズンが変わったので、最高ランクは別シーズンどうしの比較">
-                  {" "}
-                  ※
-                </span>
-              )}
-              <div className="sub">{signed(mine.games)}試合</div>
-            </>
-          )}
-        </td>
       </tr>
       {(editing || e.memo) && (
         <tr className="bl-memo-row">
-          <td colSpan={5}>
+          <td colSpan={4}>
             {editing ? (
               <form
                 className="bl-memo-form"
