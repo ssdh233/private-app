@@ -368,8 +368,18 @@ function Matchup({
   );
 }
 
-// onPick があればダブルクリックでチャンプを選び直す (クリック2回分の隠す・戻すは打ち消し合う)
+const LONG_PRESS = 1000; // 長押しで対面を選び直すまでの時間 (離さなくても出る)
+
+// onPick があれば1秒長押しでチャンプを選び直す (そのときは隠す・戻すはしない)
 function MatchupChamp({ champ, hidden, onToggle, onPick }) {
+  const timer = useRef(null);
+  const pressed = useRef(false); // 長押しで選び直しを出した → 続く click は無視
+  const cancel = () => {
+    clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => cancel, []);
+
   const className = hidden ? "review-faded" : undefined;
   if (!onToggle) {
     return (
@@ -378,17 +388,39 @@ function MatchupChamp({ champ, hidden, onToggle, onPick }) {
       </span>
     );
   }
+  const press = onPick && {
+    onPointerDown: (e) => {
+      if (e.button !== 0) return;
+      pressed.current = false;
+      cancel();
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        pressed.current = true;
+        onPick();
+      }, LONG_PRESS);
+    },
+    onPointerUp: cancel,
+    onPointerLeave: cancel,
+    onPointerCancel: cancel,
+    // スマホの長押しメニューを出さない
+    onContextMenu: (e) => e.preventDefault(),
+  };
   return (
     <button
       type="button"
-      className={["review-champ-toggle", className].filter(Boolean).join(" ")}
+      className={["review-champ-toggle", onPick && "review-long-press", className]
+        .filter(Boolean)
+        .join(" ")}
       aria-pressed={hidden}
       title={
         (hidden ? "隠している (このチャンプに関わらないメモ)。押すと戻す" : "押すと隠す") +
-        (onPick ? "。ダブルクリックで変更" : "")
+        (onPick ? "。長押しで変更" : "")
       }
-      onClick={onToggle}
-      onDoubleClick={onPick}
+      onClick={() => {
+        if (pressed.current) pressed.current = false;
+        else onToggle();
+      }}
+      {...press}
     >
       <Champ champ={champ} />
     </button>
@@ -624,7 +656,7 @@ function MemoForm({
   return (
     <form className="review-form" onSubmit={submit}>
       {/* 見出し (対戦と時間) をそのまま入力にする。チャンプを押すと隠す
-          = そのチャンプに関わらない一般的なメモ。対面はダブルクリックで選び直す */}
+          = そのチャンプに関わらない一般的なメモ。対面は長押しで選び直す */}
       <div className="review-meta review-edit-meta">
         <Matchup
           champs={champs}
