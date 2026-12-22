@@ -5,6 +5,7 @@ import { LolPick } from "./lol-pick";
 import { LolPool } from "../lol-pool/lol-pool";
 import { LolStat } from "../lol-stat/lol-stat";
 import { LolReview } from "./lol-review";
+import { LolBlacklist } from "./lol-blacklist";
 import "./lol.css";
 
 // /lol の画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane など)
@@ -13,6 +14,7 @@ const TABS = [
   { id: "lane", label: "lane", Component: LolStat },
   { id: "pool", label: "pool", Component: LolPool },
   { id: "review", label: "review", Component: LolReview },
+  { id: "blacklist", label: "blacklist", Component: LolBlacklist },
 ];
 const tabFromHash = () => {
   const id = window.location.hash.slice(1);

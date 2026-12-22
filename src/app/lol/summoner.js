@@ -1,4 +1,4 @@
-// OP.GG の自分の戦績と、チャンピオン情報 (lane / review タブで使う)
+// OP.GG の戦績・ランクと、チャンピオン情報 (lane / review / blacklist タブで使う)
 const REGION = "jp";
 export const RIOT_ID = "ssdh233#midp";
 const API = "https://lol-api-summoner.op.gg/api/v3";
@@ -9,13 +9,63 @@ async function getJson(url) {
   return res.json();
 }
 
-export async function fetchPuuid() {
+// Riot ID ("name#tag") → { puuid, riotId }。全角の ＃ も受け付ける
+export async function fetchSummoner(riotId) {
+  const id = riotId.trim().replace(/＃/g, "#");
+  if (!/^[^#]+#[^#]+$/.test(id)) throw new Error("Riot ID は 名前#タグ の形で入れてください");
   const { data } = await getJson(
-    `${API}/${REGION}/summoners?riot_id=${encodeURIComponent(RIOT_ID)}&hl=ja_JP`
+    `${API}/${REGION}/summoners?riot_id=${encodeURIComponent(id)}&hl=ja_JP`
   );
-  const puuid = data?.[0]?.puuid;
-  if (!puuid) throw new Error(`${RIOT_ID} が見つかりません`);
-  return puuid;
+  const s = data?.[0];
+  if (!s?.puuid) throw new Error(`${id} が見つかりません`);
+  return { puuid: s.puuid, riotId: `${s.game_name}#${s.tagline}` };
+}
+
+export async function fetchPuuid() {
+  return (await fetchSummoner(RIOT_ID)).puuid;
+}
+
+// その時点のランクの記録 (blacklist で使う)。今シーズンのソロランクの最高・現在のランクと試合数
+// ランクは { tier, division, lp } (ランクなしは null)
+export async function fetchProfile(puuid) {
+  const { data: s } = await getJson(`${API}/${REGION}/summoners/${puuid}?hl=ja_JP`);
+  const rank = (t) => (t?.tier ? { tier: t.tier, division: t.division, lp: t.lp ?? 0 } : null);
+  const solo = s.league_stats?.find((l) => l.game_type === "SOLORANKED");
+  const high = s.current_season_high_tiers?.rank_entries?.find(
+    (e) => e.game_type === "SOLORANKED"
+  )?.high_rank_info;
+  return {
+    at: new Date().toISOString(),
+    riotId: `${s.game_name}#${s.tagline}`,
+    season: s.current_season_high_tiers?.season_id ?? null,
+    level: s.level ?? null,
+    high: rank(high),
+    current: rank(solo?.tier_info),
+    games: solo?.match_record?.play ?? 0,
+    win: solo?.match_record?.win ?? 0,
+    lose: solo?.match_record?.lose ?? 0,
+  };
+}
+
+// 直近の試合 (limit 試合) の参加者。blacklist の追加で相手を選ぶ用
+export async function fetchRecentPlayers(limit = 3) {
+  const puuid = await fetchPuuid();
+  const games = await fetchGamePage(puuid, "", limit);
+  return games.map((g) => {
+    const me = g.participants.find((p) => p.summoner?.puuid === puuid);
+    return {
+      id: g.id,
+      at: g.created_at,
+      players: g.participants
+        .filter((p) => p !== me && p.summoner?.puuid)
+        .map((p) => ({
+          puuid: p.summoner.puuid,
+          riotId: `${p.summoner.game_name}#${p.summoner.tagline}`,
+          champ: p.champion_id,
+          enemy: !!me && p.team_key !== me.team_key,
+        })),
+    };
+  });
 }
 
 // 新しい順に limit 試合 (既定 20)。endedAt (試合の created_at) を渡すとそれより古い試合
