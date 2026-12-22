@@ -14,6 +14,12 @@ const VERSION = 3;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const time = (iso) => Date.parse(iso);
 
+const POSITION_ORDER = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
+const positionOrder = (p) => {
+  const i = POSITION_ORDER.indexOf(p);
+  return i < 0 ? POSITION_ORDER.length : i;
+};
+
 // 1試合を必要な項目だけに縮める。リメイクは null
 export function compact(game, puuid) {
   const me = game.participants.find((p) => p.summoner?.puuid === puuid);
@@ -30,6 +36,12 @@ export function compact(game, puuid) {
     position: me.position || null,
     champ: me.champion_id,
     opp: opp?.champion_id ?? null,
+    // 相手チームの5人 (TOP → SUP の順)。review のメモで対面を選び直すのに使う
+    // これを入れる前に保存した試合にはない (取り直さない)
+    enemies: game.participants
+      .filter((p) => p.team_key !== me.team_key)
+      .sort((a, b) => positionOrder(a.position) - positionOrder(b.position))
+      .map((p) => p.champion_id),
     kda: `${me.stats.kill}/${me.stats.death}/${me.stats.assist}`,
     // OP.GG のレーン戦スコア (開始14分間の対面比較、自分:相手 = x:100-x)。ないものは null
     lane: me.stats.lane_score ?? null,

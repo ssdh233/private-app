@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea, MenuButton } from "./lol-pick";
 import { RIOT_ID, fetchChampions } from "./summoner";
@@ -115,7 +115,8 @@ export function LolReview() {
         game_id: g.id,
         game_at: g.at,
         champ: g.champ,
-        opp: g.opp,
+        // 次の試合のメモで対面を選んでいたらそのまま
+        opp: m.opp ?? g.opp,
         position: g.position,
         win: g.win,
       }).finally(() => resolving.current.delete(m.id));
@@ -125,7 +126,8 @@ export function LolReview() {
   const pendingOpen = openGame === PENDING;
   const due = dueMemos(memos, now);
 
-  const itemProps = { genres, champs, update, remove, now };
+  const gamesById = useMemo(() => new Map((allGames ?? []).map((g) => [g.id, g])), [allGames]);
+  const itemProps = { genres, champs, gamesById, update, remove, now };
   const games = (allGames ?? []).slice(0, shown);
   const hasMore = (allGames?.length ?? 0) > shown;
 
@@ -271,6 +273,7 @@ export function LolReview() {
                             champs={champs}
                             champ={g.champ}
                             opp={g.opp}
+                            enemies={g.enemies}
                             submitLabel="追加"
                             onSubmit={(input) =>
                               add({
@@ -381,6 +384,9 @@ function MatchupChamp({ champ, hidden, onToggle }) {
   );
 }
 
+// 次の試合のメモで対面を選んでいなければ ? を出す
+const memoOpp = (m) => m.opp ?? (isPending(m) ? 0 : null);
+
 // 試合の中のメモ用: 隠したことだけを短く示す
 function scopeLabel(m) {
   const champ = !m.hide_champ;
@@ -391,7 +397,7 @@ function scopeLabel(m) {
   return null;
 }
 
-function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
+function MemoItem({ m, genres, champs, gamesById, update, remove, showGame, now }) {
   const [editing, setEditing] = useState(false);
   const due = isDue(m, now);
   return (
@@ -413,7 +419,7 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
               <Matchup
                 champs={champs}
                 champ={m.champ}
-                opp={isPending(m) ? 0 : m.opp}
+                opp={memoOpp(m)}
                 hideChamp={m.hide_champ}
                 hideOpp={m.hide_opp}
               />
@@ -452,7 +458,8 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
             initial={m}
             genres={genres}
             champs={champs}
-            opp={isPending(m) ? 0 : m.opp}
+            opp={memoOpp(m)}
+            enemies={gamesById.get(m.game_id)?.enemies}
             submitLabel="保存"
             onSubmit={async (input) => {
               const ok = await update(m.id, input);
@@ -559,6 +566,7 @@ function MemoForm({
   champs,
   champ = initial?.champ,
   opp = initial?.opp ?? null,
+  enemies,
   submitLabel,
   onSubmit,
   onCancel,
@@ -569,6 +577,8 @@ function MemoForm({
   const [detail, setDetail] = useState(initial?.detail ?? "");
   const [hideChamp, setHideChamp] = useState(initial?.hide_champ ?? false);
   const [hideOpp, setHideOpp] = useState(initial?.hide_opp ?? false);
+  // 対面: 既定は試合の対面 (同じレーン)。選び直せる
+  const [oppId, setOppId] = useState(opp);
   const [saving, setSaving] = useState(false);
   const incomplete = !genre.trim() || !detail.trim();
 
@@ -585,6 +595,7 @@ function MemoForm({
       detail: detail.trim(),
       hide_champ: hideChamp,
       hide_opp: hideOpp,
+      opp: oppId || null, // 0 (= 次の試合で未選択の ?) は null
     });
     setSaving(false);
     // 追加は続けて書けるようにジャンルだけ残す (編集はフォームごと閉じる)
@@ -593,6 +604,7 @@ function MemoForm({
       setDetail("");
       setHideChamp(false);
       setHideOpp(false);
+      setOppId(opp);
     }
   };
 
@@ -604,7 +616,7 @@ function MemoForm({
         <Matchup
           champs={champs}
           champ={champ}
-          opp={opp}
+          opp={oppId}
           hideChamp={hideChamp}
           hideOpp={hideOpp}
           onToggleChamp={() => setHideChamp((v) => !v)}
@@ -612,6 +624,7 @@ function MemoForm({
         />
         <TimeInput value={time} onChange={setTime} />
       </div>
+      <OppPicker champs={champs} enemies={enemies} value={oppId} onChange={setOppId} />
       <input
         className="genre"
         value={genre}
@@ -654,5 +667,74 @@ function MemoForm({
         </button>
       )}
     </form>
+  );
+}
+
+// 対面を選ぶ: 試合の相手5人があればその中から、ない (古い試合・次の試合) なら全チャンピオンから
+function OppPicker({ champs, enemies, value, onChange }) {
+  if (enemies?.length) {
+    return (
+      <div className="review-opp-picker" role="group" aria-label="対面">
+        <span className="sub">対面</span>
+        {enemies.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className={id === value ? "on" : undefined}
+            aria-pressed={id === value}
+            title={champs[id]?.name}
+            onClick={() => onChange(id)}
+          >
+            {champs[id] ? (
+              <img src={champs[id].img} alt={champs[id].name} width={24} height={24} />
+            ) : (
+              "?"
+            )}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return <OppSearch champs={champs} value={value} onChange={onChange} />;
+}
+
+const normalizeName = (s) => s.toLowerCase().replace(/[\s'.&]/g, "");
+
+function OppSearch({ champs, value, onChange }) {
+  const listId = useId();
+  const [text, setText] = useState("");
+  const options = useMemo(
+    () =>
+      Object.entries(champs)
+        .map(([id, c]) => ({ id: Number(id), name: c.name, key: normalizeName(c.name) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [champs]
+  );
+  // 名前が一致するか、前方一致が1つだけならそのチャンピオン
+  const change = (t) => {
+    setText(t);
+    const n = normalizeName(t);
+    if (!n) return;
+    const exact = options.find((o) => o.key === n);
+    const hits = options.filter((o) => o.key.startsWith(n));
+    const hit = exact ?? (hits.length === 1 ? hits[0] : null);
+    if (hit && hit.id !== value) onChange(hit.id);
+  };
+  return (
+    <div className="review-opp-picker">
+      <span className="sub">対面</span>
+      <input
+        list={listId}
+        value={text}
+        onChange={(e) => change(e.target.value)}
+        placeholder="チャンピオン名で選ぶ"
+        aria-label="対面のチャンピオン"
+      />
+      <datalist id={listId}>
+        {options.map((o) => (
+          <option key={o.id} value={o.name} />
+        ))}
+      </datalist>
+    </div>
   );
 }
