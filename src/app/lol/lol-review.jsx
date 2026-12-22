@@ -52,6 +52,24 @@ function genreOptions(memos) {
   return [...counts].sort((a, b) => b[1] - a[1]).map(([g]) => g);
 }
 
+// 次の試合 (OP.GG にまだ出ていない試合) のメモ: game_id は "pending:<書いた時点で一番新しかった試合の id>"
+// チャンプは 0 (= ?)。次に更新で新しい試合が入ったら、その試合に付け替える
+const PENDING = "pending:";
+export const isPending = (m) => m.game_id.startsWith(PENDING);
+
+// 付け替え先: 書いた時点の最新の試合より新しく、書いた時刻より前に始まった試合のうち一番新しいもの
+function pendingTarget(m, games) {
+  const after = m.game_id.slice(PENDING.length);
+  const prev = games.find((g) => g.id === after);
+  const created = Date.parse(m.created_at);
+  return games.find(
+    (g) =>
+      g.id !== after &&
+      Date.parse(g.at) < created &&
+      (!prev || Date.parse(g.at) > Date.parse(prev.at))
+  );
+}
+
 // 新しい試合から、試合の中では時間順
 function compareMemos(a, b) {
   if (a.game_id !== b.game_id) return Date.parse(b.game_at) - Date.parse(a.game_at);
@@ -83,6 +101,28 @@ export function LolReview() {
   );
 
   const genres = useMemo(() => genreOptions(memos), [memos]);
+
+  // 次の試合のメモを、更新で入った試合に付け替える
+  const resolving = useRef(new Set());
+  useEffect(() => {
+    if (!memos || !allGames) return;
+    for (const m of memos) {
+      if (!isPending(m) || resolving.current.has(m.id)) continue;
+      const g = pendingTarget(m, allGames);
+      if (!g) continue;
+      resolving.current.add(m.id);
+      update(m.id, {
+        game_id: g.id,
+        game_at: g.at,
+        champ: g.champ,
+        opp: g.opp,
+        position: g.position,
+        win: g.win,
+      }).finally(() => resolving.current.delete(m.id));
+    }
+  }, [memos, allGames, update]);
+  const pendingMemos = visible.filter(isPending);
+  const pendingOpen = openGame === PENDING;
   const due = dueMemos(memos, now);
 
   const itemProps = { genres, champs, update, remove, now };
@@ -140,6 +180,54 @@ export function LolReview() {
           <section>
             <h2>試合</h2>
             <ol className="review-games">
+              <li>
+                <button
+                  className="review-game"
+                  aria-expanded={pendingOpen}
+                  onClick={() => setOpenGame(pendingOpen ? null : PENDING)}
+                >
+                  <span className="sub">次</span>
+                  <Matchup champs={champs} champ={0} opp={0} />
+                  <span className="sub">OP.GG にまだない試合 (更新で付け替え)</span>
+                  <span className="review-count">
+                    {pendingMemos.length > 0 && `メモ ${pendingMemos.length} `}
+                    {pendingOpen ? "▴" : "＋"}
+                  </span>
+                </button>
+                {pendingOpen && (
+                  <div className="review-game-body">
+                    {pendingMemos.length > 0 && (
+                      <ul className="review-memos">
+                        {pendingMemos.map((m) => (
+                          <MemoItem key={m.id} m={m} {...itemProps} />
+                        ))}
+                      </ul>
+                    )}
+                    {memos ? (
+                      <MemoForm
+                        genres={genres}
+                        champs={champs}
+                        champ={0}
+                        opp={0}
+                        submitLabel="追加"
+                        onSubmit={(input) =>
+                          add({
+                            game_id: PENDING + (allGames?.[0]?.id ?? ""),
+                            game_at: new Date().toISOString(),
+                            champ: 0,
+                            opp: null,
+                            position: null,
+                            win: false,
+                            ...input,
+                          })
+                        }
+                      />
+                    ) : (
+                      signedOut && <p className="label">メモを使うにはログインしてください</p>
+                    )}
+                  </div>
+                )}
+              </li>
               {games.map((g) => {
                 const open = openGame === g.id;
                 const own = visible.filter((m) => m.game_id === g.id);
@@ -325,7 +413,7 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
               <Matchup
                 champs={champs}
                 champ={m.champ}
-                opp={m.opp}
+                opp={isPending(m) ? 0 : m.opp}
                 hideChamp={m.hide_champ}
                 hideOpp={m.hide_opp}
               />
@@ -337,7 +425,11 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
             {showGame && (
               <span className="sub">
                 {formatDate(m.game_at)}{" "}
-                <span className={m.win ? "res-win" : "res-lose"}>{m.win ? "勝" : "負"}</span>
+                {isPending(m) ? (
+                  "次の試合"
+                ) : (
+                  <span className={m.win ? "res-win" : "res-lose"}>{m.win ? "勝" : "負"}</span>
+                )}
               </span>
             )}
             {due && (
@@ -360,6 +452,7 @@ function MemoItem({ m, genres, champs, update, remove, showGame, now }) {
             initial={m}
             genres={genres}
             champs={champs}
+            opp={isPending(m) ? 0 : m.opp}
             submitLabel="保存"
             onSubmit={async (input) => {
               const ok = await update(m.id, input);

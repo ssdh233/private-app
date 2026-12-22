@@ -93,6 +93,13 @@ export function useReviewMemos() {
           | "important"
           | "archived"
           | "review_at"
+          // 次の試合のメモを実際の試合に付け替えるとき
+          | "game_id"
+          | "game_at"
+          | "champ"
+          | "opp"
+          | "position"
+          | "win"
         >
       >,
     ): Promise<boolean> => {
