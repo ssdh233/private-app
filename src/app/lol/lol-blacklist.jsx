@@ -253,7 +253,8 @@ function BlacklistTable({ entries, latest, update, remove }) {
         <thead>
           <tr>
             <th>名前</th>
-            <th>最高ランク・試合数</th>
+            <th>記録時の相手</th>
+            <th>今の相手</th>
             <th>伸び</th>
             <th>記録時の自分</th>
             <th>今の自分</th>
@@ -309,12 +310,17 @@ function EntryRows({ e, now, meNow, update, remove }) {
           </div>
         </td>
         <td>
-          {formatRank((nowOk ?? e.them).high)}
-          <div className="sub">{(nowOk ?? e.them).games}試合</div>
-          {nowOk && (
-            <div className="sub">
-              記録時 {formatRank(e.them.high)} · {e.them.games}試合
-            </div>
+          {formatRank(e.them.high)}
+          <div className="sub">{e.them.games}試合</div>
+        </td>
+        <td>
+          {nowOk ? (
+            <>
+              {formatRank(nowOk.high)}
+              <div className="sub">{nowOk.games}試合</div>
+            </>
+          ) : (
+            <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
           )}
         </td>
         {/* 同じ期間で自分のほうが伸びていれば緑、相手のほうが伸びていれば赤 */}
@@ -334,7 +340,7 @@ function EntryRows({ e, now, meNow, update, remove }) {
               <div className="sub">{signed(theirs.games)}試合</div>
             </>
           ) : (
-            <span className="sub">{now?.error ? "取得失敗" : "見返すで取得"}</span>
+            <span className="sub">-</span>
           )}
         </td>
         <td>
@@ -354,7 +360,7 @@ function EntryRows({ e, now, meNow, update, remove }) {
       </tr>
       {(editing || e.memo) && (
         <tr className="bl-memo-row">
-          <td colSpan={5}>
+          <td colSpan={6}>
             {editing ? (
               <form
                 className="bl-memo-form"
