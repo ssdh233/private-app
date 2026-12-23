@@ -45,7 +45,7 @@ function groupByOpp(memos, priorityOpps) {
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }
 
-// lol pick のメモのポップアップの中に出す、review のメモ。編集は review タブで
+// lol pick のメモのポップアップの中に出す、review のメモ。「編集」は review タブのそのメモへのリンク
 // 振り返りの時期が来たメモにはマークと「アーカイブ」「また3日後」を出す (onUpdate があるとき)
 export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdate }) {
   if (!memos.length) return null;
@@ -53,7 +53,7 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdat
   return (
     <div className="review-notes">
       <p className="label" style={{ margin: "0 0 8px" }}>
-        レビュー (アーカイブしたものは除く。編集は review タブで)
+        レビュー (アーカイブしたものは除く。「編集」で review タブへ)
       </p>
       {groups.map((g) => (
     <section key={g.opp ?? "general"} className="review-notes-group">
@@ -81,6 +81,9 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdat
                   {m.game_time && <b className="review-time">{m.game_time}</b>}
                   <span className="review-genre">{m.genre}</span>
                   {due && <span className="review-due-mark">振り返り</span>}
+                  <a className="review-edit-link" href={`#review/${encodeURIComponent(m.id)}`}>
+                    編集
+                  </a>
                 </div>
                 <div className="review-detail">{m.detail}</div>
                 {due && (

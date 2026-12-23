@@ -9,6 +9,7 @@ import { LolBlacklist } from "./lol-blacklist";
 import "./lol.css";
 
 // /lol の画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane など)
+// "/" より後ろはタブに渡す (#review/<メモの id> = review でそのメモを編集)
 const TABS = [
   { id: "pick", label: "pick", Component: LolPick },
   { id: "lane", label: "lane", Component: LolStat },
@@ -17,7 +18,7 @@ const TABS = [
   { id: "blacklist", label: "blacklist", Component: LolBlacklist },
 ];
 const tabFromHash = () => {
-  const id = window.location.hash.slice(1);
+  const id = window.location.hash.slice(1).split("/")[0];
   return TABS.some((t) => t.id === id) ? id : TABS[0].id;
 };
 

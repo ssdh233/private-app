@@ -261,3 +261,9 @@
 .lol-root .review-long-press img {
   pointer-events: none;
 }
+/* lol pick のメモ: review タブでそのメモを編集するリンク */
+.lol-root .review-edit-link {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8ab4f8;
+}

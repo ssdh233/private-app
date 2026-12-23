@@ -102,6 +102,39 @@ export function LolReview() {
 
   const genres = useMemo(() => genreOptions(memos), [memos]);
 
+  // lol pick の「編集」から来たとき (#review/<メモの id>): そのメモの試合を開いて編集にする
+  // (このタブはマウント後にしか描かないので window を読める)
+  const [editTarget, setEditTarget] = useState(() => {
+    const hit = window.location.hash.match(/^#review\/(.+)$/);
+    return hit ? { id: decodeURIComponent(hit[1]), opened: false } : null;
+  });
+  useEffect(() => {
+    if (window.location.hash.startsWith("#review/")) history.replaceState(null, "", "#review");
+  }, []);
+  // メモと試合が読めたら、その試合を開く (描画中に一度だけ state を合わせる)
+  if (editTarget && !editTarget.opened && memos && allGames) {
+    const m = memos.find((x) => x.id === editTarget.id);
+    const i = m && !isPending(m) ? allGames.findIndex((g) => g.id === m.game_id) : -1;
+    if (!m || (!isPending(m) && i < 0)) {
+      setEditTarget(null);
+    } else {
+      setEditTarget({ ...editTarget, opened: true });
+      setView("add");
+      if (m.archived) setShowArchived(true);
+      if (isPending(m)) {
+        setOpenGame(PENDING);
+      } else {
+        // 表示している試合より古ければ、その試合まで出す
+        setShown((n) => Math.max(n, Math.ceil((i + 1) / GAMES_STEP) * GAMES_STEP));
+        setOpenGame(m.game_id);
+      }
+    }
+  }
+  const autoEditProps = (m) =>
+    editTarget?.opened && m.id === editTarget.id
+      ? { autoEdit: true, onAutoEdit: () => setEditTarget(null) }
+      : {};
+
   // 次の試合のメモを、更新で入った試合に付け替える
   const resolving = useRef(new Set());
   useEffect(() => {
@@ -201,7 +234,7 @@ export function LolReview() {
                     {pendingMemos.length > 0 && (
                       <ul className="review-memos">
                         {pendingMemos.map((m) => (
-                          <MemoItem key={m.id} m={m} {...itemProps} />
+                          <MemoItem key={m.id} m={m} {...itemProps} {...autoEditProps(m)} />
                         ))}
                       </ul>
                     )}
@@ -263,7 +296,7 @@ export function LolReview() {
                         {own.length > 0 && (
                           <ul className="review-memos">
                             {own.map((m) => (
-                              <MemoItem key={m.id} m={m} {...itemProps} />
+                              <MemoItem key={m.id} m={m} {...itemProps} {...autoEditProps(m)} />
                             ))}
                           </ul>
                         )}
@@ -441,11 +474,30 @@ function scopeLabel(m) {
   return null;
 }
 
-function MemoItem({ m, genres, champs, gamesById, update, remove, showGame, now }) {
-  const [editing, setEditing] = useState(false);
+function MemoItem({
+  m,
+  genres,
+  champs,
+  gamesById,
+  update,
+  remove,
+  showGame,
+  now,
+  autoEdit,
+  onAutoEdit,
+}) {
+  // autoEdit: lol pick の「編集」から来たメモ。編集で開いてそこまでスクロール
+  const [editing, setEditing] = useState(!!autoEdit);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!autoEdit) return;
+    ref.current?.scrollIntoView({ block: "center" });
+    onAutoEdit();
+  }, [autoEdit, onAutoEdit]);
   const due = isDue(m, now);
   return (
     <li
+      ref={ref}
       className={[
         m.important && "important",
         m.archived && "archived",
