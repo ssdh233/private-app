@@ -1,4 +1,4 @@
-// OP.GG カウンターページの取得と解析 (scripts/fetch-lol-counters.mjs で使う)
+// OP.GG の対面勝率の取得と解析 (scripts/fetch-lol-counters.mjs と /lol の「勝率更新」で使う)
 import { championId, OPGG_POSITION } from "./pool.mjs";
 
 export const REGION = "global";
@@ -71,4 +71,70 @@ export async function fetchEnglishNames() {
   return Object.fromEntries(
     Object.values(data).map((c) => [c.id.toLowerCase(), c.name])
   );
+}
+
+// ブラウザから直接取れる OP.GG の API (CORS 可) で、POOL 全員の対面勝率を取る。
+// 戻り値は counters.json と同じ形。onProgress(done, total) で進捗を返す
+const CHAMPION_API = "https://lol-api-champion.op.gg/api";
+
+export async function fetchAllCountersFromApi(pool, { tier = DEFAULT_TIER, onProgress } = {}) {
+  const [version] = await (
+    await fetch("https://ddragon.leagueoflegends.com/api/versions.json")
+  ).json();
+  const dd = (lang) =>
+    fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/${lang}/champion.json`)
+      .then((r) => r.json())
+      .then((j) => Object.values(j.data));
+  const [en, ja] = await Promise.all([dd("en_US"), dd("ja_JP")]);
+  const jaName = Object.fromEntries(ja.map((c) => [c.id, c.name]));
+  // Riot の数値 ID → OP.GG の key (チャンピオン ID の小文字)
+  const byNum = Object.fromEntries(
+    en.map((c) => [c.key, { k: c.id.toLowerCase(), id: c.id, en: c.name }])
+  );
+  const numOf = Object.fromEntries(en.map((c) => [c.id, c.key]));
+
+  const jobs = Object.entries(pool).flatMap(([role, names]) =>
+    names.map((name) => ({ role, name }))
+  );
+  const champions = {};
+  const matchups = {};
+  let patch = "";
+  let done = 0;
+  const run = async ({ role, name }) => {
+    const num = numOf[championId(name)];
+    const q = new URLSearchParams({ tier });
+    const res = await fetch(
+      `${CHAMPION_API}/${REGION}/champions/ranked/${num}/${OPGG_POSITION[role]}?${q}`
+    );
+    if (!res.ok) throw new Error(`${name}: OP.GG HTTP ${res.status}`);
+    const { data } = await res.json();
+    patch ||= data.trends?.win?.[0]?.version || "";
+    const m = {};
+    for (const { champion_id, play, win } of data.counters || []) {
+      const c = byNum[champion_id];
+      if (!c) continue;
+      m[c.k] = [play, win];
+      champions[c.k] = { en: c.en, ja: jaName[c.id] || c.en };
+    }
+    matchups[`${role}:${name}`] = m;
+    onProgress?.(++done, jobs.length);
+  };
+  // 同時に4件ずつ
+  const queue = [...jobs];
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      while (queue.length) await run(queue.shift());
+    })
+  );
+  return {
+    source: "op.gg",
+    patch: patch || version.split(".").slice(0, 2).join("."),
+    tier,
+    region: REGION,
+    fetchedAt: new Date().toISOString(),
+    champions: Object.fromEntries(
+      Object.entries(champions).sort(([a], [b]) => a.localeCompare(b))
+    ),
+    matchups: Object.fromEntries(jobs.map(({ role, name }) => [`${role}:${name}`, matchups[`${role}:${name}`]])),
+  };
 }

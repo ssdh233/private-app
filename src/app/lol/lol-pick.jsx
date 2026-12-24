@@ -2,13 +2,17 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { POOL, championId } from "./pool.mjs";
-// OP.GG の対面勝率データ (npm run fetch:lol で更新)
-import counters from "./counters.json";
+// OP.GG の対面勝率データ (同梱の初期データ。npm run fetch:lol で更新)
+// ページの「勝率更新」で取り直したものは localStorage に保存して、こちらより優先する
+import bundledCounters from "./counters.json";
+import { fetchAllCountersFromApi } from "./opgg.mjs";
 import { useLolSync } from "./use-lol-sync";
 import { useReviewMemos } from "./use-review-memos";
 import { fetchChampions } from "./summoner";
 import { ReviewNotesList, isDue } from "./review-notes";
 import "./lol.css";
+
+const COUNTERS_STORAGE_KEY = "lol-pick-counters";
 
 // チャンピオン一覧の並び順 (降順)。試合のないチャンピオンは勝率順では最後に回す
 const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
@@ -143,7 +147,35 @@ export function LolPick() {
   // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率)
   const [listSort, setListSort] = useState("games");
   const [listRange, setListRange] = useState("all");
-  const lookup = useMemo(() => buildLookup(counters.champions), []);
+  const [counters, setCounters] = useState(bundledCounters);
+  // 勝率更新の進捗 ("3/23") / null = 更新中でない
+  const [countersProgress, setCountersProgress] = useState(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COUNTERS_STORAGE_KEY) || "null");
+      // localStorage は静的書き出し時に無いので、マウント後に読み込む
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved && saved.fetchedAt > bundledCounters.fetchedAt) setCounters(saved);
+    } catch {}
+  }, []);
+  const refreshCounters = async () => {
+    setCountersProgress("0");
+    try {
+      const data = await fetchAllCountersFromApi(POOL, {
+        tier: bundledCounters.tier,
+        onProgress: (done, total) => setCountersProgress(`${done}/${total}`),
+      });
+      // 今の対面に出てこないチャンピオンも敵の候補に残す
+      data.champions = { ...bundledCounters.champions, ...data.champions };
+      localStorage.setItem(COUNTERS_STORAGE_KEY, JSON.stringify(data));
+      setCounters(data);
+    } catch (e) {
+      alert(`勝率を更新できませんでした: ${e.message}`);
+    } finally {
+      setCountersProgress(null);
+    }
+  };
+  const lookup = useMemo(() => buildLookup(counters.champions), [counters]);
   useEffect(() => {
     const timer = setInterval(() => setToday(dayKey()), 60 * 1000);
     return () => clearInterval(timer);
@@ -661,6 +693,13 @@ export function LolPick() {
               minute: "2-digit",
             })}
           </span>
+          <button
+            className="link-button"
+            onClick={refreshCounters}
+            disabled={countersProgress !== null}
+          >
+            {countersProgress !== null ? `更新中… ${countersProgress}` : "勝率更新"}
+          </button>
         </div>
       </div>
 
