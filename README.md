@@ -35,12 +35,9 @@ called every 15 min by pg_cron (set up in `0016_rss.sql`). One-time setup:
 
 ## /taiko (Taiko no Tatsujin results)
 
-A photo of the result screen is shrunk in the browser and read by Claude in the Supabase Edge Function
-`supabase/functions/taiko`. Trial stage: nothing is saved yet. One-time setup:
-
-1. Secret (an API key from https://platform.claude.com): `npx supabase secrets set ANTHROPIC_API_KEY=… --project-ref <ref>`
-2. Deploy (JWT check off, the function checks the owner itself):
-   `npx supabase functions deploy taiko --no-verify-jwt --project-ref <ref>`
+Reads screenshots of the result screen (PC version) entirely in the browser: numbers and icons by comparing
+with samples (`src/app/taiko/samples.json`, made by `scripts/taiko-samples.mjs`), the title with Tesseract OCR.
+Trial stage: nothing is saved yet.
 
 ## Notes
 
