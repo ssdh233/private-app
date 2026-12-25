@@ -33,6 +33,15 @@ called every 15 min by pg_cron (set up in `0016_rss.sql`). One-time setup:
    `select vault.create_secret('<RSS_CRON_SECRET>', 'rss_cron_secret');`
 5. On the phone: add the site to the home screen, open it from there → /rss/feeds → 通知をオンにする.
 
+## /taiko (Taiko no Tatsujin results)
+
+A photo of the result screen is shrunk in the browser and read by Claude in the Supabase Edge Function
+`supabase/functions/taiko`. Trial stage: nothing is saved yet. One-time setup:
+
+1. Secret (an API key from https://platform.claude.com): `npx supabase secrets set ANTHROPIC_API_KEY=… --project-ref <ref>`
+2. Deploy (JWT check off, the function checks the owner itself):
+   `npx supabase functions deploy taiko --no-verify-jwt --project-ref <ref>`
+
 ## Notes
 
 - `output: "export"` → no server features (Server Actions, route handlers with dynamic data, proxy).

@@ -12,6 +12,7 @@ const SECTIONS: Record<string, string> = {
   popn: "popn",
   lol: "LOL",
   rss: "RSS",
+  taiko: "太鼓",
 };
 
 export function Header() {

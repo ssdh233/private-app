@@ -26,6 +26,11 @@ export default function Home() {
               rss
             </Link>
           </li>
+          <li>
+            <Link href="/taiko" className="underline underline-offset-4">
+              taiko
+            </Link>
+          </li>
         </ul>
       </nav>
     </main>
