@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { groupRecords, kaCount, kaLabel } from "../group";
+import { groupRecords, kaCount, kaLabel, sameCounts } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
 import { formatTime, SignInPrompt } from "../taiko-nav";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
@@ -58,7 +58,12 @@ export function RecordList() {
   );
 }
 
-/** Every result of one song, best first ("8 < 12(1) < …"); the one shown below is marked. */
+const LINK = "py-1 text-[#257de0] underline underline-offset-4 dark:text-[#338ced]";
+
+/**
+ * Every result of one song, best first: "8 < 13*2 < 12(1)", where 13*2 is two results with the same 可 and 不可.
+ * Those are told apart by their dates, in a second line. The one shown below is marked.
+ */
 function GroupResults({
   group,
   openId,
@@ -68,30 +73,49 @@ function GroupResults({
   openId: string;
   onOpen: (id: string) => void;
 }) {
+  const same = sameCounts(group);
+  const openSame = same.find((s) => s.some((r) => r.id === openId))!;
   return (
-    <ol className="mb-2 flex flex-wrap items-baseline px-1 text-sm tabular-nums">
-      {group.map((r, i) => (
-        <li key={r.id}>
-          {i > 0 && (
-            <span className="px-2 text-neutral-500">{kaCount(group[i - 1]) === kaCount(r) ? "=" : "<"}</span>
-          )}
-          {r.id === openId ? (
-            <span aria-current="true" className="py-1 font-semibold">
-              {kaLabel(r)}
-            </span>
-          ) : (
-            <button
-              type="button"
-              title={formatTime(r.played_at)}
-              onClick={() => onOpen(r.id)}
-              className="py-1 text-[#257de0] underline underline-offset-4 dark:text-[#338ced]"
-            >
-              {kaLabel(r)}
-            </button>
-          )}
-        </li>
-      ))}
-    </ol>
+    <div className="mb-2 px-1 text-sm tabular-nums">
+      <ol className="flex flex-wrap items-baseline">
+        {same.map((s, i) => {
+          const text = kaLabel(s[0]) + (s.length > 1 ? `*${s.length}` : "");
+          return (
+            <li key={kaLabel(s[0])}>
+              {i > 0 && (
+                <span className="px-2 text-neutral-500">{kaCount(same[i - 1][0]) === kaCount(s[0]) ? "=" : "<"}</span>
+              )}
+              {s === openSame ? (
+                <span aria-current="true" className="py-1 font-semibold">
+                  {text}
+                </span>
+              ) : (
+                <button type="button" onClick={() => onOpen(s[0].id)} className={LINK}>
+                  {text}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {openSame.length > 1 && (
+        <ul aria-label={`${kaLabel(openSame[0])} の日付`} className="mt-1 flex flex-wrap items-baseline gap-x-4 text-xs">
+          {openSame.map((r) => (
+            <li key={r.id}>
+              {r.id === openId ? (
+                <span aria-current="true" className="py-1 font-semibold">
+                  {formatTime(r.played_at)}
+                </span>
+              ) : (
+                <button type="button" onClick={() => onOpen(r.id)} className={LINK}>
+                  {formatTime(r.played_at)}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

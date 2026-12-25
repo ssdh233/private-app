@@ -27,3 +27,10 @@ export function groupRecords(records: TaikoRecord[]): TaikoRecord[][] {
   }
   return [...groups.values()].map((g) => g.sort(byKa));
 }
+
+/** The results of one song with the same 可 and 不可 together, in the order given; newest first within them. */
+export function sameCounts(group: TaikoRecord[]): TaikoRecord[][] {
+  const same = new Map<string, TaikoRecord[]>();
+  for (const r of group) same.set(kaLabel(r), [...(same.get(kaLabel(r)) ?? []), r]);
+  return [...same.values()].map((s) => s.sort((a, b) => b.played_at.localeCompare(a.played_at)));
+}
