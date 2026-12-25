@@ -35,14 +35,14 @@ const today = () => {
 // "2026-01-05" → "2026/1/5"。日付のない記録は ???
 const formatDay = (day) => (day ? day.split("-").map(Number).join("/") : "???");
 
-// 日付は古い順。日付のない記録は最初の日のすぐ次に並べる
+// 日付は新しい順。日付のない記録は最初の日 (一番古い日) のすぐ隣に並べる
 function sortByDay(records) {
   const created = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at);
   const dated = records
     .filter((r) => r.reached_on)
     .sort((a, b) => a.reached_on.localeCompare(b.reached_on) || created(a, b));
   const undated = records.filter((r) => !r.reached_on).sort(created);
-  return [...dated.slice(0, 1), ...undated, ...dated.slice(1)];
+  return [...dated.slice(0, 1), ...undated, ...dated.slice(1)].reverse();
 }
 
 // 段位ごとにまとめる。高い段位から
@@ -265,7 +265,7 @@ function RecordTable({ records, onRemove }) {
   );
 }
 
-// 到達した日: 最初と最後だけ出し、間は「…」を押すと全部出す
+// 到達した日 (新しい順): 両端 = 最後と最初の日だけ出し、間は「…」を押すと全部出す
 function RecordDays({ records, onRemove }) {
   const [open, setOpen] = useState(false);
   const day = (r) => (
