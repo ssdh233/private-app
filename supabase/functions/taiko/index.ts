@@ -4,6 +4,8 @@
 // POST { action: "status" }                  → { connected }
 // POST { action: "connect", refreshToken }   Google refresh token with the drive.file scope
 // POST { action: "save", record, image }     image = base64 JPEG → { id }
+// POST { action: "update", id, record }      → { id }
+// POST { action: "delete", id }              the picture goes to the trash → { id }
 // POST { action: "image", id }               id of the record → the JPEG
 //
 // Secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (the OAuth client of the Supabase Google login).
@@ -212,13 +214,47 @@ async function save(body: Record<string, unknown>) {
   return { id: data.id };
 }
 
-async function image(id: unknown) {
+async function update(id: unknown, record: unknown) {
+  if (typeof id !== "string") throw new UserError("id がありません");
+  const { data, error } = await db
+    .from("taiko_records")
+    .update(parseRecord((record ?? {}) as Record<string, unknown>))
+    .eq("id", id)
+    .eq("user_id", OWNER)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new UserError("記録が見つかりません", 404);
+  return { id };
+}
+
+/** The Google Drive file of a record. */
+async function fileOf(id: unknown): Promise<string> {
   if (typeof id !== "string") throw new UserError("id がありません");
   const { data, error } = await db.from("taiko_records").select("drive_file_id").eq("id", id).eq("user_id", OWNER).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new UserError("記録が見つかりません", 404);
+  return data.drive_file_id;
+}
+
+async function remove(id: unknown) {
+  const fileId = await fileOf(id);
   const { token } = await connection();
-  const res = await drive(token, `drive/v3/files/${data.drive_file_id}?alt=media`);
+  // Already gone (404) is fine.
+  await drive(token, `drive/v3/files/${fileId}?fields=id`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ trashed: true }),
+  });
+  const { error } = await db.from("taiko_records").delete().eq("id", id as string).eq("user_id", OWNER);
+  if (error) throw new Error(error.message);
+  return { id };
+}
+
+async function image(id: unknown) {
+  const fileId = await fileOf(id);
+  const { token } = await connection();
+  const res = await drive(token, `drive/v3/files/${fileId}?alt=media`);
   if (!res.ok) throw new UserError("Google Drive に画像がありません", 404);
   // supabase-js hands this type over as a Blob.
   return new Response(res.body, { headers: { ...cors, "Content-Type": "application/octet-stream" } });
@@ -245,6 +281,10 @@ Deno.serve(async (req: Request) => {
         return json(await connect(body.refreshToken));
       case "save":
         return json(await save(body));
+      case "update":
+        return json(await update(body.id, body.record));
+      case "delete":
+        return json(await remove(body.id));
       case "image":
         return await image(body.id);
       default:

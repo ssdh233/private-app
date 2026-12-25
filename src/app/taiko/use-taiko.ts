@@ -40,6 +40,12 @@ const toBase64 = (blob: Blob) =>
 export const saveRecord = async (record: RecordInput, image: Blob) =>
   callTaiko<{ id: string }>({ action: "save", record, image: await toBase64(image) });
 
+/** Corrects the values; the picture and its time stay. */
+export const updateRecord = (id: string, record: RecordInput) => callTaiko<{ id: string }>({ action: "update", id, record });
+
+/** The picture goes to the trash of Google Drive. */
+export const deleteRecord = (id: string) => callTaiko<{ id: string }>({ action: "delete", id });
+
 /** The screenshot of a record, from Google Drive. */
 export const loadImage = (id: string) => callTaiko<Blob>({ action: "image", id });
 
@@ -104,22 +110,30 @@ export function useRecords() {
   const [state, setState] = useState<{ userId: string; records: TaikoRecord[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(async () => {
     if (!supabase || !userId) return;
-    let cancelled = false;
-    supabase
+    const { data, error } = await supabase
       .from("taiko_records")
       .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at")
-      .order("played_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        setError(error?.message ?? null);
-        if (!error) setState({ userId, records: data as TaikoRecord[] });
-      });
-    return () => {
-      cancelled = true;
-    };
+      .order("played_at", { ascending: false });
+    setError(error?.message ?? null);
+    if (!error) setState({ userId, records: data as TaikoRecord[] });
   }, [userId]);
 
-  return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on sign-in
+    reload();
+  }, [reload]);
+
+  return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error, reload };
 }
+
+/** Full/half width, case and spaces do not matter. */
+const sameTitle = (a: string, b: string) => {
+  const key = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s/g, "");
+  return key(a) === key(b);
+};
+
+/** The ★ last saved for the same song and difficulty. records: newest first. */
+export const findLevel = (records: TaikoRecord[], title: string, difficulty: string) =>
+  records.find((r) => r.level !== null && r.difficulty === difficulty && sameTitle(r.title, title))?.level ?? null;

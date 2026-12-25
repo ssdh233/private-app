@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { type RecordFields, RecordForm } from "../record-form";
 import { formatTime, SignInPrompt } from "../taiko-nav";
-import { loadImage, type TaikoRecord, useRecords } from "../use-taiko";
+import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
+
+const BUTTON = "rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700";
 
 export function RecordList() {
-  const { signedOut, records, error } = useRecords();
+  const { signedOut, records, error, reload } = useRecords();
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (signedOut) return <SignInPrompt />;
@@ -37,14 +40,37 @@ export function RecordList() {
                 .join("・")}
             </span>
           </button>
-          {openId === r.id && <RecordDetail record={r} />}
+          {openId === r.id && <RecordDetail record={r} onChanged={reload} />}
         </li>
       ))}
     </ul>
   );
 }
 
-function RecordDetail({ record: r }: { record: TaikoRecord }) {
+function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [changeError, setChangeError] = useState<string | null>(null);
+
+  const change = async (run: () => Promise<unknown>) => {
+    setBusy(true);
+    setChangeError(null);
+    try {
+      await run();
+      await onChanged();
+      setEditing(false);
+    } catch (e) {
+      setChangeError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = (fields: RecordFields) => change(() => updateRecord(r.id, { ...fields, played_at: r.played_at }));
+  const remove = () => {
+    if (window.confirm(`「${r.title}」の記録を削除しますか？\n画像は Google Drive のゴミ箱に移動します。`))
+      change(() => deleteRecord(r.id));
+  };
+
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState<string | null>(null);
 
@@ -67,9 +93,36 @@ function RecordDetail({ record: r }: { record: TaikoRecord }) {
 
   return (
     <div className="px-1 pb-3 text-sm">
-      <p className="mb-2 text-xs text-neutral-500">
-        最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}
-      </p>
+      {editing ? (
+        <div className="mb-3">
+          <RecordForm initial={r} saving={busy} error={changeError} onSave={save}>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)} className={BUTTON}>
+              キャンセル
+            </button>
+          </RecordForm>
+        </div>
+      ) : (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="mr-auto text-xs text-neutral-500">
+            最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setChangeError(null);
+              setEditing(true);
+            }}
+            className={BUTTON}
+          >
+            編集
+          </button>
+          <button type="button" disabled={busy} onClick={remove} className={`${BUTTON} text-red-600`}>
+            {busy ? "削除中…" : "削除"}
+          </button>
+          {changeError && <p className="w-full text-red-600">削除できませんでした: {changeError}</p>}
+        </div>
+      )}
       {error ? (
         <p className="text-red-600">{error}</p>
       ) : url ? (
