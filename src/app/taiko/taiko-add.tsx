@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Reading, readScreenshot } from "./read-screenshot";
 import { type RecordFields, RecordForm } from "./record-form";
 import { formatTime, SignInPrompt } from "./taiko-nav";
-import { findLevel, saveRecord, type TaikoRecord, useDrive, useRecords } from "./use-taiko";
+import { findLevel, findTitle, saveRecord, type TaikoRecord, useDrive, useRecords } from "./use-taiko";
 
 type Shot = { image: Blob; url: string; reading: Reading; takenAt: string };
 type State =
@@ -150,7 +150,7 @@ function Review({
     setSaving(true);
     setError(null);
     try {
-      await saveRecord({ ...fields, played_at: shot.takenAt }, shot.image);
+      await saveRecord({ ...fields, played_at: shot.takenAt }, shot.reading.title, shot.image);
       onSaved(fields.title);
     } catch (e) {
       setError((e as Error).message);
@@ -166,6 +166,7 @@ function Review({
       <img src={shot.url} alt="読み取ったスクショ" className="w-full rounded" />
       <RecordForm
         initial={{ ...shot.reading, level: null }}
+        knownTitle={findTitle(records, shot.reading.title)}
         knownLevel={(title, difficulty) => findLevel(records, title, difficulty)}
         saving={saving}
         canSave={canSave}

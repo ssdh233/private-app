@@ -3,7 +3,8 @@
 // All signed in as the owner:
 // POST { action: "status" }                  → { connected }
 // POST { action: "connect", refreshToken }   Google refresh token with the drive.file scope
-// POST { action: "save", record, image }     image = base64 JPEG → { id }
+// POST { action: "save", record, readTitle, image }
+//                                            readTitle = as the OCR read it, image = base64 JPEG → { id }
 // POST { action: "update", id, record }      → { id }
 // POST { action: "delete", id }              the picture goes to the trash → { id }
 // POST { action: "image", id }               id of the record → the JPEG
@@ -195,6 +196,7 @@ async function save(body: Record<string, unknown>) {
   if (typeof body.image !== "string" || !body.image) throw new UserError("画像がありません");
   if (body.image.length > MAX_BASE64_LENGTH) throw new UserError("画像が大きすぎます", 413);
   const record = parseRecord((body.record ?? {}) as Record<string, unknown>);
+  const readTitle = typeof body.readTitle === "string" ? body.readTitle.trim().slice(0, 200) || null : null;
   const image = Uint8Array.from(atob(body.image), (c) => c.charCodeAt(0));
 
   const c = await connection();
@@ -203,7 +205,7 @@ async function save(body: Record<string, unknown>) {
   const fileId = await upload(c.token, await folder(c), `${time} ${record.title}.jpg`, image);
   const { data, error } = await db
     .from("taiko_records")
-    .insert({ ...record, user_id: OWNER, drive_file_id: fileId })
+    .insert({ ...record, read_title: readTitle, user_id: OWNER, drive_file_id: fileId })
     .select("id")
     .single();
   if (error) {

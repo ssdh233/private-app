@@ -40,7 +40,7 @@ with samples (`src/app/taiko/samples.json`, made by `scripts/taiko-samples.mjs`)
 The Edge Function `supabase/functions/taiko` puts the shrunk picture in Google Drive (folder 太鼓の達人) and the
 values in `taiko_records`. One-time setup:
 
-1. Run `supabase/migrations/0027_taiko.sql` and `0028_taiko_genre_level.sql`.
+1. Run `supabase/migrations/0027_taiko.sql`, `0028_taiko_genre_level.sql` and `0029_taiko_read_title.sql`.
 2. Google Cloud, in the project of the OAuth client used by the Supabase Google login: enable the Google Drive API;
    on the OAuth consent screen, publish the app ("In production"; in "Testing" the connection ends after 7 days).
 3. Secrets, from that same OAuth client: `npx supabase secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`

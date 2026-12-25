@@ -23,6 +23,7 @@ const border = (missing: boolean) => (missing ? "border-red-600" : "border-neutr
 /** The values of a result, to check before saving or to correct later. */
 export function RecordForm({
   initial,
+  knownTitle = null,
   knownLevel,
   saving,
   canSave = true,
@@ -31,6 +32,8 @@ export function RecordForm({
   children,
 }: {
   initial: Omit<RecordFields, "score"> & { score: number | null };
+  /** Used instead of the initial title as long as none has been typed. */
+  knownTitle?: string | null;
   /** The ★ to fill in for a chart as long as none has been chosen. */
   knownLevel?: (title: string, difficulty: string) => number | null;
   saving: boolean;
@@ -40,7 +43,9 @@ export function RecordForm({
   /** Next to the save button. */
   children?: ReactNode;
 }) {
-  const [title, setTitle] = useState(initial.title);
+  /** undefined = not typed here. */
+  const [typedTitle, setTypedTitle] = useState<string>();
+  const title = typedTitle ?? knownTitle ?? initial.title;
   const [genre, setGenre] = useState(initial.genre ?? "");
   const [difficulty, setDifficulty] = useState(initial.difficulty ?? "");
   const [shinuchi, setShinuchi] = useState(initial.shinuchi);
@@ -82,9 +87,12 @@ export function RecordForm({
           <input
             required
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => setTypedTitle(e.target.value)}
             className={`${FIELD} ${border(!title.trim())}`}
           />
+          {knownTitle !== null && title === knownTitle && knownTitle !== initial.title && (
+            <span className="text-xs text-neutral-500">「{initial.title}」と読み取り、前に保存した曲名に直しました</span>
+          )}
         </label>
         {NUMBERS.map(({ key, label }) => (
           <label key={key}>

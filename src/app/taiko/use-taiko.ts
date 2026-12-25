@@ -26,7 +26,8 @@ export type RecordInput = {
   /** ISO time the screenshot was taken. */
   played_at: string;
 };
-export type TaikoRecord = RecordInput & { id: string };
+/** read_title: the title as the OCR read it; null = not known. */
+export type TaikoRecord = RecordInput & { id: string; read_title: string | null };
 
 const callTaiko = <T>(body: Record<string, unknown>) => callFunction<T>("taiko", body);
 
@@ -38,8 +39,8 @@ const toBase64 = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-export const saveRecord = async (record: RecordInput, image: Blob) =>
-  callTaiko<{ id: string }>({ action: "save", record, image: await toBase64(image) });
+export const saveRecord = async (record: RecordInput, readTitle: string, image: Blob) =>
+  callTaiko<{ id: string }>({ action: "save", record, readTitle, image: await toBase64(image) });
 
 /** Corrects the values; the picture and its time stay. */
 export const updateRecord = (id: string, record: RecordInput) => callTaiko<{ id: string }>({ action: "update", id, record });
@@ -115,7 +116,7 @@ export function useRecords() {
     if (!supabase || !userId) return;
     const { data, error } = await supabase
       .from("taiko_records")
-      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at")
+      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at, read_title")
       .order("played_at", { ascending: false });
     setError(error?.message ?? null);
     if (!error) setState({ userId, records: data as TaikoRecord[] });
@@ -128,6 +129,10 @@ export function useRecords() {
 
   return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error, reload };
 }
+
+/** The title saved the last time the OCR read this, so that a correction is made only once. records: newest first. */
+export const findTitle = (records: TaikoRecord[], readTitle: string) =>
+  (readTitle && records.find((r) => r.read_title && titleKey(r.read_title) === titleKey(readTitle))?.title) || null;
 
 /** The ★ last saved for the same song and difficulty. records: newest first. */
 export const findLevel = (records: TaikoRecord[], title: string, difficulty: string) =>
