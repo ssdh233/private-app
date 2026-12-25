@@ -37,7 +37,15 @@ called every 15 min by pg_cron (set up in `0016_rss.sql`). One-time setup:
 
 Reads screenshots of the result screen (PC version) entirely in the browser: numbers and icons by comparing
 with samples (`src/app/taiko/samples.json`, made by `scripts/taiko-samples.mjs`), the title with Tesseract OCR.
-Trial stage: nothing is saved yet.
+The Edge Function `supabase/functions/taiko` puts the shrunk picture in Google Drive (folder 太鼓の達人) and the
+values in `taiko_records`. One-time setup:
+
+1. Run `supabase/migrations/0027_taiko.sql`.
+2. Google Cloud, in the project of the OAuth client used by the Supabase Google login: enable the Google Drive API;
+   on the OAuth consent screen, publish the app ("In production"; in "Testing" the connection ends after 7 days).
+3. Secrets, from that same OAuth client: `npx supabase secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`
+4. Deploy: `npx supabase functions deploy taiko --no-verify-jwt --project-ref <ref>`
+5. /taiko → Google Drive と連携.
 
 ## Notes
 

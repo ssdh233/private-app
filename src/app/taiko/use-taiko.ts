@@ -1,0 +1,122 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { basePath } from "@/lib/base-path";
+import { callFunction } from "@/lib/call-function";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/use-session";
+
+export const DIFFICULTIES = ["かんたん", "ふつう", "むずかしい", "おに", "おに（裏）"];
+
+/** What is saved. Keep in step with supabase/functions/taiko. */
+export type RecordInput = {
+  title: string;
+  difficulty: string | null;
+  score: number;
+  ryou: number | null;
+  ka: number | null;
+  fuka: number | null;
+  combo: number | null;
+  renda: number | null;
+  shinuchi: boolean;
+  /** ISO time the screenshot was taken. */
+  played_at: string;
+};
+export type TaikoRecord = RecordInput & { id: string };
+
+const callTaiko = <T>(body: Record<string, unknown>) => callFunction<T>("taiko", body);
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve((reader.result as string).split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+
+export const saveRecord = async (record: RecordInput, image: Blob) =>
+  callTaiko<{ id: string }>({ action: "save", record, image: await toBase64(image) });
+
+/** The screenshot of a record, from Google Drive. */
+export const loadImage = (id: string) => callTaiko<Blob>({ action: "image", id });
+
+/** Set while signing in to Google for Drive: /login (the only allowed return page) then comes back here. */
+export const CONNECTING_KEY = "taiko-drive-connecting";
+
+/** Whether the pictures can go to Google Drive; undefined = not known yet. */
+export function useDrive() {
+  const session = useSession();
+  const userId = session?.user.id;
+  const refreshToken = session?.provider_refresh_token;
+  const [connected, setConnected] = useState<boolean>();
+  const [error, setError] = useState<string | null>(null);
+
+  const check = useCallback(async () => {
+    if (!userId) return;
+    try {
+      // Back from Google: its token is in the session once, hand it to the function.
+      const back = refreshToken && sessionStorage.getItem(CONNECTING_KEY);
+      sessionStorage.removeItem(CONNECTING_KEY);
+      const r = await callTaiko<{ connected: boolean }>(
+        back ? { action: "connect", refreshToken } : { action: "status" },
+      );
+      setConnected(r.connected);
+      setError(null);
+    } catch (e) {
+      setConnected(false);
+      setError((e as Error).message);
+    }
+  }, [userId, refreshToken]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on sign-in
+    check();
+  }, [check]);
+
+  const connect = useCallback(async () => {
+    if (!supabase) return;
+    sessionStorage.setItem(CONNECTING_KEY, "1");
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}${basePath}/login/`,
+        scopes: "https://www.googleapis.com/auth/drive.file",
+        // Without these Google gives no refresh token.
+        queryParams: { access_type: "offline", prompt: "consent" },
+      },
+    });
+    if (error) {
+      sessionStorage.removeItem(CONNECTING_KEY);
+      setError(error.message);
+    }
+  }, []);
+
+  return { signedOut: session === null, connected, error, connect, check };
+}
+
+/** Saved results, newest first. */
+export function useRecords() {
+  const session = useSession();
+  const userId = session?.user.id;
+  const [state, setState] = useState<{ userId: string; records: TaikoRecord[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    let cancelled = false;
+    supabase
+      .from("taiko_records")
+      .select("id, title, difficulty, score, ryou, ka, fuka, combo, renda, shinuchi, played_at")
+      .order("played_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setError(error?.message ?? null);
+        if (!error) setState({ userId, records: data as TaikoRecord[] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error };
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { callFunction } from "@/lib/call-function";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
@@ -61,19 +62,7 @@ const fromItem = (r: ItemRow): Item => ({
 const PAGE = 50;
 
 /** Calls the `rss` Edge Function; throws with its error message. */
-export async function callRss<T>(body: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error("Supabase が設定されていません");
-  const { data, error } = await supabase.functions.invoke("rss", { body });
-  if (error) {
-    let message = error.message;
-    try {
-      const j = await (error as { context?: Response }).context?.json();
-      if (j?.error) message = j.error;
-    } catch {}
-    throw new Error(message);
-  }
-  return data as T;
-}
+export const callRss = <T>(body: Record<string, unknown>) => callFunction<T>("rss", body);
 
 /** Shows the total unread count on the home screen icon (where supported). */
 function setBadge(n: number) {

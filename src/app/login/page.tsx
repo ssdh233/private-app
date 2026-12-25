@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { basePath } from "@/lib/base-path";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
+import { CONNECTING_KEY } from "../taiko/use-taiko";
 
 export default function Login() {
   const session = useSession();
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  // Connecting Google Drive for /taiko passes through here.
+  useEffect(() => {
+    if (session && sessionStorage.getItem(CONNECTING_KEY)) router.replace("/taiko");
+  }, [session, router]);
 
   if (!supabase) {
     return <main className="p-8 text-sm">Supabase が設定されていません（.env.local）。</main>;
