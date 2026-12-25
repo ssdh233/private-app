@@ -13,6 +13,19 @@ const rankName = (r) => `${TIERS[tierIndex(r)]?.[1] ?? r.tier}${r.division ?? ""
 // 段位の高さ (並べる用)
 const rankOrder = (r) => tierIndex(r) * 4 + (r.division ? 4 - r.division : 0);
 
+// ゲーム内の段位の紋章 (CommunityDragon)。余白が大きいので CSS で紋章の部分だけ見せる
+const emblemUrl = (tier) =>
+  `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem/emblem-${tier.toLowerCase()}.png`;
+
+function TierIcon({ tier }) {
+  const name = TIERS[tierIndex({ tier })]?.[1] ?? tier;
+  return (
+    <span className="rec-tier" title={name}>
+      <img src={emblemUrl(tier)} alt={name} />
+    </span>
+  );
+}
+
 const today = () => {
   const d = new Date();
   const two = (n) => String(n).padStart(2, "0");
@@ -174,13 +187,19 @@ function RecordForm({ onAdd }) {
         setSaving(false);
       }}
     >
-      <select value={tier} onChange={(e) => setTier(e.target.value)} aria-label="段位">
-        {TIERS.map(([id, name]) => (
-          <option key={id} value={id}>
-            {name}
-          </option>
+      <div className="rec-tiers" role="group" aria-label="段位">
+        {TIERS.map(([id]) => (
+          <button
+            key={id}
+            type="button"
+            className={id === tier ? "toggle-on" : ""}
+            aria-pressed={id === tier}
+            onClick={() => setTier(id)}
+          >
+            <TierIcon tier={id} />
+          </button>
         ))}
-      </select>
+      </div>
       {!apex && (
         <select
           value={division}
@@ -221,7 +240,12 @@ function RecordTable({ records, onRemove }) {
       <tbody>
         {groupByRank(records).map((g) => (
           <tr key={g.name}>
-            <th scope="row">{g.name}</th>
+            <th scope="row">
+              <span className="rec-rank">
+                <TierIcon tier={g.records[0].tier} />
+                {g.records[0].division}
+              </span>
+            </th>
             <td>{g.records.length}回</td>
             <td>
               <div className="rec-days">

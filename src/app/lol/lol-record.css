@@ -26,7 +26,7 @@
 .lol-root .rec-table td {
   padding: 8px 6px;
   text-align: left;
-  vertical-align: baseline;
+  vertical-align: middle;
   border-bottom: 1px solid #2c2c2c;
 }
 .lol-root .rec-table th,
@@ -47,4 +47,41 @@
   padding: 2px 8px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+}
+/* 段位の紋章: 元画像は 1280x720 で、紋章は中央の 320x240 に入る。その部分を 40x30 で見せる */
+.lol-root .rec-tier {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 30px;
+  overflow: hidden;
+}
+.lol-root .rec-tier img {
+  position: absolute;
+  top: -28px;
+  left: -60px;
+  width: 160px;
+  height: 90px;
+  max-width: none;
+}
+.lol-root .rec-rank {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+}
+/* 記録のフォーム: 段位を紋章で選ぶ */
+.lol-root .rec-tiers {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lol-root .rec-tiers button {
+  padding: 4px 6px;
+  opacity: 0.55;
+}
+.lol-root .rec-tiers button.toggle-on {
+  opacity: 1;
 }
