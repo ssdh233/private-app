@@ -11,25 +11,10 @@ import {
   fetchSummoner,
   renewSummoner,
 } from "./summoner";
+import { APEX, TIERS, tierIndex } from "./ranks";
 import { useBlacklist } from "./use-blacklist";
 import "./lol.css";
 import "./lol-blacklist.css";
-
-// ランク: アイアン〜ダイヤは4段階 (各100LP)、マスター以上は LP だけ
-const TIERS = [
-  ["IRON", "アイアン"],
-  ["BRONZE", "ブロンズ"],
-  ["SILVER", "シルバー"],
-  ["GOLD", "ゴールド"],
-  ["PLATINUM", "プラチナ"],
-  ["EMERALD", "エメラルド"],
-  ["DIAMOND", "ダイヤ"],
-  ["MASTER", "マスター"],
-  ["GRANDMASTER", "グランドマスター"],
-  ["CHALLENGER", "チャレンジャー"],
-];
-const APEX = TIERS.findIndex(([t]) => t === "MASTER");
-const tierIndex = (r) => TIERS.findIndex(([t]) => t === r.tier);
 
 // ランクを LP 相当の数値に (アイアン4 0LP = 0)。比べる用
 function rankScore(r) {

@@ -1,0 +1,50 @@
+/* /lol の record タブ用。stat-* は ../lol-stat/lol-stat.css */
+.lol-root .rec-error {
+  color: #e06c75;
+  font-size: 13px;
+}
+.lol-root .rec-accounts,
+.lol-root .rec-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lol-root .rec-accounts:empty {
+  display: none;
+}
+.lol-root .rec-account-name {
+  flex: 1 1 200px;
+}
+.lol-root .rec-table {
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+.lol-root .rec-table th,
+.lol-root .rec-table td {
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 1px solid #2c2c2c;
+}
+.lol-root .rec-table th,
+.lol-root .rec-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.lol-root .rec-table thead th {
+  font-size: 13px;
+  font-weight: normal;
+  color: #999;
+}
+.lol-root .rec-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lol-root .rec-days button {
+  padding: 2px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
