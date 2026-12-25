@@ -14,8 +14,8 @@ export type RankRecordInput = {
   tier: string;
   /** null = Master and above. */
   division: number | null;
-  /** "2026-12-25" */
-  reached_on: string;
+  /** "2026-12-25"; null = the day is unknown. */
+  reached_on: string | null;
 };
 
 export type RankRecord = RankRecordInput & { id: string; created_at: string };

@@ -32,10 +32,20 @@ const today = () => {
   const two = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
-// "2026-01-05" → "2026/1/5"
-const formatDay = (day) => day.split("-").map(Number).join("/");
+// "2026-01-05" → "2026/1/5"。日付のない記録は ???
+const formatDay = (day) => (day ? day.split("-").map(Number).join("/") : "???");
 
-// 段位ごとにまとめる。高い段位から、日付は古い順 (= 1回目, 2回目 …)
+// 日付は古い順。日付のない記録は最初の日のすぐ次に並べる
+function sortByDay(records) {
+  const created = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at);
+  const dated = records
+    .filter((r) => r.reached_on)
+    .sort((a, b) => a.reached_on.localeCompare(b.reached_on) || created(a, b));
+  const undated = records.filter((r) => !r.reached_on).sort(created);
+  return [...dated.slice(0, 1), ...undated, ...dated.slice(1)];
+}
+
+// 段位ごとにまとめる。高い段位から
 function groupByRank(records) {
   const groups = new Map();
   for (const r of records) {
@@ -47,11 +57,7 @@ function groupByRank(records) {
     .map(([name, list]) => ({
       name,
       order: rankOrder(list[0]),
-      records: list.sort(
-        (a, b) =>
-          a.reached_on.localeCompare(b.reached_on) ||
-          Date.parse(a.created_at) - Date.parse(b.created_at)
-      ),
+      records: sortByDay(list),
     }))
     .sort((a, b) => b.order - a.order);
 }
@@ -131,6 +137,7 @@ export function LolRecord() {
             <>
               <RecordForm onAdd={(input) => addRecord({ account_id: account.id, ...input })} />
               <RecordTable
+                key={account.id}
                 records={own}
                 onRemove={(r) =>
                   window.confirm(`${rankName(r)} ${formatDay(r.reached_on)} を削除しますか？`) &&
@@ -249,17 +256,37 @@ function RecordTable({ records, onRemove }) {
             </th>
             <td>{g.records.length}回</td>
             <td>
-              <div className="rec-days">
-                {g.records.map((r) => (
-                  <button key={r.id} title="削除" onClick={() => onRemove(r)}>
-                    {formatDay(r.reached_on)}
-                  </button>
-                ))}
-              </div>
+              <RecordDays records={g.records} onRemove={onRemove} />
             </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+// 到達した日: 最初と最後だけ出し、間は「…」を押すと全部出す
+function RecordDays({ records, onRemove }) {
+  const [open, setOpen] = useState(false);
+  const day = (r) => (
+    <button key={r.id} title="削除" onClick={() => onRemove(r)}>
+      {formatDay(r.reached_on)}
+    </button>
+  );
+  if (records.length <= 2) return <div className="rec-days">{records.map(day)}</div>;
+  return (
+    <div className="rec-days">
+      {open ? records.map(day) : day(records[0])}
+      <button
+        className="rec-more"
+        aria-expanded={open}
+        title={open ? "最初と最後だけ表示" : "すべて表示"}
+        aria-label={open ? undefined : "すべて表示"}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? "閉じる" : "…"}
+      </button>
+      {!open && day(records.at(-1))}
+    </div>
   );
 }

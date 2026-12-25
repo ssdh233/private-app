@@ -85,3 +85,8 @@
 .lol-root .rec-tiers button.toggle-on {
   opacity: 1;
 }
+.lol-root .rec-days .rec-more {
+  color: #999;
+  background: transparent;
+  border-color: transparent;
+}
