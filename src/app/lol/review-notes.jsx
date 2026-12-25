@@ -54,20 +54,14 @@ export function groupByOpp(memos, priorityOpps = []) {
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }
 
-// まとまりの見出し: 「全般」か「vs 対面」
-export function OppTitle({ opp, champs, children }) {
+// まとまりの見出しの中身: 「全般」か「vs 対面」
+export function OppLabel({ opp, champs }) {
+  if (opp === null) return "全般";
   return (
-    <h3 className="review-notes-title">
-      {opp === null ? (
-        "全般"
-      ) : (
-        <>
-          <span className="sub">vs</span>
-          <Champ champ={champs[opp]} />
-          {children}
-        </>
-      )}
-    </h3>
+    <>
+      <span className="sub">vs</span>
+      <Champ champ={champs[opp]} />
+    </>
   );
 }
 
@@ -83,9 +77,10 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdat
       </p>
       {groups.map((g) => (
     <section key={g.opp ?? "general"} className="review-notes-group">
-      <OppTitle opp={g.opp} champs={champs}>
+      <h3 className="review-notes-title">
+        <OppLabel opp={g.opp} champs={champs} />
         {priorityOpps.includes(g.opp) && <span className="review-general">対面中</span>}
-      </OppTitle>
+      </h3>
       <ul className="review-memos">
         {g.memos.map((m) => {
           const due = onUpdate && now != null && isDue(m, now);

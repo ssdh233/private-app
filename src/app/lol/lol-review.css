@@ -272,3 +272,22 @@
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
+/* 振り返り画面: 押して開閉するセクションの見出し */
+.lol-root .review-fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: none;
+}
+.lol-root .review-fold:hover {
+  background: transparent;
+}
+.lol-root .review-fold .label {
+  margin: 0 0 0 auto;
+}
