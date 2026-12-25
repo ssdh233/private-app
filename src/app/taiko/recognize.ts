@@ -26,7 +26,8 @@ export type NumberKey = keyof typeof NUMBERS;
 export const TITLE: Rect = { x: 960, y: 30, w: 900, h: 75 };
 export const GENRE: Rect = { x: 1550, y: 104, w: 260, h: 32 };
 export const SHINUCHI: Rect = { x: 1034, y: 534, w: 42, h: 42 };
-export const DIFFICULTY: Rect = { x: 530, y: 540, w: 156, h: 190 };
+/** The face alone: 表 and 裏 differ only in its colour, and what is around it changes with the genre. */
+export const DIFFICULTY: Rect = { x: 562, y: 580, w: 92, h: 92 };
 
 const CELL_W = 16;
 const CELL_H = 24;
@@ -34,6 +35,8 @@ const ICON = 20;
 /** Correlation with the sample from which a digit / an icon counts as recognized. */
 const MIN_DIGIT = 0.8;
 const MIN_ICON = 0.8;
+/** Mean difference per colour channel up to which a face is the sample's. 表 and 裏 are 51 apart. */
+const MAX_FACE = 25;
 
 const isWhite = (p: Pixels, x: number, y: number) => {
   const i = (y * p.width + x) * 4;
@@ -130,6 +133,9 @@ export function similarity(a: number[], b: number[]) {
   return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
 }
 
+/** Mean absolute difference, 0 to 255. */
+export const difference = (a: number[], b: number[]) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length;
+
 /** null = no digits, or one that looks like none of the samples. */
 export function readNumber(p: Pixels, r: Rect, samples: Samples): number | null {
   let text = "";
@@ -152,11 +158,14 @@ export function recognize(p: Pixels, samples: Samples): Numbers {
   const numbers = Object.fromEntries(
     Object.entries(NUMBERS).map(([k, r]) => [k, readNumber(p, r, samples)]),
   ) as Record<NumberKey, number | null>;
-  const mark = icon(p, DIFFICULTY);
+  const face = icon(p, DIFFICULTY);
+  const [nearest] = samples.difficulties
+    .map((d) => ({ name: d.name, off: difference(face, d.px) }))
+    .sort((a, b) => a.off - b.off);
   return {
     ...numbers,
     shinuchi: similarity(icon(p, SHINUCHI), samples.shinuchi) >= MIN_ICON,
-    difficulty: samples.difficulties.find((d) => similarity(mark, d.px) >= MIN_ICON)?.name ?? null,
+    difficulty: nearest.off <= MAX_FACE ? nearest.name : null,
   };
 }
 
