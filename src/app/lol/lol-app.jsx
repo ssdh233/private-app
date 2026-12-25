@@ -18,7 +18,7 @@ const TABS = [
   { id: "pool", label: "pool", Component: LolPool, more: true },
   { id: "review", label: "review", Component: LolReview },
   { id: "blacklist", label: "blacklist", Component: LolBlacklist, more: true },
-  { id: "record", label: "record", Component: LolRecord, more: true },
+  { id: "record", label: "record", Component: LolRecord },
 ];
 const tabFromHash = () => {
   const id = window.location.hash.slice(1).split("/")[0];
