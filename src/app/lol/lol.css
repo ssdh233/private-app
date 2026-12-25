@@ -516,3 +516,20 @@
   color: #e5c07b;
   border-color: #6b5a33;
 }
+/* /lol のタブの「⋯」: 普段あまり使わない画面のメニュー */
+.lol-root .lol-tabs .more-button {
+  width: auto;
+  height: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.lol-root .lol-tabs .row-menu button {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #e6e6e6;
+}
+.lol-root .lol-tabs .row-menu button:hover {
+  background: #2e2e2e;
+}

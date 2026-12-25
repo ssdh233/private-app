@@ -1210,7 +1210,7 @@ function focusEnd(root, id) {
 }
 
 // 「⋯」ボタンとそのメニュー。items: [{ label, onClick, disabled, danger }]
-export function MenuButton({ items, className = "" }) {
+export function MenuButton({ items, className = "", label = "⋯", title = "操作" }) {
   // メニューの表示位置 (ダイアログのスクロールで切れないよう fixed 配置)
   const [pos, setPos] = useState(null);
   const ref = useRef(null);
@@ -1253,10 +1253,10 @@ export function MenuButton({ items, className = "" }) {
         className={`more-button${pos ? " open" : ""}${
           className ? ` ${className}` : ""
         }`}
-        title="操作"
+        title={title}
         onClick={toggle}
       >
-        ⋯
+        {label}
       </button>
       {pos && (
         <div className="row-menu" style={{ top: pos.top, right: pos.right }}>
