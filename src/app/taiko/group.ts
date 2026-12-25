@@ -7,6 +7,10 @@ export const titleKey = (title: string) => title.normalize("NFKC").toLowerCase()
 export const kaCount = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
   r.ka === null || r.fuka === null ? Infinity : r.ka + 2 * r.fuka;
 
+/** "8" = 8 可, "12(1)" = 12 可 and 1 不可. */
+export const kaLabel = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
+  `${r.ka ?? "?"}${r.fuka === 0 ? "" : `(${r.fuka ?? "?"})`}`;
+
 const byKa = (a: TaikoRecord, b: TaikoRecord) => {
   const [x, y] = [kaCount(a), kaCount(b)];
   return x === y ? b.score - a.score : x < y ? -1 : 1;

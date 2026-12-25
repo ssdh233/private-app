@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { groupRecords, kaCount } from "../group";
+import { groupRecords, kaCount, kaLabel } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
 import { formatTime, SignInPrompt } from "../taiko-nav";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
@@ -33,12 +33,11 @@ export function RecordList() {
               className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
             >
               <span className="min-w-0 flex-1 truncate font-semibold">{best.title}</span>
-              <span className="font-semibold tabular-nums">{best.score.toLocaleString()}</span>
+              <span className="font-semibold tabular-nums">{kaLabel(best)}</span>
               <span className="w-full text-xs text-neutral-500">
                 {[
                   best.genre,
                   `${best.difficulty ?? ""}${best.level ? `★${best.level}` : ""}`,
-                  counts(best),
                   best.shinuchi ? "真打" : "真打なし",
                   formatTime(best.played_at),
                 ]
@@ -59,9 +58,7 @@ export function RecordList() {
   );
 }
 
-const counts = (r: TaikoRecord) => `良${r.ryou ?? "?"} 可${r.ka ?? "?"} 不可${r.fuka ?? "?"}`;
-
-/** Every result of one song, best first; the one shown below is marked. */
+/** Every result of one song, best first ("8 < 12(1) < …"); the one shown below is marked. */
 function GroupResults({
   group,
   openId,
@@ -72,24 +69,28 @@ function GroupResults({
   onOpen: (id: string) => void;
 }) {
   return (
-    <ol className="mb-2 px-1 text-xs">
-      {group.map((r) => {
-        const ka = kaCount(r);
-        const text = `可換算${ka === Infinity ? "?" : ka}（${counts(r)}）・${r.score.toLocaleString()}・${formatTime(r.played_at)}`;
-        return (
-          <li key={r.id} className="py-0.5">
-            {r.id === openId ? (
-              <span aria-current="true" className="font-semibold">
-                ▶ {text}
-              </span>
-            ) : (
-              <button type="button" onClick={() => onOpen(r.id)} className="text-left underline underline-offset-4">
-                {text}
-              </button>
-            )}
-          </li>
-        );
-      })}
+    <ol className="mb-2 flex flex-wrap items-baseline px-1 text-sm tabular-nums">
+      {group.map((r, i) => (
+        <li key={r.id}>
+          {i > 0 && (
+            <span className="px-2 text-neutral-500">{kaCount(group[i - 1]) === kaCount(r) ? "=" : "<"}</span>
+          )}
+          {r.id === openId ? (
+            <span aria-current="true" className="py-1 font-semibold">
+              {kaLabel(r)}
+            </span>
+          ) : (
+            <button
+              type="button"
+              title={formatTime(r.played_at)}
+              onClick={() => onOpen(r.id)}
+              className="py-1 text-[#257de0] underline underline-offset-4 dark:text-[#338ced]"
+            >
+              {kaLabel(r)}
+            </button>
+          )}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -151,7 +152,8 @@ function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged
       ) : (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="mr-auto text-xs text-neutral-500">
-            最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}
+            スコア{r.score.toLocaleString()}・良{r.ryou ?? "?"}・最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}・
+            {formatTime(r.played_at)}
           </span>
           <button
             type="button"
