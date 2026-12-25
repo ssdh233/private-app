@@ -195,7 +195,7 @@
   margin: 0 0 4px;
   font-size: 14px;
 }
-/* review の中の画面切り替え (追加 / 振り返り) */
+/* review の中の画面切り替え (追加 / まとめ) */
 .lol-root .review-tabs {
   padding: 0;
   margin-bottom: 12px;
@@ -267,12 +267,12 @@
   font-size: 12px;
   color: #8ab4f8;
 }
-/* 振り返り画面: 振り返りのみ / すべて表示 */
+/* まとめ画面: 振り返りのみ / すべて表示 */
 .lol-root .review-toolbar {
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-/* 振り返り画面: 押して開閉するセクションの見出し */
+/* まとめ画面: 押して開閉するセクションの見出し */
 .lol-root .review-fold {
   display: flex;
   flex: 1;

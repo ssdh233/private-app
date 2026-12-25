@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
-import { AutoTextarea, MenuButton, ROLE_LABEL } from "./lol-pick";
+import { AutoTextarea, DueBadge, MenuButton, ROLE_LABEL } from "./lol-pick";
 import { POOL, championId } from "./pool.mjs";
 import { RIOT_ID, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
@@ -21,7 +21,7 @@ import "./lol-review.css";
 
 const VIEWS = [
   { id: "add", label: "追加" },
-  { id: "review", label: "振り返り" },
+  { id: "review", label: "まとめ" },
 ];
 const GAMES_STEP = 10; // 最初に表示する試合数 =「もっと見る」で増やす数
 
@@ -61,7 +61,7 @@ function champRole(champ, champs, all) {
   return count(best) > 0 ? best : null;
 }
 
-// 振り返りのまとまり: ロールごとに、メイン (自チャンプを隠したメモ) と自チャンプごとのメモ
+// まとめのまとまり: ロールごとに、メイン (自チャンプを隠したメモ) と自チャンプごとのメモ
 // チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない
 function reviewGroups(memos, all, champs) {
   const totals = new Map();
@@ -123,9 +123,9 @@ export function LolReview() {
   const [showArchived, setShowArchived] = useState(false);
   // 振り返りの基準時刻。開いた時点で固定 (「また3日後」で一覧から消える)
   const [now] = useState(() => Date.now());
-  // 画面: add (試合を選んでメモを追加) / review (振り返り)
+  // 画面: add (試合を選んでメモを追加) / review (まとめ)
   const [view, setView] = useState("add");
-  // 振り返り画面: 時期が来たメモだけ / すべて
+  // まとめ画面: 振り返りの時期が来たメモだけ / すべて
   const [dueOnly, setDueOnly] = useState(true);
   const [openGame, setOpenGame] = useState(null);
 
@@ -233,7 +233,7 @@ export function LolReview() {
             onClick={() => setView(v.id)}
           >
             {v.label}
-            {v.id === "review" && due.length > 0 && ` (${due.length})`}
+            {v.id === "review" && <DueBadge count={due.length} />}
           </button>
         ))}
       </nav>
@@ -426,7 +426,7 @@ function Fold({ as: Heading, headingClass, className, title, count, open, onTogg
   );
 }
 
-// 振り返りの一覧: MID / JUNGLE のタブの中に、メイン → 自チャンプごと。それぞれの中は対面ごと
+// まとめの一覧: MID / JUNGLE のタブの中に、メイン → 自チャンプごと。それぞれの中は対面ごと
 function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps }) {
   const { champs } = itemProps;
   const [role, setRole] = useState(ROLES[0]);
@@ -649,7 +649,7 @@ function scopeLabel(m) {
   return null;
 }
 
-// grouped: 振り返りの一覧の中 (対戦は見出しにあるので、試合の日時だけ出す)
+// grouped: まとめの一覧の中 (対戦は見出しにあるので、試合の日時だけ出す)
 function MemoItem({
   m,
   genres,

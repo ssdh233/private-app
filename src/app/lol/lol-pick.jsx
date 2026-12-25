@@ -1110,7 +1110,7 @@ function toMemoList(value) {
 }
 
 // 振り返りの時期が来たメモの数 (メモボタン・タブに付ける)
-function DueBadge({ count }) {
+export function DueBadge({ count }) {
   if (!count) return null;
   return (
     <span className="due-badge" title="振り返りの時期が来たレビューのメモ">
