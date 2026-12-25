@@ -411,13 +411,14 @@ export function LolReview() {
 }
 
 // 折りたためるセクション。閉じても中身は残す (編集中のメモを消さない)
-function Fold({ as: Heading, headingClass, className, title, count, open, onToggle, children }) {
+function Fold({ as: Heading, headingClass, className, title, count, due = 0, open, onToggle, children }) {
   return (
     <section className={className}>
       <Heading className={headingClass}>
         <button className="review-fold" aria-expanded={open} onClick={onToggle}>
           <span className="history-caret">{open ? "▾" : "▸"}</span>
           {title}
+          <DueBadge count={due} />
           <span className="label">({count})</span>
         </button>
       </Heading>
@@ -428,7 +429,8 @@ function Fold({ as: Heading, headingClass, className, title, count, open, onTogg
 
 // まとめの一覧: MID / JUNGLE のタブの中に、メイン → 自チャンプごと。それぞれの中は対面ごと
 function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps }) {
-  const { champs } = itemProps;
+  const { champs, now } = itemProps;
+  const dueCount = (list) => list.filter((m) => isDue(m, now)).length;
   const [role, setRole] = useState(ROLES[0]);
   // 閉じているセクションのキー: "main:<ロール>" / "champ:<id>" / "<親>/<対面の id>"
   const [closed, setClosed] = useState(() => new Set());
@@ -510,6 +512,7 @@ function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps 
                   headingClass="section-title"
                   title="メイン"
                   count={g.main.length}
+                  due={dueCount(g.main)}
                   {...foldProps(mainKey(g))}
                 >
                   {oppSections(mainKey(g), g.main)}
@@ -522,6 +525,7 @@ function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps 
                   headingClass="section-title"
                   title={c.champ ? <Champ champ={champs[c.champ]} /> : "次の試合"}
                   count={c.memos.length}
+                  due={dueCount(c.memos)}
                   {...foldProps(champKey(c))}
                 >
                   {oppSections(champKey(c), c.memos)}
