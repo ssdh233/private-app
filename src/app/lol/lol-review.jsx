@@ -649,7 +649,7 @@ function scopeLabel(m) {
   return null;
 }
 
-// grouped: 振り返りの一覧の中 (対戦は見出しにあるので、試合の日時と勝敗だけ出す)
+// grouped: 振り返りの一覧の中 (対戦は見出しにあるので、試合の日時だけ出す)
 function MemoItem({
   m,
   genres,
@@ -694,12 +694,8 @@ function MemoItem({
             <span className="review-genre">{m.genre}</span>
             {grouped && (
               <span className="sub">
-                {formatDate(m.game_at)}{" "}
-                {isPending(m) ? (
-                  "次の試合"
-                ) : (
-                  <span className={m.win ? "res-win" : "res-lose"}>{m.win ? "勝" : "負"}</span>
-                )}
+                {formatDate(m.game_at)}
+                {isPending(m) && " 次の試合"}
               </span>
             )}
             {due && (
