@@ -32,8 +32,12 @@ const today = () => {
   const two = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
-// "2026-01-05" → "2026/1/5"。日付のない記録は ???
-const formatDay = (day) => (day ? day.split("-").map(Number).join("/") : "???");
+// "2025-01-05" → "2025/1/5"、今年なら "1/5"。日付のない記録は ???
+function formatDay(day) {
+  if (!day) return "???";
+  const [y, m, d] = day.split("-").map(Number);
+  return y === new Date().getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`;
+}
 
 // 日付は新しい順。日付のない記録は最初の日 (一番古い日) のすぐ隣に並べる
 function sortByDay(records) {
