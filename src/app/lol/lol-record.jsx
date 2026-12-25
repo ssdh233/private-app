@@ -8,8 +8,9 @@ import "./lol.css";
 import "./lol-record.css";
 
 const DIVISIONS = [4, 3, 2, 1];
+const ROMAN = { 1: "I", 2: "II", 3: "III", 4: "IV" }; // ゲームと同じ表記
 
-const rankName = (r) => `${TIERS[tierIndex(r)]?.[1] ?? r.tier}${r.division ?? ""}`;
+const rankName = (r) => `${TIERS[tierIndex(r)]?.[1] ?? r.tier} ${ROMAN[r.division] ?? ""}`.trim();
 // 段位の高さ (並べる用)
 const rankOrder = (r) => tierIndex(r) * 4 + (r.division ? 4 - r.division : 0);
 
@@ -175,7 +176,7 @@ function RecordForm({ onAdd }) {
   const [division, setDivision] = useState(4);
   const [day, setDay] = useState(today);
   const [saving, setSaving] = useState(false);
-  const apex = tierIndex({ tier }) >= APEX; // マスター以上は 4〜1 がない
+  const apex = tierIndex({ tier }) >= APEX; // マスター以上は IV〜I がない
   return (
     <form
       className="card rec-form"
@@ -208,7 +209,7 @@ function RecordForm({ onAdd }) {
         >
           {DIVISIONS.map((d) => (
             <option key={d} value={d}>
-              {d}
+              {ROMAN[d]}
             </option>
           ))}
         </select>
@@ -243,7 +244,7 @@ function RecordTable({ records, onRemove }) {
             <th scope="row">
               <span className="rec-rank">
                 <TierIcon tier={g.records[0].tier} />
-                {g.records[0].division}
+                {ROMAN[g.records[0].division]}
               </span>
             </th>
             <td>{g.records.length}回</td>
