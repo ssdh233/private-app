@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type Reading, readScreenshot } from "./read-screenshot";
 
 type Entry = {
@@ -15,18 +15,17 @@ type Entry = {
 
 const kb = (bytes: number) => `${Math.round(bytes / 1024).toLocaleString()}KB`;
 
-/** Trial page: pick screenshots of result screens and see what is read from them. Nothing is saved or sent. */
+/** Trial page: pick or paste screenshots of result screens and see what is read from them. Nothing is saved or sent. */
 export function TaikoReader() {
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [busy, setBusy] = useState(false);
+  const busy = entries.some((e) => !e.reading && !e.error);
 
-  const read = async (files: File[]) => {
+  const read = useCallback(async (files: File[]) => {
     const added = files.map((file) => ({ file, id: crypto.randomUUID() }));
     setEntries((prev) => [...added.map(({ file, id }) => ({ id, name: file.name, originalSize: file.size })), ...prev]);
     const patch = (id: string, p: Partial<Entry>) =>
       setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...p } : e)));
 
-    setBusy(true);
     for (const { file, id } of added) {
       try {
         const shot = await readScreenshot(file);
@@ -36,22 +35,29 @@ export function TaikoReader() {
         patch(id, { error: e instanceof Error ? e.message : String(e) });
       }
     }
-    setBusy(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      if (!files.length) return;
+      e.preventDefault();
+      read(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [read]);
 
   return (
     <>
       <label
-        className={`inline-block rounded-md bg-[#257de0] px-3 py-1 text-sm font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 dark:bg-[#338ced] ${
-          busy ? "opacity-50" : "cursor-pointer hover:opacity-90"
-        }`}
+        className="inline-block cursor-pointer rounded-md bg-[#257de0] px-3 py-1 text-sm font-semibold text-white focus-within:outline-2 focus-within:outline-offset-2 hover:opacity-90 dark:bg-[#338ced]"
       >
-        {busy ? "読み取り中…" : "スクショを選ぶ"}
+        スクショを選ぶ
         <input
           type="file"
           accept="image/*"
           multiple
-          disabled={busy}
           className="sr-only"
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
@@ -60,6 +66,7 @@ export function TaikoReader() {
           }}
         />
       </label>
+      <span className="ml-3 text-sm text-neutral-500">{busy ? "読み取り中…" : "または Ctrl+V で貼り付け"}</span>
       <p className="mt-2 text-xs text-neutral-500">お試し版：読み取るだけで、まだ保存されません</p>
 
       <ul className="mt-4 flex flex-col gap-4">
