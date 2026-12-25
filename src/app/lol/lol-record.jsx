@@ -186,6 +186,7 @@ function RecordForm({ onAdd }) {
   const [tier, setTier] = useState("GOLD");
   const [division, setDivision] = useState(4);
   const [day, setDay] = useState(today);
+  const [noDay, setNoDay] = useState(false); // 日付のない記録 (??? と出す)
   const [saving, setSaving] = useState(false);
   const apex = tierIndex({ tier }) >= APEX; // マスター以上は IV〜I がない
   return (
@@ -193,9 +194,9 @@ function RecordForm({ onAdd }) {
       className="card rec-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (saving || !day) return;
+        if (saving || !(day || noDay)) return;
         setSaving(true);
-        await onAdd({ tier, division: apex ? null : division, reached_on: day });
+        await onAdd({ tier, division: apex ? null : division, reached_on: noDay ? null : day });
         setSaving(false);
       }}
     >
@@ -228,10 +229,15 @@ function RecordForm({ onAdd }) {
       <input
         type="date"
         value={day}
+        disabled={noDay}
         onChange={(e) => setDay(e.target.value)}
         aria-label="到達した日"
       />
-      <button className="primary" disabled={saving || !day}>
+      <label className="rec-no-day">
+        <input type="checkbox" checked={noDay} onChange={(e) => setNoDay(e.target.checked)} />
+        日付なし
+      </label>
+      <button className="primary" disabled={saving || !(day || noDay)}>
         記録する
       </button>
     </form>

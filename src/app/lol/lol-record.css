@@ -90,3 +90,12 @@
   background: transparent;
   border-color: transparent;
 }
+.lol-root .rec-form input:disabled {
+  opacity: 0.4;
+}
+.lol-root .rec-no-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
