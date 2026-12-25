@@ -23,7 +23,7 @@ export function compareGameTime(a, b) {
 }
 
 // OP.GG のポジション
-const REVIEW_POSITION = { mid: "MID", jg: "JUNGLE" };
+export const REVIEW_POSITION = { mid: "MID", jg: "JUNGLE" };
 
 // ロールの一般的なメモ (自チャンプを隠したもの) か
 // MID / JUNGLE 以外の試合 (ARAM など) のものは両方のロールに出す

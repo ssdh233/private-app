@@ -3,12 +3,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea, MenuButton, ROLE_LABEL } from "./lol-pick";
+import { POOL, championId } from "./pool.mjs";
 import { RIOT_ID, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
 import {
   OppLabel,
   REVIEW_INTERVAL,
+  REVIEW_POSITION,
   compareGameTime,
   groupByOpp,
   isDue,
@@ -45,23 +47,43 @@ function splitTime(t) {
 }
 const joinTime = ({ min, sec }) => (min || sec ? `${min || "0"}:${sec.padStart(2, "0")}` : "");
 
-// 振り返りのまとまり (lol pick のメモと同じ分け方): 自チャンプを隠したメモはロールごとのメイン、
-// それ以外は自チャンプごと。チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない
-function reviewGroups(memos, all) {
+const ROLES = Object.keys(ROLE_LABEL);
+
+// 自チャンプのロール: pick のプールにあればそのロール。なければメモの試合で多いほうのポジション
+// どちらでもわからないもの (ARAM だけのチャンプ・次の試合) は null = 両方のタブに出す
+function champRole(champ, champs, all) {
+  const id = champs[champ]?.id;
+  const pooled = ROLES.find((r) => POOL[r].some((name) => championId(name) === id));
+  if (pooled) return pooled;
+  const count = (r) =>
+    all.filter((m) => m.champ === champ && m.position === REVIEW_POSITION[r]).length;
+  const best = ROLES.reduce((a, b) => (count(b) > count(a) ? b : a));
+  return count(best) > 0 ? best : null;
+}
+
+// 振り返りのまとまり: ロールごとに、メイン (自チャンプを隠したメモ) と自チャンプごとのメモ
+// チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない
+function reviewGroups(memos, all, champs) {
   const totals = new Map();
   for (const m of all) if (!m.hide_champ) totals.set(m.champ, (totals.get(m.champ) ?? 0) + 1);
-  const main = Object.keys(ROLE_LABEL).map((role) => ({
-    role,
-    memos: memos.filter((m) => isGeneralNoteOf(m, role)),
-  }));
   const byChamp = [...totals]
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
     .map(([champ]) => ({
       champ,
+      role: champRole(champ, champs, all),
       memos: memos.filter((m) => !m.hide_champ && m.champ === champ),
     }))
     .filter((g) => g.memos.length > 0);
-  return { main, byChamp };
+  return ROLES.map((role) => {
+    const main = memos.filter((m) => isGeneralNoteOf(m, role));
+    const own = byChamp.filter((g) => g.role === role || g.role === null);
+    return {
+      role,
+      main,
+      byChamp: own,
+      count: own.reduce((n, g) => n + g.memos.length, main.length),
+    };
+  });
 }
 
 // ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
@@ -404,15 +426,14 @@ function Fold({ as: Heading, headingClass, className, title, count, open, onTogg
   );
 }
 
-// 振り返りの一覧: メイン (MID / JUNGLE のタブ) → 自チャンプごと。それぞれの中は対面ごと
+// 振り返りの一覧: MID / JUNGLE のタブの中に、メイン → 自チャンプごと。それぞれの中は対面ごと
 function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps }) {
   const { champs } = itemProps;
-  const [role, setRole] = useState(Object.keys(ROLE_LABEL)[0]);
-  // 閉じているセクションのキー: "main" / "champ:<id>" / "<親>/<対面の id>"
+  const [role, setRole] = useState(ROLES[0]);
+  // 閉じているセクションのキー: "main:<ロール>" / "champ:<id>" / "<親>/<対面の id>"
   const [closed, setClosed] = useState(() => new Set());
-  const { main, byChamp } = reviewGroups(shown, memos ?? []);
-  // MID / JUNGLE の両方に出るメモは1回だけ数える
-  const mainCount = new Set(main.flatMap((g) => g.memos.map((m) => m.id))).size;
+  const groups = reviewGroups(shown, memos ?? [], champs);
+  const mainKey = (g) => `main:${g.role}`;
   const champKey = (g) => `champ:${g.champ}`;
 
   const foldProps = (key) => ({
@@ -453,6 +474,19 @@ function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps 
       </p>
       {shown.length > 0 ? (
         <>
+          <nav className="lol-tabs memo-tabs" role="tablist">
+            {groups.map((g) => (
+              <button
+                key={g.role}
+                role="tab"
+                aria-selected={role === g.role}
+                className={role === g.role ? "active" : undefined}
+                onClick={() => setRole(g.role)}
+              >
+                {ROLE_LABEL[g.role]} ({g.count})
+              </button>
+            ))}
+          </nav>
           <div className="stat-toolbar">
             <button className="link-button" onClick={() => setClosed(new Set())}>
               すべて開く
@@ -460,54 +494,40 @@ function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps 
             <button
               className="link-button"
               // 一番上のセクションだけ閉じる (1つ開けばその中のメモがすぐ見える)
-              onClick={() => setClosed(new Set(["main", ...byChamp.map(champKey)]))}
+              onClick={() =>
+                setClosed(new Set(groups.flatMap((g) => [mainKey(g), ...g.byChamp.map(champKey)])))
+              }
             >
               すべて閉じる
             </button>
           </div>
-          {mainCount > 0 && (
-            <Fold
-              as="h2"
-              headingClass="section-title"
-              title="メイン"
-              count={mainCount}
-              {...foldProps("main")}
-            >
-              <nav className="lol-tabs memo-tabs" role="tablist">
-                {main.map((g) => (
-                  <button
-                    key={g.role}
-                    role="tab"
-                    aria-selected={role === g.role}
-                    className={role === g.role ? "active" : undefined}
-                    onClick={() => setRole(g.role)}
-                  >
-                    {ROLE_LABEL[g.role]} ({g.memos.length})
-                  </button>
-                ))}
-              </nav>
-              {main.map((g) => (
-                <div key={g.role} role="tabpanel" hidden={role !== g.role}>
-                  {g.memos.length > 0 ? (
-                    oppSections(g.role, g.memos)
-                  ) : (
-                    <p className="label">メモはありません</p>
-                  )}
-                </div>
+          {groups.map((g) => (
+            <div key={g.role} role="tabpanel" hidden={role !== g.role}>
+              {g.count === 0 && <p className="label">メモはありません</p>}
+              {g.main.length > 0 && (
+                <Fold
+                  as="h2"
+                  headingClass="section-title"
+                  title="メイン"
+                  count={g.main.length}
+                  {...foldProps(mainKey(g))}
+                >
+                  {oppSections(mainKey(g), g.main)}
+                </Fold>
+              )}
+              {g.byChamp.map((c) => (
+                <Fold
+                  key={c.champ}
+                  as="h2"
+                  headingClass="section-title"
+                  title={c.champ ? <Champ champ={champs[c.champ]} /> : "次の試合"}
+                  count={c.memos.length}
+                  {...foldProps(champKey(c))}
+                >
+                  {oppSections(champKey(c), c.memos)}
+                </Fold>
               ))}
-            </Fold>
-          )}
-          {byChamp.map((g) => (
-            <Fold
-              key={g.champ}
-              as="h2"
-              headingClass="section-title"
-              title={g.champ ? <Champ champ={champs[g.champ]} /> : "次の試合"}
-              count={g.memos.length}
-              {...foldProps(champKey(g))}
-            >
-              {oppSections(champKey(g), g.memos)}
-            </Fold>
+            </div>
           ))}
         </>
       ) : (
