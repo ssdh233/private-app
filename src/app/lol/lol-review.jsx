@@ -2,11 +2,18 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
-import { AutoTextarea, MenuButton } from "./lol-pick";
+import { AutoTextarea, MenuButton, ROLE_LABEL } from "./lol-pick";
 import { RIOT_ID, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
-import { REVIEW_INTERVAL, compareGameTime, isDue } from "./review-notes";
+import {
+  OppTitle,
+  REVIEW_INTERVAL,
+  compareGameTime,
+  groupByOpp,
+  isDue,
+  isGeneralNoteOf,
+} from "./review-notes";
 import "./lol.css";
 import "./lol-review.css";
 
@@ -38,11 +45,24 @@ function splitTime(t) {
 }
 const joinTime = ({ min, sec }) => (min || sec ? `${min || "0"}:${sec.padStart(2, "0")}` : "");
 
-// 振り返り: 書いて3日たったメモ (アーカイブするまで3日ごと)。古い順
-function dueMemos(memos, now) {
-  return (memos ?? [])
-    .filter((m) => isDue(m, now))
-    .sort((a, b) => Date.parse(a.review_at) - Date.parse(b.review_at));
+// 振り返りのまとまり (lol pick のメモと同じ分け方): 自チャンプを隠したメモはロールごとのメイン、
+// それ以外は自チャンプごと。チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない
+function reviewGroups(memos, all) {
+  const totals = new Map();
+  for (const m of all) if (!m.hide_champ) totals.set(m.champ, (totals.get(m.champ) ?? 0) + 1);
+  const main = Object.keys(ROLE_LABEL).map((role) => ({
+    key: role,
+    role,
+    memos: memos.filter((m) => isGeneralNoteOf(m, role)),
+  }));
+  const byChamp = [...totals]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .map(([champ]) => ({
+      key: champ,
+      champ,
+      memos: memos.filter((m) => !m.hide_champ && m.champ === champ),
+    }));
+  return [...main, ...byChamp].filter((g) => g.memos.length > 0);
 }
 
 // ジャンルの候補: これまでのメモ (アーカイブ含む) で使ったもの。よく使う順
@@ -84,6 +104,8 @@ export function LolReview() {
   const [now] = useState(() => Date.now());
   // 画面: add (試合を選んでメモを追加) / review (振り返り)
   const [view, setView] = useState("add");
+  // 振り返り画面: 時期が来たメモだけ / すべて
+  const [dueOnly, setDueOnly] = useState(true);
   const [openGame, setOpenGame] = useState(null);
 
   // 試合は lane と共通のデータ (保存済み)。「更新」で OP.GG から新しい試合を取る
@@ -157,12 +179,21 @@ export function LolReview() {
   }, [memos, allGames, update]);
   const pendingMemos = visible.filter(isPending);
   const pendingOpen = openGame === PENDING;
-  const due = dueMemos(memos, now);
+  const due = (memos ?? []).filter((m) => isDue(m, now));
 
   const gamesById = useMemo(() => new Map((allGames ?? []).map((g) => [g.id, g])), [allGames]);
   const itemProps = { genres, champs, gamesById, update, remove, now };
   const games = (allGames ?? []).slice(0, shown);
   const hasMore = (allGames?.length ?? 0) > shown;
+  const archivedToggle = (
+    <button
+      className={showArchived ? "toggle-on" : ""}
+      aria-pressed={showArchived}
+      onClick={() => setShowArchived((v) => !v)}
+    >
+      アーカイブも表示 ({archivedCount})
+    </button>
+  );
 
   return (
     <main className="stat-main">
@@ -188,13 +219,33 @@ export function LolReview() {
       {memoError && <p className="review-error">メモのエラー: {memoError}</p>}
 
       {view === "review" ? (
-        <ReviewDueList
-          due={due}
-          memos={memos}
-          signedOut={signedOut}
-          memoError={memoError}
-          {...itemProps}
-        />
+        <>
+          <div className="stat-toolbar review-toolbar">
+            <button
+              className={dueOnly ? "toggle-on" : ""}
+              aria-pressed={dueOnly}
+              onClick={() => setDueOnly(true)}
+            >
+              振り返りのみ ({due.length})
+            </button>
+            <button
+              className={dueOnly ? "" : "toggle-on"}
+              aria-pressed={!dueOnly}
+              onClick={() => setDueOnly(false)}
+            >
+              すべて表示 ({visible.length})
+            </button>
+            {!dueOnly && archivedToggle}
+          </div>
+          <ReviewList
+            shown={dueOnly ? due : visible}
+            dueOnly={dueOnly}
+            memos={memos}
+            signedOut={signedOut}
+            memoError={memoError}
+            {...itemProps}
+          />
+        </>
       ) : (
         <>
           <div className="stat-toolbar">
@@ -204,13 +255,7 @@ export function LolReview() {
             <button onClick={() => sync({ all: true })} disabled={loading || syncing}>
               全部更新
             </button>
-            <button
-              className={showArchived ? "toggle-on" : ""}
-              aria-pressed={showArchived}
-              onClick={() => setShowArchived((v) => !v)}
-            >
-              アーカイブも表示 ({archivedCount})
-            </button>
+            {archivedToggle}
           </div>
           <section>
             <h2>試合</h2>
@@ -344,31 +389,54 @@ export function LolReview() {
   );
 }
 
-// 振り返りの一覧
-function ReviewDueList({ due, memos, signedOut, memoError, ...itemProps }) {
+// 振り返りの一覧: メイン (MID / JUNGLE) → 自チャンプごと。それぞれの中は対面ごと
+function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps }) {
+  const { champs } = itemProps;
+  const groups = reviewGroups(shown, memos ?? []);
   return (
-    <section>
+    <div>
       <p className="label" style={{ margin: "0 0 8px" }}>
         書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後にもう一度
       </p>
-      {due.length > 0 ? (
-        <ul className="review-memos">
-          {due.map((m) => (
-            <MemoItem key={m.id} m={m} showGame {...itemProps} />
-          ))}
-        </ul>
+      {groups.length > 0 ? (
+        groups.map((g) => (
+          <section key={g.key}>
+            <h2 className="section-title">
+              {g.role ? (
+                `メイン ${ROLE_LABEL[g.role]}`
+              ) : g.champ ? (
+                <Champ champ={champs[g.champ]} />
+              ) : (
+                "次の試合"
+              )}
+              <span className="label">({g.memos.length})</span>
+            </h2>
+            {groupByOpp(g.memos).map((o) => (
+              <section key={o.opp ?? "general"} className="review-notes-group">
+                <OppTitle opp={o.opp} champs={champs} />
+                <ul className="review-memos">
+                  {o.memos.map((m) => (
+                    <MemoItem key={m.id} m={m} grouped {...itemProps} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </section>
+        ))
       ) : (
         <p className="label">
           {signedOut
             ? "メモを使うにはログインしてください"
             : memos
-              ? "今振り返るメモはありません"
+              ? dueOnly
+                ? "今振り返るメモはありません"
+                : "メモはありません"
               : memoError
                 ? "メモを読み込めませんでした"
                 : "読み込み中…"}
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -474,6 +542,7 @@ function scopeLabel(m) {
   return null;
 }
 
+// grouped: 振り返りの一覧の中 (対戦は見出しにあるので、試合の日時と勝敗だけ出す)
 function MemoItem({
   m,
   genres,
@@ -481,7 +550,7 @@ function MemoItem({
   gamesById,
   update,
   remove,
-  showGame,
+  grouped,
   now,
   autoEdit,
   onAutoEdit,
@@ -511,20 +580,12 @@ function MemoItem({
         {/* 編集中はフォームが見出しごと編集にする */}
         {!editing && (
           <div className="review-meta">
-            {showGame ? (
-              <Matchup
-                champs={champs}
-                champ={m.champ}
-                opp={memoOpp(m)}
-                hideChamp={m.hide_champ}
-                hideOpp={m.hide_opp}
-              />
-            ) : (
-              scopeLabel(m) && <span className="review-general">{scopeLabel(m)}</span>
+            {!grouped && scopeLabel(m) && (
+              <span className="review-general">{scopeLabel(m)}</span>
             )}
             {m.game_time && <b className="review-time">{m.game_time}</b>}
             <span className="review-genre">{m.genre}</span>
-            {showGame && (
+            {grouped && (
               <span className="sub">
                 {formatDate(m.game_at)}{" "}
                 {isPending(m) ? (

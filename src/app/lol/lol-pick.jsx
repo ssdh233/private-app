@@ -9,7 +9,7 @@ import { fetchAllCountersFromApi } from "./opgg.mjs";
 import { useLolSync } from "./use-lol-sync";
 import { useReviewMemos } from "./use-review-memos";
 import { fetchChampions } from "./summoner";
-import { ReviewNotesList, isDue } from "./review-notes";
+import { ReviewNotesList, isDue, isGeneralNoteOf } from "./review-notes";
 import "./lol.css";
 
 const COUNTERS_STORAGE_KEY = "lol-pick-counters";
@@ -76,7 +76,7 @@ const buildUrl = (role, name) =>
   }`;
 
 const PICK_COUNT = { mid: 5, jg: 3 };
-const ROLE_LABEL = { mid: "MID", jg: "JUNGLE" };
+export const ROLE_LABEL = { mid: "MID", jg: "JUNGLE" };
 const STORAGE_KEY = "lol-pick";
 const PICK_COOLDOWN_MS = 30 * 60 * 1000;
 const formatDuration = (ms) => {
@@ -88,8 +88,6 @@ const key = (role, name) => `${role}:${name}`;
 // ロールごとのメインメモ。以前はロール共通の "main" だけだった (MID のメモとして引き継ぐ)
 const LEGACY_MAIN_MEMO_KEY = "main";
 const mainMemoKey = (role) => `main:${role}`;
-// review のメモの position (OP.GG) とロールの対応
-const REVIEW_POSITION = { mid: "MID", jg: "JUNGLE" };
 
 const genId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -387,14 +385,7 @@ export function LolPick() {
   // review のメモ (アーカイブしたもの = 把握済みは除く)
   // 自チャンプを隠したメモは一般的なメモとしてロールのメモへ、それ以外はそのチャンピオンのメモへ
   const openNotes = (reviewMemos ?? []).filter((m) => !m.archived);
-  // ロールの一般的なメモ。MID / JUNGLE 以外の試合 (ARAM など) のものは両方に出す
-  const generalNotesOf = (role) =>
-    openNotes.filter(
-      (m) =>
-        m.hide_champ &&
-        (m.position === REVIEW_POSITION[role] ||
-          !Object.values(REVIEW_POSITION).includes(m.position))
-    );
+  const generalNotesOf = (role) => openNotes.filter((m) => isGeneralNoteOf(m, role));
   const roles = Object.keys(POOL);
   // メモボタン・タブの件数 (自分のメモ + review の一般的なメモ。両ロールに出るものは1回だけ数える)
   const mainMemoCount = (rs) =>

@@ -22,10 +22,19 @@ export function compareGameTime(a, b) {
   return x === y ? Date.parse(a.created_at) - Date.parse(b.created_at) : x - y;
 }
 
-// lol pick で見る review のメモ。アーカイブしていない (= まだ把握できていない) ものだけ渡す
-// 対面ごとにまとめる。対面を隠したメモ・対面のない試合のメモは「全般」
+// OP.GG のポジション
+const REVIEW_POSITION = { mid: "MID", jg: "JUNGLE" };
+
+// ロールの一般的なメモ (自チャンプを隠したもの) か
+// MID / JUNGLE 以外の試合 (ARAM など) のものは両方のロールに出す
+export const isGeneralNoteOf = (m, role) =>
+  m.hide_champ &&
+  (m.position === REVIEW_POSITION[role] ||
+    !Object.values(REVIEW_POSITION).includes(m.position));
+
+// メモを対面ごとにまとめる。対面を隠したメモ・対面のない試合のメモは「全般」
 // priorityOpps (いま入力中の対面) のまとまりを全般の次に出し、残りはメモの多い順
-function groupByOpp(memos, priorityOpps) {
+export function groupByOpp(memos, priorityOpps = []) {
   const groups = new Map();
   for (const m of memos) {
     const opp = m.hide_opp || m.opp == null ? null : m.opp;
@@ -45,7 +54,24 @@ function groupByOpp(memos, priorityOpps) {
     .sort((a, b) => rank(a.opp) - rank(b.opp) || b.memos.length - a.memos.length);
 }
 
-// lol pick のメモのポップアップの中に出す、review のメモ。「編集」は review タブのそのメモへのリンク
+// まとまりの見出し: 「全般」か「vs 対面」
+export function OppTitle({ opp, champs, children }) {
+  return (
+    <h3 className="review-notes-title">
+      {opp === null ? (
+        "全般"
+      ) : (
+        <>
+          <span className="sub">vs</span>
+          <Champ champ={champs[opp]} />
+          {children}
+        </>
+      )}
+    </h3>
+  );
+}
+
+// lol pick のメモのポップアップの中に出す、review のメモ (アーカイブしていないものだけ渡す)。「編集」は review タブのそのメモへのリンク
 // 振り返りの時期が来たメモにはマークと「アーカイブ」「また3日後」を出す (onUpdate があるとき)
 export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdate }) {
   if (!memos.length) return null;
@@ -57,17 +83,9 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdat
       </p>
       {groups.map((g) => (
     <section key={g.opp ?? "general"} className="review-notes-group">
-      <h3 className="review-notes-title">
-        {g.opp === null ? (
-          "全般"
-        ) : (
-          <>
-            <span className="sub">vs</span>
-            <Champ champ={champs[g.opp]} />
-            {priorityOpps.includes(g.opp) && <span className="review-general">対面中</span>}
-          </>
-        )}
-      </h3>
+      <OppTitle opp={g.opp} champs={champs}>
+        {priorityOpps.includes(g.opp) && <span className="review-general">対面中</span>}
+      </OppTitle>
       <ul className="review-memos">
         {g.memos.map((m) => {
           const due = onUpdate && now != null && isDue(m, now);

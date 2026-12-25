@@ -267,3 +267,8 @@
   font-size: 12px;
   color: #8ab4f8;
 }
+/* 振り返り画面: 振り返りのみ / すべて表示 */
+.lol-root .review-toolbar {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
