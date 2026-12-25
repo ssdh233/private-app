@@ -37,8 +37,8 @@ export function RecordList() {
               <span className="w-full text-xs text-neutral-500">
                 {[
                   best.genre,
-                  `${best.difficulty ?? ""}${best.level ? `★${best.level}` : ""}`,
-                  best.shinuchi ? "真打" : "真打なし",
+                  // Nearly everything is played on おに, so only the others are named.
+                  `${best.difficulty === "おに" ? "" : (best.difficulty ?? "")}${best.level ? `★${best.level}` : ""}`,
                   formatTime(best.played_at),
                 ]
                   .filter(Boolean)
@@ -152,7 +152,7 @@ function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged
       ) : (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="mr-auto text-xs text-neutral-500">
-            スコア{r.score.toLocaleString()}・良{r.ryou ?? "?"}・最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}・
+            {r.shinuchi ? "真打" : "真打なし"}・スコア{r.score.toLocaleString()}・良{r.ryou ?? "?"}・最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}・
             {formatTime(r.played_at)}
           </span>
           <button
