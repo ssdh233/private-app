@@ -5,6 +5,7 @@ import { basePath } from "@/lib/base-path";
 import { callFunction } from "@/lib/call-function";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
+import { titleKey } from "./group";
 
 export const DIFFICULTIES = ["かんたん", "ふつう", "むずかしい", "おに", "おに（裏）"];
 
@@ -128,12 +129,6 @@ export function useRecords() {
   return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error, reload };
 }
 
-/** Full/half width, case and spaces do not matter. */
-const sameTitle = (a: string, b: string) => {
-  const key = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s/g, "");
-  return key(a) === key(b);
-};
-
 /** The ★ last saved for the same song and difficulty. records: newest first. */
 export const findLevel = (records: TaikoRecord[], title: string, difficulty: string) =>
-  records.find((r) => r.level !== null && r.difficulty === difficulty && sameTitle(r.title, title))?.level ?? null;
+  records.find((r) => r.level !== null && r.difficulty === difficulty && titleKey(r.title) === titleKey(title))?.level ?? null;

@@ -1,0 +1,25 @@
+import type { TaikoRecord } from "./use-taiko";
+
+/** Titles are compared without full/half width, case and spaces. */
+export const titleKey = (title: string) => title.normalize("NFKC").toLowerCase().replace(/\s/g, "");
+
+/** 可 with 1 不可 counted as 2 可: the fewer the better. Results with an unknown count go last. */
+export const kaCount = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
+  r.ka === null || r.fuka === null ? Infinity : r.ka + 2 * r.fuka;
+
+const byKa = (a: TaikoRecord, b: TaikoRecord) => {
+  const [x, y] = [kaCount(a), kaCount(b)];
+  return x === y ? b.score - a.score : x < y ? -1 : 1;
+};
+
+/** Results of the same song and difficulty together, each best first; the groups stay in the order given. */
+export function groupRecords(records: TaikoRecord[]): TaikoRecord[][] {
+  const groups = new Map<string, TaikoRecord[]>();
+  for (const r of records) {
+    const key = `${titleKey(r.title)}|${r.difficulty}`;
+    const group = groups.get(key);
+    if (group) group.push(r);
+    else groups.set(key, [r]);
+  }
+  return [...groups.values()].map((g) => g.sort(byKa));
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { groupRecords, kaCount } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
 import { formatTime, SignInPrompt } from "../taiko-nav";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
@@ -9,7 +10,9 @@ const BUTTON = "rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-
 
 export function RecordList() {
   const { signedOut, records, error, reload } = useRecords();
+  /** The result shown in detail; its song is the one that is open. */
   const [openId, setOpenId] = useState<string | null>(null);
+  const groups = useMemo(() => groupRecords(records ?? []), [records]);
 
   if (signedOut) return <SignInPrompt />;
   if (error) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
@@ -18,32 +21,76 @@ export function RecordList() {
 
   return (
     <ul className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
-      {records.map((r) => (
-        <li key={r.id}>
-          <button
-            type="button"
-            aria-expanded={openId === r.id}
-            onClick={() => setOpenId(openId === r.id ? null : r.id)}
-            className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
-          >
-            <span className="min-w-0 flex-1 truncate font-semibold">{r.title}</span>
-            <span className="font-semibold tabular-nums">{r.score.toLocaleString()}</span>
-            <span className="w-full text-xs text-neutral-500">
-              {[
-                r.genre,
-                `${r.difficulty ?? ""}${r.level ? `★${r.level}` : ""}`,
-                `良${r.ryou ?? "?"} 可${r.ka ?? "?"} 不可${r.fuka ?? "?"}`,
-                r.shinuchi ? "真打" : "真打なし",
-                formatTime(r.played_at),
-              ]
-                .filter(Boolean)
-                .join("・")}
-            </span>
-          </button>
-          {openId === r.id && <RecordDetail record={r} onChanged={reload} />}
-        </li>
-      ))}
+      {groups.map((group) => {
+        const best = group[0];
+        const open = group.find((r) => r.id === openId);
+        return (
+          <li key={best.id}>
+            <button
+              type="button"
+              aria-expanded={!!open}
+              onClick={() => setOpenId(open ? null : best.id)}
+              className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
+            >
+              <span className="min-w-0 flex-1 truncate font-semibold">{best.title}</span>
+              <span className="font-semibold tabular-nums">{best.score.toLocaleString()}</span>
+              <span className="w-full text-xs text-neutral-500">
+                {[
+                  best.genre,
+                  `${best.difficulty ?? ""}${best.level ? `★${best.level}` : ""}`,
+                  counts(best),
+                  best.shinuchi ? "真打" : "真打なし",
+                  formatTime(best.played_at),
+                ]
+                  .filter(Boolean)
+                  .join("・")}
+              </span>
+            </button>
+            {open && (
+              <>
+                {group.length > 1 && <GroupResults group={group} openId={open.id} onOpen={setOpenId} />}
+                <RecordDetail key={open.id} record={open} onChanged={reload} />
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+const counts = (r: TaikoRecord) => `良${r.ryou ?? "?"} 可${r.ka ?? "?"} 不可${r.fuka ?? "?"}`;
+
+/** Every result of one song, best first; the one shown below is marked. */
+function GroupResults({
+  group,
+  openId,
+  onOpen,
+}: {
+  group: TaikoRecord[];
+  openId: string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <ol className="mb-2 px-1 text-xs">
+      {group.map((r) => {
+        const ka = kaCount(r);
+        const text = `可換算${ka === Infinity ? "?" : ka}（${counts(r)}）・${r.score.toLocaleString()}・${formatTime(r.played_at)}`;
+        return (
+          <li key={r.id} className="py-0.5">
+            {r.id === openId ? (
+              <span aria-current="true" className="font-semibold">
+                ▶ {text}
+              </span>
+            ) : (
+              <button type="button" onClick={() => onOpen(r.id)} className="text-left underline underline-offset-4">
+                {text}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
