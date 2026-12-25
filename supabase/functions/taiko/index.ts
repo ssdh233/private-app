@@ -17,6 +17,17 @@ const FOLDER_NAME = "太鼓の達人";
 const FOLDER_TYPE = "application/vnd.google-apps.folder";
 /** The page sends a few hundred KB; anything far above that is a mistake. */
 const MAX_BASE64_LENGTH = 4_000_000;
+// Keep in step with src/app/taiko/genres.ts.
+const GENRES = [
+  "ポップス",
+  "キッズ",
+  "アニメ",
+  "ボーカロイド™曲",
+  "ゲームミュージック",
+  "バラエティ",
+  "クラシック",
+  "ナムコオリジナル",
+];
 const DIFFICULTIES = ["かんたん", "ふつう", "むずかしい", "おに", "おに（裏）"];
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -152,12 +163,21 @@ function parseRecord(r: Record<string, unknown>) {
   const title = typeof r.title === "string" ? r.title.trim().slice(0, 200) : "";
   if (!title) throw new UserError("曲名がありません");
   if (r.difficulty !== null && !DIFFICULTIES.includes(r.difficulty as string)) throw new UserError("難易度が正しくありません");
+  // A page still open from before these two existed does not send them.
+  const genre = r.genre ?? null;
+  if (genre !== null && !GENRES.includes(genre as string)) throw new UserError("ジャンルが正しくありません");
+  const level = r.level ?? null;
+  if (level !== null && !(Number.isInteger(level) && (level as number) >= 1 && (level as number) <= 10)) {
+    throw new UserError("★の数が正しくありません");
+  }
   if (typeof r.shinuchi !== "boolean") throw new UserError("真打が正しくありません");
   const playedAt = new Date(r.played_at as string);
   if (isNaN(playedAt.getTime())) throw new UserError("日時が正しくありません");
   return {
     title,
+    genre: genre as string | null,
     difficulty: r.difficulty as string | null,
+    level: level as number | null,
     score: count("score", true)!,
     ryou: count("ryou"),
     ka: count("ka"),

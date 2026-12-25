@@ -1,10 +1,23 @@
 import type { Worker } from "tesseract.js";
-import { GAME_H, GAME_W, gameRects, type Numbers, type Pixels, recognize, type Samples, titleMask } from "./recognize";
+import { matchGenre } from "./genres";
+import {
+  GAME_H,
+  GAME_W,
+  gameRects,
+  GENRE,
+  type Numbers,
+  type Pixels,
+  recognize,
+  type Rect,
+  type Samples,
+  textMask,
+  TITLE,
+} from "./recognize";
 import samplesJson from "./samples.json";
 
 const samples = samplesJson as Samples;
 
-export type Reading = Numbers & { title: string };
+export type Reading = Numbers & { title: string; genre: string | null };
 /** image = the game screen alone, small enough to store many of. */
 export type Screenshot = { image: Blob; reading: Reading };
 
@@ -33,11 +46,14 @@ function newCanvas(w: number, h: number) {
   return { canvas, ctx };
 }
 
-async function readTitle(game: Pixels) {
-  const mask = titleMask(game);
+/** scale: small letters are read better enlarged. */
+async function readText(game: Pixels, rect: Rect, scale: number) {
+  const mask = textMask(game, rect);
   const { canvas, ctx } = newCanvas(mask.width, mask.height);
   ctx.putImageData(new ImageData(new Uint8ClampedArray(mask.data), mask.width, mask.height), 0, 0);
-  const { data } = await (await ocrWorker()).recognize(canvas);
+  const big = newCanvas(mask.width * scale, mask.height * scale);
+  big.ctx.drawImage(canvas, 0, 0, big.canvas.width, big.canvas.height);
+  const { data } = await (await ocrWorker()).recognize(big.canvas);
   // The OCR puts spaces between Japanese characters; keep only those next to Latin ones.
   return data.text.trim().replace(/(?<=[^\x00-\x7f])\s+(?=[^\x00-\x7f])/g, "");
 }
@@ -59,7 +75,9 @@ export async function readScreenshot(file: Blob): Promise<Screenshot | null> {
       small.ctx.drawImage(canvas, 0, 0, small.canvas.width, small.canvas.height);
       const image = await new Promise<Blob | null>((ok) => small.canvas.toBlob(ok, "image/jpeg", JPEG_QUALITY));
       if (!image) throw new Error("画像を縮小できませんでした");
-      return { image, reading: { ...numbers, title: await readTitle(game) } };
+      const title = await readText(game, TITLE, 1);
+      const genre = matchGenre(await readText(game, GENRE, 3));
+      return { image, reading: { ...numbers, title, genre } };
     }
     return null;
   } finally {

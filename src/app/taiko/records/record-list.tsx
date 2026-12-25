@@ -27,7 +27,8 @@ export function RecordList() {
             <span className="font-semibold tabular-nums">{r.score.toLocaleString()}</span>
             <span className="w-full text-xs text-neutral-500">
               {[
-                r.difficulty,
+                r.genre,
+                `${r.difficulty ?? ""}${r.level ? `★${r.level}` : ""}`,
                 `良${r.ryou ?? "?"} 可${r.ka ?? "?"} 不可${r.fuka ?? "?"}`,
                 r.shinuchi ? "真打" : "真打なし",
                 formatTime(r.played_at),

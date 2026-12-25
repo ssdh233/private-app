@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GENRES } from "./genres";
 import type { NumberKey } from "./recognize";
 import { type Reading, readScreenshot } from "./read-screenshot";
 import { formatTime, SignInPrompt } from "./taiko-nav";
@@ -130,7 +131,7 @@ const NUMBERS: { key: NumberKey; label: string }[] = [
 ];
 
 const FIELD = "w-full rounded-md border bg-transparent px-2 py-1 dark:bg-neutral-950";
-/** Red = could not be read. */
+/** Red = could not be read, or still to be typed in. */
 const border = (missing: boolean) => (missing ? "border-red-600" : "border-neutral-300 dark:border-neutral-700");
 
 function Review({
@@ -153,6 +154,8 @@ function Review({
   const r = shot.reading;
   const [title, setTitle] = useState(r.title);
   const [difficulty, setDifficulty] = useState(r.difficulty ?? "");
+  const [genre, setGenre] = useState(r.genre ?? "");
+  const [level, setLevel] = useState("");
   const [shinuchi, setShinuchi] = useState(r.shinuchi);
   const [numbers, setNumbers] = useState(
     () => Object.fromEntries(NUMBERS.map(({ key }) => [key, r[key]?.toString() ?? ""])) as Record<NumberKey, string>,
@@ -167,7 +170,9 @@ function Review({
       await saveRecord(
         {
           title: title.trim(),
+          genre: genre || null,
           difficulty: difficulty || null,
+          level: level ? Number(level) : null,
           score: Number(numbers.score),
           ryou: value("ryou"),
           ka: value("ka"),
@@ -233,6 +238,26 @@ function Review({
             <option value="">不明</option>
             {DIFFICULTIES.map((d) => (
               <option key={d}>{d}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="text-neutral-500">★の数</span>
+          <select value={level} onChange={(e) => setLevel(e.target.value)} className={`${FIELD} ${border(!level)}`}>
+            <option value="">未入力</option>
+            {Array.from({ length: 10 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                ★{i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="text-neutral-500">ジャンル</span>
+          <select value={genre} onChange={(e) => setGenre(e.target.value)} className={`${FIELD} ${border(!genre)}`}>
+            <option value="">不明</option>
+            {GENRES.map((g) => (
+              <option key={g}>{g}</option>
             ))}
           </select>
         </label>

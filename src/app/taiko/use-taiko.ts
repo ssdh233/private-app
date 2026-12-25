@@ -11,7 +11,10 @@ export const DIFFICULTIES = ["かんたん", "ふつう", "むずかしい", "�
 /** What is saved. Keep in step with supabase/functions/taiko. */
 export type RecordInput = {
   title: string;
+  genre: string | null;
   difficulty: string | null;
+  /** ★ 1–10, typed in. */
+  level: number | null;
   score: number;
   ryou: number | null;
   ka: number | null;
@@ -106,7 +109,7 @@ export function useRecords() {
     let cancelled = false;
     supabase
       .from("taiko_records")
-      .select("id, title, difficulty, score, ryou, ka, fuka, combo, renda, shinuchi, played_at")
+      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at")
       .order("played_at", { ascending: false })
       .then(({ data, error }) => {
         if (cancelled) return;

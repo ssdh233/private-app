@@ -24,6 +24,7 @@ export const NUMBERS = {
 export type NumberKey = keyof typeof NUMBERS;
 
 export const TITLE: Rect = { x: 960, y: 30, w: 900, h: 75 };
+export const GENRE: Rect = { x: 1550, y: 104, w: 260, h: 32 };
 export const SHINUCHI: Rect = { x: 1034, y: 534, w: 42, h: 42 };
 export const DIFFICULTY: Rect = { x: 530, y: 540, w: 156, h: 190 };
 
@@ -171,9 +172,8 @@ export function gameRects(width: number, height: number): Rect[] {
   return [Math.round((height - h) / 2), 0, height - h].map((y) => ({ x: 0, y, w: width, h }));
 }
 
-/** The title as black on white, for OCR. */
-export function titleMask(p: Pixels): Pixels {
-  const { x, y, w, h } = TITLE;
+/** White text (the title, the genre) as black on white, for OCR. */
+export function textMask(p: Pixels, { x, y, w, h }: Rect): Pixels {
   const data = new Uint8ClampedArray(w * h * 4).fill(255);
   for (let i = 0; i < w * h; i++) {
     const j = ((y + Math.floor(i / w)) * p.width + x + (i % w)) * 4;
