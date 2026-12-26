@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { sample } from "@/lib/sample";
-import { bestResults, kaColor, kaLabel } from "../group";
+import { bestResults, kaColor, kaCount, kaLabel } from "../group";
 import { bpmBin, type Chart, charts } from "../songs";
 import { type TaikoRecord, useRecords } from "../use-taiko";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
@@ -51,16 +51,31 @@ function Pick() {
   });
   const [dlc, setDlc] = useState(result?.dlc ?? true);
   const [deleted, setDeleted] = useState(result?.deleted ?? false);
+  const [skipPerfectChoice, setSkipPerfect] = useState(result?.skipPerfect ?? false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set(result?.bins));
   const [counts, setCounts] = useState<Record<number, number>>({ ...DEFAULT_COUNTS, ...result?.counts });
 
-  const pool = useMemo(() => charts.filter((c) => (dlc || !c.dlc) && (deleted || !c.deleted)), [dlc, deleted]);
+  // Signed out: records stays undefined, no results are shown and 全良 is not known.
+  const { signedOut, records, error: recordsError } = useRecords();
+  const bestOf = useMemo(() => {
+    const best = records && bestResults(records);
+    return best && ((c: Chart) => best(c.title, c.ura ? "おに（裏）" : "おに") ?? null);
+  }, [records]);
+  const isPerfect = useMemo(
+    () => (c: Chart) => {
+      const best = bestOf?.(c);
+      return !!best && kaCount(best) === 0;
+    },
+    [bestOf],
+  );
+  const skipPerfect = !signedOut && skipPerfectChoice;
+
+  const pool = useMemo(
+    () => charts.filter((c) => (dlc || !c.dlc) && (deleted || !c.deleted) && !(skipPerfect && isPerfect(c))),
+    [dlc, deleted, skipPerfect, isPerfect],
+  );
   const bins = useMemo(() => [...new Set(pool.map((c) => bpmBin(c.bpm)))].sort((a, b) => a - b), [pool]);
   const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
-
-  // Signed out: records stays undefined and no results are shown.
-  const { records, error: recordsError } = useRecords();
-  const bestOf = useMemo(() => records && bestResults(records), [records]);
 
   const updateResult = (next: LastPick) => {
     setResult(next);
@@ -79,6 +94,7 @@ function Pick() {
     updateResult({
       dlc,
       deleted,
+      skipPerfect,
       bins: [...selected],
       counts,
       groups: GROUPS.map(({ min, max }) => {
@@ -88,12 +104,16 @@ function Pick() {
     });
   };
 
+  // The candidates of a result group, without those that became 全良 since the pick.
+  const candidatesOf = (g: LastPick["groups"][number]) =>
+    result?.skipPerfect ? g.candidates.filter((id) => !isPerfect(byId.get(id)!)) : g.candidates;
+
   // Picks one group again from the candidates it had.
   const repick = (key: number) => {
     if (!result) return;
     updateResult({
       ...result,
-      groups: result.groups.map((g) => (g.key === key ? { ...g, picked: sample(g.candidates, counts[key]) } : g)),
+      groups: result.groups.map((g) => (g.key === key ? { ...g, picked: sample(candidatesOf(g), counts[key]) } : g)),
     });
   };
 
@@ -102,8 +122,8 @@ function Pick() {
   const changeCount = (key: number, delta: 1 | -1) => {
     const group = result?.groups.find((g) => g.key === key);
     if (!result || !group) return;
-    const { candidates, picked } = group;
-    const [changed] = sample(delta === 1 ? candidates.filter((id) => !picked.includes(id)) : picked, 1);
+    const { picked } = group;
+    const [changed] = sample(delta === 1 ? candidatesOf(group).filter((id) => !picked.includes(id)) : picked, 1);
     if (!changed) return;
     const nextPicked = delta === 1 ? [...picked, changed] : picked.filter((id) => id !== changed);
     const nextCounts = { ...counts, [key]: nextPicked.length };
@@ -116,7 +136,7 @@ function Pick() {
   };
 
   const chip = (active: boolean) =>
-    `rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors ${
+    `rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors disabled:opacity-40 ${
       active
         ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
         : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
@@ -134,6 +154,29 @@ function Pick() {
           </button>
           <button type="button" className={chip(deleted)} aria-pressed={deleted} onClick={() => setDeleted(!deleted)}>
             削除曲
+          </button>
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <p className="mb-2 text-sm">ベストリザルト</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="ベストリザルト">
+          <button
+            type="button"
+            className={chip(!skipPerfect)}
+            aria-pressed={!skipPerfect}
+            onClick={() => setSkipPerfect(false)}
+          >
+            すべて
+          </button>
+          <button
+            type="button"
+            className={chip(skipPerfect)}
+            aria-pressed={skipPerfect}
+            disabled={signedOut}
+            onClick={() => setSkipPerfect(true)}
+          >
+            全良以外
           </button>
         </div>
       </div>
@@ -158,7 +201,8 @@ function Pick() {
 
       <button
         type="button"
-        disabled={!bins.some((bin) => selected.has(bin))}
+        // 全良 is not known until the records are there.
+        disabled={!bins.some((bin) => selected.has(bin)) || (skipPerfect && !records)}
         onClick={pick}
         className="mb-6 rounded-md bg-[#257de0] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 dark:bg-[#338ced]"
       >
@@ -173,7 +217,8 @@ function Pick() {
           {result.groups.length === 0 && <p className="text-sm text-neutral-500">該当する譜面がありません</p>}
           <div className="flex flex-col gap-4">
             {result.groups.map((g) => {
-              const noMore = g.candidates.length <= g.picked.length;
+              const candidates = candidatesOf(g);
+              const noMore = candidates.every((id) => g.picked.includes(id));
               return (
                 <div key={g.key}>
                   <div className="mb-1 flex items-center gap-2">
@@ -204,7 +249,7 @@ function Pick() {
                       type="button"
                       onClick={() => repick(g.key)}
                       disabled={noMore}
-                      title={noMore ? "候補がこれ以上ありません" : `候補 ${g.candidates.length} 譜面から再抽選`}
+                      title={noMore ? "候補がこれ以上ありません" : `候補 ${candidates.length} 譜面から再抽選`}
                       className="rounded-md border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                     >
                       再抽選
@@ -218,7 +263,7 @@ function Pick() {
                         <ChartRow
                           key={c.id}
                           chart={c}
-                          best={bestOf && (bestOf(c.title, c.ura ? "おに（裏）" : "おに") ?? null)}
+                          best={bestOf?.(c)}
                         />
                       ))}
                   </ul>
