@@ -3,6 +3,7 @@ import Link from "next/link";
 const TABS = [
   { href: "/taiko", label: "追加", key: "add" },
   { href: "/taiko/records", label: "一覧", key: "records" },
+  { href: "/taiko/pick", label: "選曲", key: "pick" },
 ] as const;
 
 export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {

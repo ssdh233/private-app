@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { sample } from "@/lib/sample";
 import { useEditor } from "../edit-dialog";
 import { bpmBinLabel, bpmBinRange, songBin } from "../bpm-bin";
 import { SongRow } from "../song-row";
@@ -33,16 +34,6 @@ const groupOf = (s: Song) => GROUPS.find((g) => s.level >= g.min && s.level <= g
 const DEFAULT_COUNTS: Record<number, number> = Object.fromEntries(
   GROUPS.map((g) => [g.max, g.count]),
 );
-
-/** Up to n distinct random items of list. */
-function sample<T>(list: T[], n: number): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a.slice(0, n);
-}
 
 export function PickView() {
   const { songs, error, allTags, saveEdit } = useSongs();
