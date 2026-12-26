@@ -36,7 +36,7 @@ export function RecordList() {
               onClick={() => setOpenId(open ? null : best.id)}
               className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
             >
-              <span className="min-w-0 flex-1 truncate font-semibold">{best.title}</span>
+              <span className={`min-w-0 flex-1 truncate font-semibold ${kaColor(best)}`}>{best.title}</span>
               <span className={`font-semibold tabular-nums ${kaColor(best)}`}>{kaLabel(best)}</span>
               <span className="w-full text-xs text-neutral-500">
                 {[
