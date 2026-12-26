@@ -33,11 +33,11 @@ function bpm(cell) {
   return s;
 }
 
-/** "DL" in the first cell = DLC. */
-function isDlc(cell) {
-  const s = text(cell);
-  if (s !== "" && s !== "DL") throw new Error(`Unknown label: ${s}`);
-  return s === "DL";
+/** The first cell: "DL" = DLC, "隠" = hidden until unlocked, "*1" = a footnote (added by an update). */
+function labels(cell) {
+  const s = text(cell).replace(/^\*\d+$/, "");
+  if (!["", "DL", "隠"].includes(s)) throw new Error(`Unknown label: ${s}`);
+  return { dlc: s === "DL", hidden: s === "隠" };
 }
 
 function readTable(table) {
@@ -56,7 +56,7 @@ function readTable(table) {
         bpm: bpm(cells[2]),
         oni: level(cells[6]),
         ura: level(cells[7]),
-        dlc: isDlc(cells[0]),
+        ...labels(cells[0]),
         // Songs taken out of the game are pink.
         deleted: /background-color:\s*pink/.test(row),
       };

@@ -288,7 +288,7 @@ function ChartRow({ chart: c, best }: { chart: Chart; best: TaikoRecord | null |
           {c.ura && "（裏）"}
         </span>
         <span className="text-xs text-neutral-500">
-          {[c.genre, c.dlc && "DLC", c.deleted && "削除曲"].filter(Boolean).join("・")}
+          {[c.genre, c.dlc && "DLC", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
         </span>
       </span>
       <span className="shrink-0 text-right tabular-nums">

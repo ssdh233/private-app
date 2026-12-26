@@ -1,8 +1,18 @@
 import { titleKey } from "./group";
 import songsJson from "./songs.json";
 
-/** bpm: "141", or "114-119" when it changes. oni, ura: ★; null = no such chart. deleted: no longer in the game. */
-type Song = { title: string; bpm: string; oni: number | null; ura: number | null; dlc: boolean; deleted: boolean };
+/** bpm: "141", or "114-119" when it changes. oni, ura: ★; null = no such chart. */
+type Song = {
+  title: string;
+  bpm: string;
+  oni: number | null;
+  ura: number | null;
+  dlc: boolean;
+  /** Has to be unlocked first (隠し曲). */
+  hidden: boolean;
+  /** No longer in the game. */
+  deleted: boolean;
+};
 
 /** Made by scripts/taiko-songs.mjs; new songs are missing until it is run again. */
 const songs = new Map<string, Song & { genre: string }>();
@@ -27,10 +37,11 @@ export type Chart = {
   bpm: number;
   bpmText: string;
   dlc: boolean;
+  hidden: boolean;
   deleted: boolean;
 };
 
-export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, oni, ura, dlc, deleted }]) =>
+export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, oni, ura, dlc, hidden, deleted }]) =>
   [oni, ura].flatMap((level, i) =>
     level === null
       ? []
@@ -43,6 +54,7 @@ export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, on
           bpm: Math.max(...bpm.split("-").map(Number)),
           bpmText: bpm,
           dlc,
+          hidden,
           deleted,
         },
   ),
