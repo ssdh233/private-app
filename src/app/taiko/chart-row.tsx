@@ -1,0 +1,38 @@
+import { kaColor, kaLabel } from "./group";
+import type { Chart } from "./songs";
+import type { TaikoRecord } from "./use-taiko";
+
+/** best: null = not played yet, undefined = not known. note: shown after the title. */
+export function ChartRow({
+  chart: c,
+  best,
+  note,
+}: {
+  chart: Chart;
+  best: TaikoRecord | null | undefined;
+  note?: string;
+}) {
+  return (
+    <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
+      <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">
+          {c.title}
+          {c.ura && "（裏）"}
+          {note && <span className="ml-1 text-xs font-normal text-neutral-500">{note}</span>}
+        </span>
+        <span className="text-xs text-neutral-500">
+          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
+        </span>
+      </span>
+      <span className="shrink-0 text-right tabular-nums">
+        {best !== undefined && (
+          <span className={`block font-semibold ${best ? kaColor(best) : "text-neutral-500"}`}>
+            {best ? kaLabel(best) : "-"}
+          </span>
+        )}
+        <span className="text-xs text-neutral-500">BPM {c.bpmText}</span>
+      </span>
+    </li>
+  );
+}

@@ -114,5 +114,9 @@ export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, on
   ),
 );
 
+const byId = new Map(charts.map((c) => [c.id, c]));
+
+export const findChart = (title: string, ura: boolean) => byId.get(`${titleKey(title)}|${ura ? "ura" : "oni"}`);
+
 /** BPM bins centered on multiples of 10: 175–184 → 180. */
 export const bpmBin = (bpm: number) => Math.floor((bpm + 5) / 10) * 10;

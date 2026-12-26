@@ -2,9 +2,10 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { sample } from "@/lib/sample";
-import { bestResults, kaColor, kaCount, kaLabel } from "../group";
+import { ChartRow } from "../chart-row";
+import { kaCount } from "../group";
 import { bpmBin, type Chart, charts } from "../songs";
-import { type TaikoRecord, useRecords } from "../use-taiko";
+import { useBest } from "../use-best";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
 
 /**
@@ -61,11 +62,7 @@ function Pick() {
   const [counts, setCounts] = useState<Record<number, number>>({ ...DEFAULT_COUNTS, ...result?.counts });
 
   // Signed out: records stays undefined, no results are shown and 全良 is not known.
-  const { signedOut, records, error: recordsError } = useRecords();
-  const bestOf = useMemo(() => {
-    const best = records && bestResults(records);
-    return best && ((c: Chart) => best(c.title, c.ura ? "おに（裏）" : "おに") ?? null);
-  }, [records]);
+  const { signedOut, records, error: recordsError, bestOf } = useBest();
   const isPerfect = useMemo(
     () => (c: Chart) => {
       const best = bestOf?.(c);
@@ -283,31 +280,5 @@ function Pick() {
         </section>
       )}
     </>
-  );
-}
-
-/** best: null = not played yet, undefined = not known. */
-function ChartRow({ chart: c, best }: { chart: Chart; best: TaikoRecord | null | undefined }) {
-  return (
-    <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
-      <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">
-          {c.title}
-          {c.ura && "（裏）"}
-        </span>
-        <span className="text-xs text-neutral-500">
-          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
-        </span>
-      </span>
-      <span className="shrink-0 text-right tabular-nums">
-        {best !== undefined && (
-          <span className={`block font-semibold ${best ? kaColor(best) : "text-neutral-500"}`}>
-            {best ? kaLabel(best) : "-"}
-          </span>
-        )}
-        <span className="text-xs text-neutral-500">BPM {c.bpmText}</span>
-      </span>
-    </li>
   );
 }

@@ -4,6 +4,7 @@ const TABS = [
   { href: "/taiko", label: "追加", key: "add" },
   { href: "/taiko/records", label: "一覧", key: "records" },
   { href: "/taiko/pick", label: "選曲", key: "pick" },
+  { href: "/taiko/zenryo", label: "全良", key: "zenryo" },
 ] as const;
 
 export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {
