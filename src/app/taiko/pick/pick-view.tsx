@@ -24,6 +24,10 @@ const DEFAULT_COUNTS: Record<number, number> = Object.fromEntries(GROUPS.map((g)
 
 const byId = new Map(charts.map((c) => [c.id, c]));
 
+/** With the pass a DLC or deleted song needs nothing else; songs with only `pass` need it. */
+const isIncluded = (c: Chart, { dlc, pass, deleted }: { dlc: boolean; pass: boolean; deleted: boolean }) =>
+  c.pass && pass ? true : c.dlc || c.deleted ? (dlc || !c.dlc) && (deleted || !c.deleted) : !c.pass;
+
 const never = () => () => {};
 
 export function PickView() {
@@ -50,6 +54,7 @@ function Pick() {
     );
   });
   const [dlc, setDlc] = useState(result?.dlc ?? true);
+  const [pass, setPass] = useState(result?.pass ?? true);
   const [deleted, setDeleted] = useState(result?.deleted ?? false);
   const [skipPerfectChoice, setSkipPerfect] = useState(result?.skipPerfect ?? false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set(result?.bins));
@@ -71,8 +76,8 @@ function Pick() {
   const skipPerfect = !signedOut && skipPerfectChoice;
 
   const pool = useMemo(
-    () => charts.filter((c) => (dlc || !c.dlc) && (deleted || !c.deleted) && !(skipPerfect && isPerfect(c))),
-    [dlc, deleted, skipPerfect, isPerfect],
+    () => charts.filter((c) => isIncluded(c, { dlc, pass, deleted }) && !(skipPerfect && isPerfect(c))),
+    [dlc, pass, deleted, skipPerfect, isPerfect],
   );
   const bins = useMemo(() => [...new Set(pool.map((c) => bpmBin(c.bpm)))].sort((a, b) => a - b), [pool]);
   const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
@@ -93,6 +98,7 @@ function Pick() {
     const inBins = pool.filter((c) => selected.has(bpmBin(c.bpm)));
     updateResult({
       dlc,
+      pass,
       deleted,
       skipPerfect,
       bins: [...selected],
@@ -151,6 +157,9 @@ function Pick() {
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="対象に含める">
           <button type="button" className={chip(dlc)} aria-pressed={dlc} onClick={() => setDlc(!dlc)}>
             DLC
+          </button>
+          <button type="button" className={chip(pass)} aria-pressed={pass} onClick={() => setPass(!pass)}>
+            サブスク
           </button>
           <button type="button" className={chip(deleted)} aria-pressed={deleted} onClick={() => setDeleted(!deleted)}>
             削除曲
@@ -288,7 +297,7 @@ function ChartRow({ chart: c, best }: { chart: Chart; best: TaikoRecord | null |
           {c.ura && "（裏）"}
         </span>
         <span className="text-xs text-neutral-500">
-          {[c.genre, c.dlc && "DLC", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
+          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
         </span>
       </span>
       <span className="shrink-0 text-right tabular-nums">

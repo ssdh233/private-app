@@ -1,4 +1,5 @@
 import { titleKey } from "./group";
+import passSongsJson from "./pass-songs.json";
 import songsJson from "./songs.json";
 
 /** bpm: "141", or "114-119" when it changes. oni, ura: ★; null = no such chart. */
@@ -12,12 +13,22 @@ type Song = {
   hidden: boolean;
   /** No longer in the game. */
   deleted: boolean;
+  /** Playable with the 太鼓ミュージックパス (subscription). */
+  pass: boolean;
 };
 
 /** Made by scripts/taiko-songs.mjs; new songs are missing until it is run again. */
 const songs = new Map<string, Song & { genre: string }>();
-for (const [genre, list] of Object.entries(songsJson as Record<string, Song[]>))
-  for (const song of list) if (!songs.has(titleKey(song.title))) songs.set(titleKey(song.title), { ...song, genre });
+for (const [genre, list] of Object.entries(songsJson as Record<string, Omit<Song, "pass">[]>))
+  for (const song of list)
+    if (!songs.has(titleKey(song.title))) songs.set(titleKey(song.title), { ...song, pass: false, genre });
+for (const [genre, list] of Object.entries(passSongsJson as Record<string, Pick<Song, "title" | "bpm" | "oni" | "ura">[]>))
+  for (const song of list) {
+    const known = songs.get(titleKey(song.title));
+    if (!known) songs.set(titleKey(song.title), { ...song, dlc: false, hidden: false, deleted: false, pass: true, genre });
+    // Songs that come with the game do not need the pass.
+    else if (known.dlc || known.deleted) known.pass = true;
+  }
 
 export const songBpm = (title: string) => songs.get(titleKey(title))?.bpm ?? null;
 
@@ -39,9 +50,10 @@ export type Chart = {
   dlc: boolean;
   hidden: boolean;
   deleted: boolean;
+  pass: boolean;
 };
 
-export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, oni, ura, dlc, hidden, deleted }]) =>
+export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, oni, ura, dlc, hidden, deleted, pass }]) =>
   [oni, ura].flatMap((level, i) =>
     level === null
       ? []
@@ -56,6 +68,7 @@ export const charts: Chart[] = [...songs].flatMap(([key, { title, genre, bpm, on
           dlc,
           hidden,
           deleted,
+          pass,
         },
   ),
 );

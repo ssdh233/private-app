@@ -7,6 +7,8 @@ export type LastPick = {
   deleted: boolean;
   /** Without the charts whose best result is 全良. Missing in picks from before this existed. */
   skipPerfect?: boolean;
+  /** Whether songs of the 太鼓ミュージックパス are picked too. Missing in picks from before this existed. */
+  pass?: boolean;
   /** Selected BPM bins. */
   bins: number[];
   /** Charts to pick per group key. */
