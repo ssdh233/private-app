@@ -17,18 +17,59 @@ type Song = {
   pass: boolean;
 };
 
+/** version: tells it apart from other songs with the same title (e.g. the singer). */
+type BaseSong = Omit<Song, "pass"> & { version?: string };
+/** ended: no longer in the pass. */
+type PassSong = Pick<Song, "title" | "bpm" | "oni" | "ura"> & { version?: string; ended: boolean };
+type Entry = Song & { version?: string; genre: string };
+
 /** Made by scripts/taiko-songs.mjs; new songs are missing until it is run again. */
-const songs = new Map<string, Song & { genre: string }>();
-for (const [genre, list] of Object.entries(songsJson as Record<string, Omit<Song, "pass">[]>))
-  for (const song of list)
-    if (!songs.has(titleKey(song.title))) songs.set(titleKey(song.title), { ...song, pass: false, genre });
-for (const [genre, list] of Object.entries(passSongsJson as Record<string, Pick<Song, "title" | "bpm" | "oni" | "ura">[]>))
-  for (const song of list) {
-    const known = songs.get(titleKey(song.title));
-    if (!known) songs.set(titleKey(song.title), { ...song, dlc: false, hidden: false, deleted: false, pass: true, genre });
-    // Songs that come with the game do not need the pass.
-    else if (known.dlc || known.deleted) known.pass = true;
+function readSongs() {
+  const entries = new Map<string, Entry>();
+  const idOf = (s: { title: string; version?: string }) => `${titleKey(s.title)}|${s.version ?? ""}`;
+  for (const [genre, list] of Object.entries(songsJson as Record<string, BaseSong[]>))
+    for (const song of list) if (!entries.has(idOf(song))) entries.set(idOf(song), { ...song, pass: false, genre });
+
+  const passSongs = Object.entries(passSongsJson as Record<string, PassSong[]>).flatMap(([genre, list]) =>
+    list.map((song) => ({ ...song, genre })),
+  );
+  // Songs still in the pass come first, so that they keep the plain title when another has the same.
+  for (const { ended, ...song } of passSongs.sort((a, b) => Number(a.ended) - Number(b.ended))) {
+    const known = entries.get(idOf(song));
+    if (known && (known.genre === song.genre || (known.bpm === song.bpm && known.oni === song.oni))) {
+      known.ura ??= song.ura;
+      // Songs that come with the game do not need the pass.
+      if (!ended && (known.dlc || known.deleted)) known.pass = true;
+    } else
+      entries.set(known ? `${idOf(song)}|${song.genre}` : idOf(song), {
+        ...song,
+        dlc: false,
+        hidden: false,
+        deleted: ended,
+        pass: !ended,
+      });
   }
+  return [...entries.values()];
+}
+
+/** By title. Songs with the same title get their version, or else their genre, after it. */
+const songs = new Map<string, Entry>();
+/** All titles of the songs with the same title, by each of these titles and by the shared one. */
+const versions = new Map<string, string[]>();
+for (const same of Map.groupBy(readSongs(), (s) => titleKey(s.title)).values()) {
+  for (const song of same) {
+    const title = same.length > 1 && song.version ? `${song.title}(${song.version})` : song.title;
+    const free = songs.has(titleKey(title)) ? `${title}(${song.genre})` : title;
+    songs.set(titleKey(free), { ...song, title: free });
+  }
+  if (same.length > 1) {
+    const titles = [...songs.values()].slice(-same.length).map((s) => s.title);
+    for (const title of [same[0].title, ...titles]) versions.set(titleKey(title), titles);
+  }
+}
+
+/** The titles to choose from when there are several songs with this title. */
+export const songVersions = (title: string) => versions.get(titleKey(title)) ?? [];
 
 export const songBpm = (title: string) => songs.get(titleKey(title))?.bpm ?? null;
 

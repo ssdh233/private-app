@@ -2,8 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 import { GENRES } from "./genres";
+import { titleKey } from "./group";
 import type { NumberKey } from "./recognize";
-import { songBpm, songLevel } from "./songs";
+import { songBpm, songLevel, songVersions } from "./songs";
 import { DIFFICULTIES, type RecordInput } from "./use-taiko";
 
 export type RecordFields = Omit<RecordInput, "played_at">;
@@ -57,6 +58,7 @@ export function RecordForm({
   const [chosenLevel, setChosenLevel] = useState<string | undefined>(initial.level?.toString());
   const level = chosenLevel ?? (knownLevel?.(title, difficulty) ?? songLevel(title, difficulty))?.toString() ?? "";
   const bpm = songBpm(title);
+  const versions = songVersions(title);
 
   const submit = () => {
     const value = (key: NumberKey) => (numbers[key] === "" ? null : Number(numbers[key]));
@@ -97,6 +99,28 @@ export function RecordForm({
           )}
           {bpm && <span className="block text-xs text-neutral-500">BPM {bpm}</span>}
         </label>
+        {versions.length > 0 && (
+          <div className="col-span-full" role="group" aria-label="同じ曲名の曲">
+            <span className="text-neutral-500">同じ曲名の曲があります</span>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {versions.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={titleKey(v) === titleKey(title)}
+                  onClick={() => setTypedTitle(v)}
+                  className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                    titleKey(v) === titleKey(title)
+                      ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+                      : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {NUMBERS.map(({ key, label }) => (
           <label key={key}>
             <span className="text-neutral-500">{label}</span>

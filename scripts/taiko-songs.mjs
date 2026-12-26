@@ -15,6 +15,8 @@ const PASS_OUT = new URL("../src/app/taiko/pass-songs.json", import.meta.url);
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " " };
 const text = (html) =>
   html
+    // Links to notes on the page ("*1").
+    .replace(/<a\b[^>]*class="note_super[^>]*>.*?<\/a>/gs, "")
     .replace(/<[^>]*>/g, "")
     .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec, hex, name) =>
       dec ? String.fromCodePoint(+dec) : hex ? String.fromCodePoint(parseInt(hex, 16)) : (ENTITIES[name] ?? all),
@@ -36,29 +38,34 @@ function bpm(cell) {
   return s;
 }
 
-/** The first cell: "DL" = DLC, "隠" = hidden until unlocked, "*1" = a footnote (added by an update). */
+/** The first cell: "DL" = DLC, "隠" = hidden until unlocked. */
 function labels(cell) {
-  const s = text(cell).replace(/^\*\d+$/, "");
+  const s = text(cell);
   if (!["", "DL", "隠"].includes(s)) throw new Error(`Unknown label: ${s}`);
   return { dlc: s === "DL", hidden: s === "隠" };
 }
 
-/** The first two cells of a pass table: when the song or its 裏譜面 was added; "NEW", "◎" = also sold on its own. */
-function checkPassLabels(date, label) {
-  if (!/^(\d+\/\d+\/\d+)?((\d+\/\d+\/\d+)?裏譜面追加)?$/.test(text(date).replace(/\s/g, "")) || !["", "NEW", "◎"].includes(text(label)))
-    throw new Error(`Unknown label: ${text(date)} ${text(label)}`);
+/**
+ * The first two cells of a pass table: "サ 26/6/25" = taken out of the pass on that day, other dates = the song or its
+ * 裏譜面 was added; "NEW", "◎" = also sold on its own, "NS" = only on Nintendo Switch.
+ */
+function passLabels(dateCell, labelCell, row) {
+  const dates = text(dateCell).replace(/\s/g, "");
+  const label = text(labelCell).replace(/\s/g, "");
+  if (!/^(サ?\d+\/\d+\/\d+)?((\d+\/\d+\/\d+)?(裏譜面追加)?)?$/.test(dates) || !/^(NEW|(NS)?◎?)$/.test(label))
+    throw new Error(`Unknown label: ${dates} ${label}`);
+  const end = /^サ(\d+)\/(\d+)\/(\d{1,2})/.exec(dates);
+  // Gray = no longer playable.
+  const ended =
+    /background-color:\s*#ccc/.test(row) || (!!end && new Date(2000 + +end[1], end[2] - 1, +end[3]) <= new Date());
+  return { ended, switchOnly: label.startsWith("NS") };
 }
 
-/** Versions by other singers have the same title, BPM and ★: one song is enough. */
-function mergeVersions(songs) {
-  const byTitle = new Map();
-  for (const song of songs) {
-    const same = byTitle.get(titleKey(song.title));
-    if (!same) byTitle.set(titleKey(song.title), song);
-    else if (same.bpm !== song.bpm || same.oni !== song.oni || same.ura !== song.ura)
-      throw new Error(`Different songs with the same title: ${song.title}`);
-  }
-  return [...byTitle.values()];
+/** "ましろ爻" for the page "ヘイラ(ましろ爻)" of "ヘイラ": tells songs with the same title apart. */
+function versionOf(title, cell) {
+  const page = text(/title="収録曲\/おに\/([^"]*)"/.exec(cell)?.[1] ?? "");
+  const [, name, version] = /^(.*?)\s*\((.*)\)$/.exec(page) ?? [];
+  return version && titleKey(name) === titleKey(title) ? { version } : {};
 }
 
 function readTable(table) {
@@ -75,11 +82,11 @@ function readTable(table) {
     if (cells.length !== 8 || !title) throw new Error(`Unknown row: ${text(row)}`);
     try {
       const song = { title, bpm: bpm(cells[2]), oni: level(cells[6]), ura: level(cells[7]) };
+      Object.assign(song, versionOf(title, cells[6]));
       if (pass) {
-        checkPassLabels(date, cells[0]);
-        // Gray = no longer playable; not seen yet.
-        if (/background-color/.test(row)) throw new Error("Unknown color");
-        return song;
+        const { ended, switchOnly } = passLabels(date, cells[0], row);
+        // Songs only on Nintendo Switch are left out.
+        return switchOnly ? null : { ...song, ended };
       }
       // Songs taken out of the game are pink.
       return { ...song, ...labels(cells[0]), deleted: /background-color:\s*pink/.test(row) };
@@ -87,7 +94,7 @@ function readTable(table) {
       throw new Error(`${title}: ${e.message}`);
     }
   });
-  return { genre, pass, songs: pass ? mergeVersions(songs) : songs };
+  return { genre, pass, songs: songs.filter((s) => s) };
 }
 
 function load(url) {
