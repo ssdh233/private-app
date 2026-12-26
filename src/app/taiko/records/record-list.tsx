@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { groupRecords, kaCount, kaLabel, sameCounts } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
+import { songBpm, songLevel } from "../songs";
 import { formatTime, SignInPrompt } from "../taiko-nav";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
 
@@ -28,6 +29,8 @@ export function RecordList() {
       {groups.map((group) => {
         const best = group[0];
         const open = group.find((r) => r.id === openId);
+        const level = best.level ?? songLevel(best.title, best.difficulty);
+        const bpm = songBpm(best.title);
         return (
           <li key={best.id}>
             <button
@@ -42,7 +45,8 @@ export function RecordList() {
                 {[
                   best.genre,
                   // Nearly everything is played on おに, so only the others are named.
-                  `${best.difficulty === "おに" ? "" : (best.difficulty ?? "")}${best.level ? `★${best.level}` : ""}`,
+                  `${best.difficulty === "おに" ? "" : (best.difficulty ?? "")}${level ? `★${level}` : ""}`,
+                  bpm && `BPM ${bpm}`,
                   formatTime(best.played_at),
                 ]
                   .filter(Boolean)

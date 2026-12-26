@@ -37,6 +37,7 @@ called every 15 min by pg_cron (set up in `0016_rss.sql`). One-time setup:
 
 Reads screenshots of the result screen (PC version) entirely in the browser: numbers and icons by comparing
 with samples (`src/app/taiko/samples.json`, made by `scripts/taiko-samples.mjs`), the title with Tesseract OCR.
+BPM and ★ come from `src/app/taiko/songs.json`, made by hand with `scripts/taiko-songs.mjs` from saved wiki tables.
 The Edge Function `supabase/functions/taiko` puts the shrunk picture in Google Drive (folder 太鼓の達人) and the
 values in `taiko_records`. One-time setup:
 

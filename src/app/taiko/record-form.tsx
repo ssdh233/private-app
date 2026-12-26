@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { GENRES } from "./genres";
 import type { NumberKey } from "./recognize";
+import { songBpm, songLevel } from "./songs";
 import { DIFFICULTIES, type RecordInput } from "./use-taiko";
 
 export type RecordFields = Omit<RecordInput, "played_at">;
@@ -34,7 +35,7 @@ export function RecordForm({
   initial: Omit<RecordFields, "score"> & { score: number | null };
   /** Used instead of the initial title as long as none has been typed. */
   knownTitle?: string | null;
-  /** The ★ to fill in for a chart as long as none has been chosen. */
+  /** The ★ to fill in for a chart as long as none has been chosen; without one, that of the song data. */
   knownLevel?: (title: string, difficulty: string) => number | null;
   saving: boolean;
   canSave?: boolean;
@@ -54,7 +55,8 @@ export function RecordForm({
   );
   /** undefined = not chosen here. */
   const [chosenLevel, setChosenLevel] = useState<string | undefined>(initial.level?.toString());
-  const level = chosenLevel ?? knownLevel?.(title, difficulty)?.toString() ?? "";
+  const level = chosenLevel ?? (knownLevel?.(title, difficulty) ?? songLevel(title, difficulty))?.toString() ?? "";
+  const bpm = songBpm(title);
 
   const submit = () => {
     const value = (key: NumberKey) => (numbers[key] === "" ? null : Number(numbers[key]));
@@ -93,6 +95,7 @@ export function RecordForm({
           {knownTitle !== null && title === knownTitle && knownTitle !== initial.title && (
             <span className="text-xs text-neutral-500">「{initial.title}」と読み取り、前に保存した曲名に直しました</span>
           )}
+          {bpm && <span className="block text-xs text-neutral-500">BPM {bpm}</span>}
         </label>
         {NUMBERS.map(({ key, label }) => (
           <label key={key}>
