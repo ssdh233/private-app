@@ -14,7 +14,8 @@ export const TABLES = (tablesJson as Table[]).map((table) => ({
   ...table,
   tiers: table.tiers
     .map(({ tier, charts }) => ({
-      tier,
+      // Numbered tiers get the highest of their table: "19/30".
+      tier: /^\d+$/.test(tier) ? `${tier}/${table.tiers[0].tier}` : tier,
       charts: charts.flatMap(({ title, ura, branch }) => {
         const chart = findChart(title, ura);
         return chart ? { chart, branch } : [];
@@ -32,7 +33,7 @@ for (const { label, tiers } of TABLES)
       labels.set(chart, [...(labels.get(chart) ?? []), `${other}${tier}${branch ? `(${branch})` : ""}`]);
     }
 
-/** "全良難易度 地力A"; one tier per 譜面分岐, hardest first; null when the chart is in no table. */
+/** "全良難易度 地力A" or "全良難易度 19/30"; one tier per 譜面分岐, hardest first; null when the chart is in no table. */
 export function zenryoLabel(chart: Chart | undefined) {
   const tiers = chart && labels.get(chart);
   return tiers ? `全良難易度 ${tiers.join(" / ")}` : null;
