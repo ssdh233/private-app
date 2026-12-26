@@ -8,6 +8,10 @@ import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } f
 
 const BUTTON = "rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700";
 
+/** Gold = 全良, red = no full combo yet. */
+const kaColor = (r: TaikoRecord) =>
+  r.fuka ? "text-red-600 dark:text-red-500" : r.ka === 0 && r.fuka === 0 ? "text-yellow-500 dark:text-yellow-400" : "";
+
 export function RecordList() {
   const { signedOut, records, error, reload } = useRecords();
   /** The result shown in detail; its song is the one that is open. */
@@ -32,11 +36,8 @@ export function RecordList() {
               onClick={() => setOpenId(open ? null : best.id)}
               className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
             >
-              {/* Red = no full combo yet. */}
-              <span className={`min-w-0 flex-1 truncate font-semibold ${best.fuka ? "text-red-600 dark:text-red-500" : ""}`}>
-                {best.title}
-              </span>
-              <span className="font-semibold tabular-nums">{kaLabel(best)}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{best.title}</span>
+              <span className={`font-semibold tabular-nums ${kaColor(best)}`}>{kaLabel(best)}</span>
               <span className="w-full text-xs text-neutral-500">
                 {[
                   best.genre,
