@@ -24,7 +24,11 @@ const bucketOf = (s) => BUCKETS.find((b) => b.test(s)).key;
 const QUEUES = { SOLORANKED: "ソロ", FLEXRANKED: "フレックス" };
 const POSITION = "MID";
 
-function summarize(games) {
+// ランクの position の試合のうち、レーンスコアのあるもの (games と同じ新しい順)。pick でも使う
+export const laneGames = (games, position) =>
+  (games ?? []).filter((g) => QUEUES[g.type] && g.position === position && g.lane != null);
+
+export function summarize(games) {
   const counts = Object.fromEntries(BUCKETS.map((b) => [b.key, 0]));
   const wins = Object.fromEntries(BUCKETS.map((b) => [b.key, 0]));
   let lane = 0;
@@ -62,8 +66,7 @@ export function LolStat() {
 
   // 共通の試合データから、ランク MID でレーンスコアのある試合だけ
   const filtered = useMemo(
-    () =>
-      (games || []).filter((g) => QUEUES[g.type] && g.position === POSITION && g.lane != null),
+    () => laneGames(games, POSITION),
     [games]
   );
   const total = useMemo(() => summarize(filtered), [filtered]);
@@ -247,6 +250,32 @@ function BucketBar({ counts, small }) {
   );
 }
 
+// 1試合のレーンの勝ち負けと数値 ("61:39 大勝ち")。スコアのない試合は何も出さない
+export function LaneScore({ lane }) {
+  if (lane == null) return null;
+  const b = BUCKETS.find((x) => x.key === bucketOf(lane));
+  return (
+    <span className={`lane b-${b.key}`} title="レーン戦スコア (14分時点の対面比較)">
+      {lane}:{100 - lane} {b.label}
+    </span>
+  );
+}
+
+// pick 用: レーンの平均スコア・勝ち/負けの割合と分布の棒。試合がなければ何も出さない
+export function LaneSummary({ s }) {
+  if (!s?.n) return null;
+  return (
+    <div className="lane-summary" title={`ランク ${s.n}試合 · 14分時点の対面比較 (OP.GG)`}>
+      <span>
+        <span className="label">レーン</span>
+        <b>{s.avg.toFixed(1)}</b> <b className="b-win">勝{pct(s.laneWin)}</b>{" "}
+        <b className="b-lose">負{pct(s.laneLose)}</b> <span className="sub">({s.n})</span>
+      </span>
+      <BucketBar counts={s.counts} small />
+    </div>
+  );
+}
+
 export function Champ({ champ }) {
   return (
     <span className="stat-champ">
@@ -257,7 +286,6 @@ export function Champ({ champ }) {
 }
 
 function GameRow({ g, champ, opp }) {
-  const b = BUCKETS.find((x) => x.key === bucketOf(g.lane));
   const d = new Date(g.at);
   return (
     <li>
@@ -271,9 +299,7 @@ function GameRow({ g, champ, opp }) {
         {g.opp ? <Champ champ={opp} /> : <span className="sub">-</span>}
       </span>
       <span className="sub">{QUEUES[g.type]}</span>
-      <span className={`lane b-${b.key}`}>
-        {g.lane}:{100 - g.lane} {b.label}
-      </span>
+      <LaneScore lane={g.lane} />
       <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
     </li>
   );

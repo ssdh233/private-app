@@ -76,6 +76,10 @@
 .lol-root .review-game:hover {
   background: #1a1a1a;
 }
+.lol-root .review-game .lane {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
 .lol-root .review-count {
   margin-left: auto;
   color: #7aa2f7;

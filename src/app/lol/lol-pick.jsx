@@ -9,7 +9,9 @@ import { fetchAllCountersFromApi } from "./opgg.mjs";
 import { useLolSync } from "./use-lol-sync";
 import { useReviewMemos } from "./use-review-memos";
 import { fetchChampions } from "./summoner";
-import { ReviewNotesList, isDue, isGeneralNoteOf } from "./review-notes";
+import { REVIEW_POSITION, ReviewNotesList, isDue, isGeneralNoteOf } from "./review-notes";
+import { useGameStore } from "./games";
+import { LaneSummary, laneGames, summarize } from "../lol-stat/lol-stat";
 import "./lol.css";
 
 const COUNTERS_STORAGE_KEY = "lol-pick-counters";
@@ -136,6 +138,23 @@ export function LolPick() {
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
   }, []);
+  // レーンの勝ち負け。lane / review と共通の保存済みの試合から (ここでは OP.GG に取りに行かない)
+  // 勝敗の記録と違ってプロジェクトでは分かれない
+  const { games: savedGames, error: gamesError } = useGameStore();
+  const laneByRole = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.keys(POOL).map((role) => {
+          const byChamp = new Map();
+          for (const g of laneGames(savedGames, REVIEW_POSITION[role])) {
+            if (!byChamp.has(g.champ)) byChamp.set(g.champ, []);
+            byChamp.get(g.champ).push(g);
+          }
+          return [role, byChamp];
+        })
+      ),
+    [savedGames]
+  );
   const [loaded, setLoaded] = useState(false);
   // 5時をまたいだら本日の表示を切り替える
   const [today, setToday] = useState(dayKey);
@@ -398,6 +417,14 @@ export function LolPick() {
   const champNum = Object.fromEntries(
     Object.entries(champs).map(([n, c]) => [c.id, Number(n)])
   );
+  // チャンピオンのレーン戦績。recent ならチャンピオンごとの直近 recentGames(role) 試合だけ
+  const laneGamesOf = (role, name, recent) => {
+    const list = laneByRole[role].get(champNum[championId(name)]) ?? [];
+    return recent ? list.slice(0, recentGames(role)) : list;
+  };
+  const laneOf = (role, name, recent = false) => summarize(laneGamesOf(role, name, recent));
+  const laneOfRole = (role, recent) =>
+    summarize(POOL[role].flatMap((name) => laneGamesOf(role, name, recent)));
   const notesOf = (name) => {
     const id = champNum[championId(name)];
     return openNotes.filter((m) => !m.hide_champ && m.champ === id);
@@ -747,6 +774,7 @@ export function LolPick() {
                   now={now}
                   onUpdateNote={updateReview}
                   matchup={getMatchup(role, name)}
+                  lane={laneOf(role, name)}
                   big
                 />
               ))}
@@ -790,6 +818,11 @@ export function LolPick() {
           ))}
         </select>
       </h2>
+      {gamesError && (
+        <p className="label" style={{ margin: "0 0 8px" }}>
+          レーン戦績を読み込めませんでした: {gamesError}
+        </p>
+      )}
       {Object.keys(POOL).map((role) => (
         <section key={role} style={{ marginBottom: 20 }}>
           <h3 className="section-title">
@@ -801,6 +834,7 @@ export function LolPick() {
               <WinLoss record={sumRecords([role], getListRecord)} />
             </span>
           </h3>
+          <LaneSummary s={laneOfRole(role, listRange === "recent")} />
           {[...POOL[role]]
             .sort((a, b) =>
               LIST_SORTS[listSort].compare(
@@ -828,6 +862,7 @@ export function LolPick() {
                 now={now}
                 onUpdateNote={updateReview}
                 matchup={getMatchup(role, name)}
+                lane={laneOf(role, name, listRange === "recent")}
               />
             ))}
         </section>
@@ -1000,6 +1035,8 @@ function Row({
   sealed,
   onToggleSeal,
   matchup,
+  // レーン戦績 (summarize の結果)
+  lane,
   big,
 }) {
   const [memoOpen, setMemoOpen] = useState(false);
@@ -1040,6 +1077,7 @@ function Row({
         <div style={{ fontSize: 12 }}>
           <WinLoss record={shownRecord || record} />
         </div>
+        <LaneSummary s={lane} />
         {matchup && <Matchup {...matchup} />}
       </span>
       <Counter

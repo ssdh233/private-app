@@ -38,6 +38,17 @@
   height: 10px;
   border-radius: 5px;
 }
+.lol-root .lane-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.lol-root .lane-summary .label {
+  margin-right: 4px;
+}
 .lol-root .stat-table-wrap {
   overflow-x: auto;
 }

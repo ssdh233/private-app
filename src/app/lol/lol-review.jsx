@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Champ } from "../lol-stat/lol-stat";
+import { Champ, LaneScore } from "../lol-stat/lol-stat";
 import { AutoTextarea, DueBadge, MenuButton, ROLE_LABEL } from "./lol-pick";
 import { POOL, championId } from "./pool.mjs";
 import { RIOT_ID, fetchChampions } from "./summoner";
@@ -341,6 +341,7 @@ export function LolReview() {
                     >
                       <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
                       <Matchup champs={champs} champ={g.champ} opp={g.opp} />
+                      <LaneScore lane={g.lane} />
                       <span className="sub">
                         {[
                           POSITIONS[g.position],
