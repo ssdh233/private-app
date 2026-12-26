@@ -22,8 +22,6 @@ const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
 const RECENT_GAMES = { jg: 6 };
 const recentGames = (role) => RECENT_GAMES[role] ?? 10;
 
-const laneWinRate = ({ lane }) => (lane.n ? lane.laneWin : -1);
-
 const LIST_SORTS = {
   games: {
     label: "試合数順",
@@ -37,13 +35,11 @@ const LIST_SORTS = {
     label: "勝率順",
     compare: (a, b) => winRate(b) - winRate(a) || b.w + b.l - (a.w + a.l),
   },
-  // レーンで勝った割合 (同じなら平均スコア)。レーン戦績のないものは最後、JUNGLE は試合数順になる
+  // レーンの平均スコア。レーン戦績のないものは最後、JUNGLE は試合数順になる
   lane: {
-    label: "レーン勝率順",
+    label: "レーン平均順",
     compare: (a, b) =>
-      laneWinRate(b) - laneWinRate(a) ||
-      b.lane.avg - a.lane.avg ||
-      LIST_SORTS.games.compare(a, b),
+      b.lane.avg - a.lane.avg || LIST_SORTS.games.compare(a, b),
   },
 };
 
@@ -171,7 +167,7 @@ export function LolPick() {
   // 対面の敵チャンピオン (入力文字列)
   const [enemy, setEnemy] = useState({ mid: "", jg: "" });
   const [historyOpen, setHistoryOpen] = useState(false);
-  // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率) / lane (レーン勝率)
+  // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率) / lane (レーンの平均スコア)
   const [listSort, setListSort] = useState("games");
   const [listRange, setListRange] = useState("all");
   const [counters, setCounters] = useState(bundledCounters);
