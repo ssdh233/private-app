@@ -6,6 +6,7 @@ import { ChartRow } from "../chart-row";
 import { kaCount } from "../group";
 import { bpmBin, type Chart, charts } from "../songs";
 import { useBest } from "../use-best";
+import { zenryoLabel } from "../zenryo/tables";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
 
 /**
@@ -270,6 +271,7 @@ function Pick() {
                           key={c.id}
                           chart={c}
                           best={bestOf?.(c)}
+                          tier={zenryoLabel(c)}
                         />
                       ))}
                   </ul>

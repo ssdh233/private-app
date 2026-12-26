@@ -3,31 +3,9 @@
 import { useState } from "react";
 import { ChartRow } from "../chart-row";
 import { kaCount } from "../group";
-import { type Chart, findChart } from "../songs";
+import type { Chart } from "../songs";
 import { useBest } from "../use-best";
-import tablesJson from "./tables.json";
-
-/** branch: the 譜面分岐 the tier is for. */
-type TierChart = { title: string; ura: boolean; branch?: string };
-
-type Table = { label: string; author: string; date: string; tiers: { tier: string; charts: TierChart[] }[] };
-
-/**
- * How hard charts are to 全良, one table per ★, hardest tier first: the whole tables made for the arcade version. Charts
- * that are not in the song data (arcade only) are not shown; they appear once their song is added.
- */
-const TABLES = (tablesJson as Table[]).map((table) => ({
-  ...table,
-  tiers: table.tiers
-    .map(({ tier, charts }) => ({
-      tier,
-      charts: charts.flatMap(({ title, ura, branch }) => {
-        const chart = findChart(title, ura);
-        return chart ? { chart, branch } : [];
-      }),
-    }))
-    .filter((t) => t.charts.length > 0),
-}));
+import { TABLES } from "./tables";
 
 export function ZenryoView() {
   const [table, setTable] = useState(TABLES[0]);

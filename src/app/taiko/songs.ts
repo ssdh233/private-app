@@ -118,5 +118,9 @@ const byId = new Map(charts.map((c) => [c.id, c]));
 
 export const findChart = (title: string, ura: boolean) => byId.get(`${titleKey(title)}|${ura ? "ura" : "oni"}`);
 
+/** The chart of a result; undefined when it is not おに or おに（裏） of a known song. */
+export const chartOf = (title: string, difficulty: string | null) =>
+  difficulty === "おに" || difficulty === "おに（裏）" ? findChart(title, difficulty === "おに（裏）") : undefined;
+
 /** BPM bins centered on multiples of 10: 175–184 → 180. */
 export const bpmBin = (bpm: number) => Math.floor((bpm + 5) / 10) * 10;

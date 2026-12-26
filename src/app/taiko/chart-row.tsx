@@ -2,15 +2,17 @@ import { kaColor, kaLabel } from "./group";
 import type { Chart } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
 
-/** best: null = not played yet, undefined = not known. note: shown after the title. */
+/** best: null = not played yet, undefined = not known. note: shown after the title; tier: how hard it is to 全良. */
 export function ChartRow({
   chart: c,
   best,
   note,
+  tier,
 }: {
   chart: Chart;
   best: TaikoRecord | null | undefined;
   note?: string;
+  tier?: string | null;
 }) {
   return (
     <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
@@ -22,7 +24,9 @@ export function ChartRow({
           {note && <span className="ml-1 text-xs font-normal text-neutral-500">{note}</span>}
         </span>
         <span className="text-xs text-neutral-500">
-          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲"].filter(Boolean).join("・")}
+          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲", tier]
+            .filter(Boolean)
+            .join("・")}
         </span>
       </span>
       <span className="shrink-0 text-right tabular-nums">
