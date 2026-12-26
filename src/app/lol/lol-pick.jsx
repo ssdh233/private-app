@@ -139,12 +139,12 @@ export function LolPick() {
     fetchChampions().then(setChamps, () => {});
   }, []);
   // レーンの勝ち負け。lane / review と共通の保存済みの試合から (ここでは OP.GG に取りに行かない)
-  // 勝敗の記録と違ってプロジェクトでは分かれない
+  // 勝敗の記録と違ってプロジェクトでは分かれない。JUNGLE はレーンがないので出さない
   const { games: savedGames, error: gamesError } = useGameStore();
   const laneByRole = useMemo(
     () =>
       Object.fromEntries(
-        Object.keys(POOL).map((role) => {
+        Object.keys(POOL).filter((role) => role !== "jg").map((role) => {
           const byChamp = new Map();
           for (const g of laneGames(savedGames, REVIEW_POSITION[role])) {
             if (!byChamp.has(g.champ)) byChamp.set(g.champ, []);
@@ -419,7 +419,7 @@ export function LolPick() {
   );
   // チャンピオンのレーン戦績。recent ならチャンピオンごとの直近 recentGames(role) 試合だけ
   const laneGamesOf = (role, name, recent) => {
-    const list = laneByRole[role].get(champNum[championId(name)]) ?? [];
+    const list = laneByRole[role]?.get(champNum[championId(name)]) ?? [];
     return recent ? list.slice(0, recentGames(role)) : list;
   };
   const laneOf = (role, name, recent = false) => summarize(laneGamesOf(role, name, recent));

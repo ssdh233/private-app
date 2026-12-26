@@ -341,7 +341,8 @@ export function LolReview() {
                     >
                       <span className={g.win ? "res-win" : "res-lose"}>{g.win ? "勝" : "負"}</span>
                       <Matchup champs={champs} champ={g.champ} opp={g.opp} />
-                      <LaneScore lane={g.lane} />
+                      {/* JUNGLE はレーンがないので出さない */}
+                      {g.position !== "JUNGLE" && <LaneScore lane={g.lane} />}
                       <span className="sub">
                         {[
                           POSITIONS[g.position],
