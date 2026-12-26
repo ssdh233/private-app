@@ -2,7 +2,9 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { sample } from "@/lib/sample";
+import { bestResults, kaColor, kaLabel } from "../group";
 import { bpmBin, type Chart, charts } from "../songs";
+import { type TaikoRecord, useRecords } from "../use-taiko";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
 
 /**
@@ -55,6 +57,10 @@ function Pick() {
   const pool = useMemo(() => charts.filter((c) => (dlc || !c.dlc) && (deleted || !c.deleted)), [dlc, deleted]);
   const bins = useMemo(() => [...new Set(pool.map((c) => bpmBin(c.bpm)))].sort((a, b) => a - b), [pool]);
   const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
+
+  // Signed out: records stays undefined and no results are shown.
+  const { records, error: recordsError } = useRecords();
+  const bestOf = useMemo(() => records && bestResults(records), [records]);
 
   const updateResult = (next: LastPick) => {
     setResult(next);
@@ -163,6 +169,7 @@ function Pick() {
         <section>
           <h2 className="text-base font-semibold">選曲結果</h2>
           <p className="mb-2 text-sm text-neutral-500">{pickedCount} 曲</p>
+          {recordsError && <p className="mb-2 text-sm text-red-600">記録の読み込みに失敗しました: {recordsError}</p>}
           {result.groups.length === 0 && <p className="text-sm text-neutral-500">該当する譜面がありません</p>}
           <div className="flex flex-col gap-4">
             {result.groups.map((g) => {
@@ -208,7 +215,11 @@ function Pick() {
                       .map((id) => byId.get(id)!)
                       .sort((a, b) => b.level - a.level)
                       .map((c) => (
-                        <ChartRow key={c.id} chart={c} />
+                        <ChartRow
+                          key={c.id}
+                          chart={c}
+                          best={bestOf && (bestOf(c.title, c.ura ? "おに（裏）" : "おに") ?? null)}
+                        />
                       ))}
                   </ul>
                 </div>
@@ -221,7 +232,8 @@ function Pick() {
   );
 }
 
-function ChartRow({ chart: c }: { chart: Chart }) {
+/** best: null = not played yet, undefined = not known. */
+function ChartRow({ chart: c, best }: { chart: Chart; best: TaikoRecord | null | undefined }) {
   return (
     <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
       <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
@@ -234,7 +246,14 @@ function ChartRow({ chart: c }: { chart: Chart }) {
           {[c.genre, c.dlc && "DLC", c.deleted && "削除曲"].filter(Boolean).join("・")}
         </span>
       </span>
-      <span className="shrink-0 tabular-nums">{c.bpmText}</span>
+      <span className="shrink-0 text-right tabular-nums">
+        {best !== undefined && (
+          <span className={`block font-semibold ${best ? kaColor(best) : "text-neutral-500"}`}>
+            {best ? kaLabel(best) : "-"}
+          </span>
+        )}
+        <span className="text-xs text-neutral-500">BPM {c.bpmText}</span>
+      </span>
     </li>
   );
 }

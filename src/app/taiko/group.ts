@@ -11,16 +11,28 @@ export const kaCount = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
 export const kaLabel = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
   `${r.ka ?? "?"}${r.fuka === 0 ? "" : `(${r.fuka ?? "?"})`}`;
 
+/** Gold = 全良, red = no full combo yet. */
+export const kaColor = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
+  r.fuka ? "text-red-600 dark:text-red-500" : r.ka === 0 && r.fuka === 0 ? "text-yellow-500 dark:text-yellow-400" : "";
+
 const byKa = (a: TaikoRecord, b: TaikoRecord) => {
   const [x, y] = [kaCount(a), kaCount(b)];
   return x === y ? b.score - a.score : x < y ? -1 : 1;
 };
 
+const chartKey = (title: string, difficulty: string | null) => `${titleKey(title)}|${difficulty}`;
+
+/** Finds the best result of a chart. */
+export function bestResults(records: TaikoRecord[]) {
+  const best = new Map(groupRecords(records).map(([r]) => [chartKey(r.title, r.difficulty), r]));
+  return (title: string, difficulty: string) => best.get(chartKey(title, difficulty));
+}
+
 /** Results of the same song and difficulty together, each best first; the groups stay in the order given. */
 export function groupRecords(records: TaikoRecord[]): TaikoRecord[][] {
   const groups = new Map<string, TaikoRecord[]>();
   for (const r of records) {
-    const key = `${titleKey(r.title)}|${r.difficulty}`;
+    const key = chartKey(r.title, r.difficulty);
     const group = groups.get(key);
     if (group) group.push(r);
     else groups.set(key, [r]);

@@ -1,17 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { groupRecords, kaCount, kaLabel, sameCounts } from "../group";
+import { groupRecords, kaColor, kaCount, kaLabel, sameCounts } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
 import { songBpm, songLevel } from "../songs";
 import { formatTime, SignInPrompt } from "../taiko-nav";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
 
 const BUTTON = "rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700";
-
-/** Gold = 全良, red = no full combo yet. */
-const kaColor = (r: TaikoRecord) =>
-  r.fuka ? "text-red-600 dark:text-red-500" : r.ka === 0 && r.fuka === 0 ? "text-yellow-500 dark:text-yellow-400" : "";
 
 export function RecordList() {
   const { signedOut, records, error, reload } = useRecords();
