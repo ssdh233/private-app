@@ -463,7 +463,7 @@
   opacity: 0.6;
 }
 
-/* /lol のタブ (pick / pool / lane) */
+/* /lol のタブ (pick / review / record など) */
 .lol-root.lol-app {
   display: flex;
   flex-direction: column;

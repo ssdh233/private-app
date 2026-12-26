@@ -129,7 +129,7 @@ export function LolReview() {
   const [dueOnly, setDueOnly] = useState(true);
   const [openGame, setOpenGame] = useState(null);
 
-  // 試合は lane と共通のデータ (保存済み)。「更新」で OP.GG から新しい試合を取る
+  // 試合は pick と共通のデータ (保存済み)。「更新」で OP.GG から新しい試合を取る
   const { games: allGames, loading, syncing, progress, error: gameError, sync } = useGameStore();
   const [shown, setShown] = useState(GAMES_STEP);
 

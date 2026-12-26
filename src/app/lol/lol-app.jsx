@@ -3,18 +3,16 @@
 import { useEffect, useState } from "react";
 import { LolPick, MenuButton } from "./lol-pick";
 import { LolPool } from "../lol-pool/lol-pool";
-import { LolStat } from "../lol-stat/lol-stat";
 import { LolReview } from "./lol-review";
 import { LolBlacklist } from "./lol-blacklist";
 import { LolRecord } from "./lol-record";
 import "./lol.css";
 
-// /lol の画面をタブで切り替える。選択中のタブは URL の # に持つ (#lane など)
+// /lol の画面をタブで切り替える。選択中のタブは URL の # に持つ (#review など)
 // more: 普段あまり使わないもの。「⋯」のメニューから選ぶ
 // "/" より後ろはタブに渡す (#review/<メモの id> = review でそのメモを編集)
 const TABS = [
   { id: "pick", label: "pick", Component: LolPick },
-  { id: "lane", label: "lane", Component: LolStat, more: true },
   { id: "pool", label: "pool", Component: LolPool, more: true },
   { id: "review", label: "review", Component: LolReview },
   { id: "blacklist", label: "blacklist", Component: LolBlacklist, more: true },

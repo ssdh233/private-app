@@ -144,7 +144,7 @@ export function LolPick() {
   useEffect(() => {
     fetchChampions().then(setChamps, () => {});
   }, []);
-  // レーンの勝ち負け。lane / review と共通の保存済みの試合から (ここでは OP.GG に取りに行かない)
+  // レーンの勝ち負け。review と共通の保存済みの試合から (ここでは OP.GG に取りに行かない)
   // 勝敗の記録と違ってプロジェクトでは分かれない。JUNGLE はレーンがないので出さない
   const { games: savedGames, error: gamesError } = useGameStore();
   const laneByRole = useMemo(

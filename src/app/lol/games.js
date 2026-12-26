@@ -1,5 +1,5 @@
-// 自分の OP.GG の全試合。lane / review / pick の共通のデータ (Supabase の lol_stat に1つの JSON で保存)
-// lane はランク MID のレーンスコアがある試合だけ、review は全部を使う
+// 自分の OP.GG の全試合。review / pick の共通のデータ (Supabase の lol_stat に1つの JSON で保存)
+// pick はランク MID のレーンスコアがある試合だけ、review は全部を使う
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
@@ -8,7 +8,7 @@ import { fetchGamePage, fetchPuuid, renewSummoner } from "./summoner";
 const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時・旧データの移行用)
 const TABLE = "lol_stat";
 const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだけまで)
-// 保存形式の版。これより古い (lane 用にランク MID だけ持っていた) データは全期間を取り直す
+// 保存形式の版。これより古い (以前の lane タブ用にランク MID だけ持っていた) データは全期間を取り直す
 const VERSION = 3;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -183,14 +183,13 @@ export async function syncGames(
   return done();
 }
 
-// lane / review 用: 保存済みの試合を読み、「更新」で新しい試合を取って保存する
+// review / pick 用: 保存済みの試合を読み、「更新」で新しい試合を取って保存する
 export function useGameStore() {
   const session = useSession();
   const userId = (supabase && session?.user.id) || null;
   const [store, setStore] = useState(null);
   const [progress, setProgress] = useState(0);
   const [syncing, setSyncing] = useState(false);
-  const [added, setAdded] = useState(null);
   const [error, setError] = useState("");
 
   // 開いたときは保存済みデータを読むだけ (OP.GG には行かない)
@@ -209,11 +208,9 @@ export function useGameStore() {
   // OP.GG に更新を頼んでから試合を取って保存
   // 既定 (更新) は一番新しい1試合だけ。all (全部更新) は保存済みより新しい試合全部と古い側の残り
   const sync = async ({ all = false } = {}) => {
-    const before = store?.games.length ?? 0;
     setSyncing(true);
     setError("");
-    setAdded(null);
-    setProgress(before);
+    setProgress(store?.games.length ?? 0);
     let next = null;
     try {
       next = await syncGames(store ?? emptyStore(), setProgress, {
@@ -226,7 +223,6 @@ export function useGameStore() {
     }
     if (next) {
       setStore(next);
-      setAdded(next.games.length - before);
       try {
         await saveStore(next, userId);
       } catch (e) {
@@ -239,10 +235,8 @@ export function useGameStore() {
   return {
     games: store?.games ?? null,
     loading: session === undefined || (!store && !error),
-    signedIn: !!userId,
     syncing,
     progress,
-    added,
     error,
     sync,
   };

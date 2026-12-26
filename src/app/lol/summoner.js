@@ -1,4 +1,4 @@
-// OP.GG の戦績・ランクと、チャンピオン情報 (lane / review / blacklist タブで使う)
+// OP.GG の戦績・ランクと、チャンピオン情報 (pick / review / blacklist タブで使う)
 const REGION = "jp";
 export const RIOT_ID = "ssdh233#midp";
 const API = "https://lol-api-summoner.op.gg/api/v3";
