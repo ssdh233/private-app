@@ -261,15 +261,14 @@ export function LaneScore({ lane }) {
   );
 }
 
-// pick 用: レーンの平均スコア・勝ち/負けの割合と分布の棒。試合がなければ何も出さない
+// pick 用: レーンの平均スコアと分布の棒。試合がなければ何も出さない
 export function LaneSummary({ s }) {
   if (!s?.n) return null;
   return (
     <div className="lane-summary" title={`ランク ${s.n}試合 · 14分時点の対面比較 (OP.GG)`}>
       <span>
         <span className="label">レーン</span>
-        <b>{s.avg.toFixed(1)}</b> <b className="b-win">勝{pct(s.laneWin)}</b>{" "}
-        <b className="b-lose">負{pct(s.laneLose)}</b> <span className="sub">({s.n})</span>
+        <b>{s.avg.toFixed(1)}</b>
       </span>
       <BucketBar counts={s.counts} small />
     </div>
@@ -280,7 +279,7 @@ export function Champ({ champ }) {
   return (
     <span className="stat-champ">
       {champ && <img src={champ.img} alt="" width={24} height={24} />}
-      {champ?.name ?? "?"}
+      <span className="stat-champ-name">{champ?.name ?? "?"}</span>
     </span>
   );
 }

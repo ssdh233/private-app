@@ -22,6 +22,8 @@ const winRate = ({ w, l }) => (w + l ? w / (w + l) : -1);
 const RECENT_GAMES = { jg: 6 };
 const recentGames = (role) => RECENT_GAMES[role] ?? 10;
 
+const laneWinRate = ({ lane }) => (lane.n ? lane.laneWin : -1);
+
 const LIST_SORTS = {
   games: {
     label: "試合数順",
@@ -34,6 +36,14 @@ const LIST_SORTS = {
   rate: {
     label: "勝率順",
     compare: (a, b) => winRate(b) - winRate(a) || b.w + b.l - (a.w + a.l),
+  },
+  // レーンで勝った割合 (同じなら平均スコア)。レーン戦績のないものは最後、JUNGLE は試合数順になる
+  lane: {
+    label: "レーン勝率順",
+    compare: (a, b) =>
+      laneWinRate(b) - laneWinRate(a) ||
+      b.lane.avg - a.lane.avg ||
+      LIST_SORTS.games.compare(a, b),
   },
 };
 
@@ -161,7 +171,7 @@ export function LolPick() {
   // 対面の敵チャンピオン (入力文字列)
   const [enemy, setEnemy] = useState({ mid: "", jg: "" });
   const [historyOpen, setHistoryOpen] = useState(false);
-  // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率)
+  // チャンピオン一覧の並び順: games (試合数) / wins (勝ち数) / rate (勝率) / lane (レーン勝率)
   const [listSort, setListSort] = useState("games");
   const [listRange, setListRange] = useState("all");
   const [counters, setCounters] = useState(bundledCounters);
@@ -423,6 +433,10 @@ export function LolPick() {
     return recent ? list.slice(0, recentGames(role)) : list;
   };
   const laneOf = (role, name, recent = false) => summarize(laneGamesOf(role, name, recent));
+  const getSortRecord = (role, name) => ({
+    ...getListRecord(role, name),
+    lane: laneOf(role, name, listRange === "recent"),
+  });
   const laneOfRole = (role, recent) =>
     summarize(POOL[role].flatMap((name) => laneGamesOf(role, name, recent)));
   const notesOf = (name) => {
@@ -838,8 +852,8 @@ export function LolPick() {
           {[...POOL[role]]
             .sort((a, b) =>
               LIST_SORTS[listSort].compare(
-                getListRecord(role, a),
-                getListRecord(role, b)
+                getSortRecord(role, a),
+                getSortRecord(role, b)
               )
             )
             .map((name) => (

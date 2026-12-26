@@ -289,7 +289,7 @@ export function LolReview() {
                 >
                   <span className="sub">次</span>
                   <Matchup champs={champs} champ={0} opp={0} />
-                  <span className="sub">OP.GG にまだない試合 (更新で付け替え)</span>
+                  <span className="sub review-game-info">OP.GG にまだない試合 (更新で付け替え)</span>
                   <span className="review-count">
                     {pendingMemos.length > 0 && `メモ ${pendingMemos.length} `}
                     {pendingOpen ? "▴" : "＋"}
@@ -343,7 +343,7 @@ export function LolReview() {
                       <Matchup champs={champs} champ={g.champ} opp={g.opp} />
                       {/* JUNGLE はレーンがないので出さない */}
                       {g.position !== "JUNGLE" && <LaneScore lane={g.lane} />}
-                      <span className="sub">
+                      <span className="sub review-game-info">
                         {[
                           POSITIONS[g.position],
                           g.kda,

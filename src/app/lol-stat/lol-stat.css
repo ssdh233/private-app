@@ -40,11 +40,15 @@
 }
 .lol-root .lane-summary {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
+  gap: 8px;
+  white-space: nowrap;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+.lol-root .lane-summary .stat-bar {
+  flex: 0 1 140px;
+  min-width: 0;
 }
 .lol-root .lane-summary .label {
   margin-right: 4px;
