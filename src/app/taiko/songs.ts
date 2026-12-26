@@ -1,8 +1,8 @@
 import { titleKey } from "./group";
 import songsJson from "./songs.json";
 
-/** bpm: "141", or "114-119" when it changes. oni, ura: ★; null = no such chart. */
-type Song = { title: string; bpm: string; oni: number | null; ura: number | null };
+/** bpm: "141", or "114-119" when it changes. oni, ura: ★; null = no such chart. deleted: no longer in the game. */
+type Song = { title: string; bpm: string; oni: number | null; ura: number | null; dlc: boolean; deleted: boolean };
 
 /** Made by scripts/taiko-songs.mjs; new songs are missing until it is run again. */
 const songs = new Map<string, Song>();

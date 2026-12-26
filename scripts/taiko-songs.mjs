@@ -33,6 +33,13 @@ function bpm(cell) {
   return s;
 }
 
+/** "DL" in the first cell = DLC. */
+function isDlc(cell) {
+  const s = text(cell);
+  if (s !== "" && s !== "DL") throw new Error(`Unknown label: ${s}`);
+  return s === "DL";
+}
+
 function readTable(table) {
   const heading = text(/<th\b[^>]*>(.*?)<\/th>/s.exec(table)?.[1] ?? "");
   const genre = GENRES.find((g) => g === heading);
@@ -44,7 +51,15 @@ function readTable(table) {
     const title = text(/<strong>(.*?)<\/strong>/s.exec(cells[1] ?? "")?.[1] ?? "");
     if (cells.length !== 8 || !title) throw new Error(`Unknown row: ${text(row)}`);
     try {
-      return { title, bpm: bpm(cells[2]), oni: level(cells[6]), ura: level(cells[7]) };
+      return {
+        title,
+        bpm: bpm(cells[2]),
+        oni: level(cells[6]),
+        ura: level(cells[7]),
+        dlc: isDlc(cells[0]),
+        // Songs taken out of the game are pink.
+        deleted: /background-color:\s*pink/.test(row),
+      };
     } catch (e) {
       throw new Error(`${title}: ${e.message}`);
     }
