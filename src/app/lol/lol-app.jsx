@@ -18,7 +18,7 @@ const TABS = [
   { id: "blacklist", label: "blacklist", Component: LolBlacklist, more: true },
   { id: "record", label: "record", Component: LolRecord },
 ];
-const DEFAULT_TAB = "pick"; // # なしで開いたとき
+const DEFAULT_TAB = "review"; // # なしで開いたとき
 const tabFromHash = () => {
   const id = window.location.hash.slice(1).split("/")[0];
   return TABS.some((t) => t.id === id) ? id : DEFAULT_TAB;
