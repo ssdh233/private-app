@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Champ, LaneScore } from "../lol-stat/lol-stat";
+import { Champ, LaneScore, LaneSummary, laneGames, summarize } from "../lol-stat/lol-stat";
 import { AutoTextarea, DueBadge, MenuButton, ROLE_LABEL } from "./lol-pick";
 import { POOL, championId } from "./pool.mjs";
 import { RIOT_IDS, fetchChampions } from "./summoner";
@@ -262,6 +262,7 @@ export function LolReview() {
             shown={dueOnly ? due : visible}
             dueOnly={dueOnly}
             memos={memos}
+            games={allGames}
             signedOut={signedOut}
             memoError={memoError}
             {...itemProps}
@@ -413,7 +414,19 @@ export function LolReview() {
 }
 
 // 折りたためるセクション。閉じても中身は残す (編集中のメモを消さない)
-function Fold({ as: Heading, headingClass, className, title, count, due = 0, open, onToggle, children }) {
+// info: 見出しの下に、閉じていても出すもの
+function Fold({
+  as: Heading,
+  headingClass,
+  className,
+  title,
+  count,
+  due = 0,
+  info,
+  open,
+  onToggle,
+  children,
+}) {
   return (
     <section className={className}>
       <Heading className={headingClass}>
@@ -424,19 +437,30 @@ function Fold({ as: Heading, headingClass, className, title, count, due = 0, ope
           <span className="label">({count})</span>
         </button>
       </Heading>
+      {info}
       <div hidden={!open}>{children}</div>
     </section>
   );
 }
 
 // まとめの一覧: MID / JUNGLE のタブの中に、メイン → 自チャンプごと。それぞれの中は対面ごと
-function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps }) {
+function ReviewList({ shown, dueOnly, memos, games, signedOut, memoError, ...itemProps }) {
   const { champs, now } = itemProps;
   const dueCount = (list) => list.filter((m) => isDue(m, now)).length;
   const [role, setRole] = useState(ROLES[0]);
   // 閉じているセクションのキー: "main:<ロール>" / "champ:<id>" / "<親>/<対面の id>"
   const [closed, setClosed] = useState(() => new Set());
   const groups = reviewGroups(shown, memos ?? [], champs);
+  // 自チャンプのレーン戦績 (pick と同じくランクの全期間)。JUNGLE はレーンがないので出さない
+  const laneByRole = useMemo(
+    () =>
+      Object.fromEntries(
+        ROLES.filter((r) => r !== "jg").map((r) => [r, laneGames(games, REVIEW_POSITION[r])])
+      ),
+    [games]
+  );
+  const laneOf = (r, champ) =>
+    summarize((laneByRole[r] ?? []).filter((game) => game.champ === champ));
   const mainKey = (g) => `main:${g.role}`;
   const champKey = (g) => `champ:${g.champ}`;
 
@@ -528,6 +552,7 @@ function ReviewList({ shown, dueOnly, memos, signedOut, memoError, ...itemProps 
                   title={c.champ ? <Champ champ={champs[c.champ]} /> : "次の試合"}
                   count={c.memos.length}
                   due={dueCount(c.memos)}
+                  info={<LaneSummary s={laneOf(g.role, c.champ)} />}
                   {...foldProps(champKey(c))}
                 >
                   {oppSections(champKey(c), c.memos)}
