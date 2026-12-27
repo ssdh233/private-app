@@ -3,6 +3,10 @@ import type { TaikoRecord } from "./use-taiko";
 /** Titles are compared without full/half width, case and spaces. */
 export const titleKey = (title: string) => title.normalize("NFKC").toLowerCase().replace(/\s/g, "");
 
+/** The title as shown. It is saved without （裏）, as in the song data. */
+export const shownTitle = (r: Pick<TaikoRecord, "title" | "difficulty">) =>
+  r.difficulty === "おに（裏）" ? `${r.title}（裏）` : r.title;
+
 /** 可 with 1 不可 counted as 2 可: the fewer the better. Results with an unknown count go last. */
 export const kaCount = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
   r.ka === null || r.fuka === null ? Infinity : r.ka + 2 * r.fuka;

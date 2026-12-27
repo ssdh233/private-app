@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shownTitle } from "./group";
 import { type Reading, readScreenshot } from "./read-screenshot";
 import { type RecordFields, RecordForm } from "./record-form";
 import { formatTime, SignInPrompt } from "./taiko-nav";
@@ -158,7 +159,7 @@ function Review({
     setError(null);
     try {
       await saveRecord({ ...fields, played_at: shot.takenAt }, shot.reading.title, shot.image);
-      onSaved(fields.title);
+      onSaved(shownTitle(fields));
     } catch (e) {
       setError((e as Error).message);
       onFailed(); // the connection to Google Drive may have ended

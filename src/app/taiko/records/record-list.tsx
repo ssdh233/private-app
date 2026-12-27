@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { groupRecords, kaColor, kaCount, kaLabel, sameCounts } from "../group";
+import { groupRecords, kaColor, kaCount, kaLabel, sameCounts, shownTitle } from "../group";
 import { type RecordFields, RecordForm } from "../record-form";
 import { chartOf, songBpm, songLevel } from "../songs";
 import { formatTime, SignInPrompt } from "../taiko-nav";
@@ -36,7 +36,7 @@ export function RecordList() {
               onClick={() => setOpenId(open ? null : best.id)}
               className="flex w-full flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
             >
-              <span className={`min-w-0 flex-1 truncate font-semibold ${kaColor(best)}`}>{best.title}</span>
+              <span className={`min-w-0 flex-1 truncate font-semibold ${kaColor(best)}`}>{shownTitle(best)}</span>
               <span className={`font-semibold tabular-nums ${kaColor(best)}`}>{kaLabel(best)}</span>
               <span className="w-full text-xs text-neutral-500">
                 {[
@@ -145,7 +145,7 @@ function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged
   };
   const save = (fields: RecordFields) => change(() => updateRecord(r.id, { ...fields, played_at: r.played_at }));
   const remove = () => {
-    if (window.confirm(`「${r.title}」の記録を削除しますか？\n画像は Google Drive のゴミ箱に移動します。`))
+    if (window.confirm(`「${shownTitle(r)}」の記録を削除しますか？\n画像は Google Drive のゴミ箱に移動します。`))
       change(() => deleteRecord(r.id));
   };
 
@@ -206,7 +206,7 @@ function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged
         <p className="text-red-600">{error}</p>
       ) : url ? (
         // eslint-disable-next-line @next/next/no-img-element -- blob from Google Drive
-        <img src={url} alt={`${r.title} のリザルト`} className="w-full rounded" />
+        <img src={url} alt={`${shownTitle(r)} のリザルト`} className="w-full rounded" />
       ) : (
         <div className="flex aspect-video items-center justify-center rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-900">
           読み込み中…
