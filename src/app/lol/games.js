@@ -1,6 +1,6 @@
 // 自分の OP.GG の全試合。review / pick の共通のデータ (Supabase の lol_stat に1つの JSON で保存)
 // 保存形式: { accounts: { [Riot ID]: アカウントごとのデータ (emptyStore の形) } }
-// review は全アカウントの全試合、pick はメインのランク MID のレーンスコアがある試合だけを使う
+// どちらも全アカウントの試合を使う。pick はランク MID のレーンスコアがある試合だけ、review は全部
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
@@ -12,7 +12,6 @@ const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだ
 // 保存形式の版。これより古い (以前の lane タブ用にランク MID だけ持っていた) データは全期間を取り直す
 const VERSION = 3;
 
-const NO_GAMES = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const time = (iso) => Date.parse(iso);
 
@@ -278,7 +277,6 @@ export function useGameStore() {
 
   return {
     games, // 全アカウント
-    mainGames: store ? (store.accounts[RIOT_ID]?.games ?? NO_GAMES) : null, // メインだけ
     loading: session === undefined || (!store && !error),
     syncing,
     progress,

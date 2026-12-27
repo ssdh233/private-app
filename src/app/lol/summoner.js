@@ -1,7 +1,7 @@
 // OP.GG の戦績・ランクと、チャンピオン情報 (pick / review / blacklist タブで使う)
 const REGION = "jp";
 export const RIOT_ID = "ssdh233#midp"; // メイン
-// review と blacklist の直近の試合で履歴をまとめるアカウント (メインが先頭)
+// review / pick のレーン / blacklist の直近の試合で履歴をまとめるアカウント (メインが先頭)
 export const RIOT_IDS = [RIOT_ID, "ssdh233#mid"];
 const API = "https://lol-api-summoner.op.gg/api/v3";
 
