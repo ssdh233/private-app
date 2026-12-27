@@ -7,6 +7,9 @@ import { type RecordFields, RecordForm } from "./record-form";
 import { formatTime, SignInPrompt } from "./taiko-nav";
 import { findLevel, findTitle, saveRecord, type TaikoRecord, useDrive, useRecords } from "./use-taiko";
 
+/** The 選曲 screen does not tell when its 自己ベスト was played: they all get this day. */
+const BEST_PLAYED_AT = "2026-01-01T00:00:00+09:00";
+
 type Shot = { image: Blob; url: string; reading: Reading; takenAt: string };
 type State =
   | { step: "empty"; error?: string; savedTitle?: string }
@@ -31,7 +34,11 @@ export function TaikoAdd() {
       next = shot
         ? {
             step: "review",
-            shot: { ...shot, url: URL.createObjectURL(shot.image), takenAt: new Date(file.lastModified).toISOString() },
+            shot: {
+              ...shot,
+              url: URL.createObjectURL(shot.image),
+              takenAt: new Date(shot.best ? BEST_PLAYED_AT : file.lastModified).toISOString(),
+            },
           }
         : { step: "empty", error: "リザルト画面も、自己ベストのある選曲画面も見つかりません" };
     } catch (e) {
