@@ -1,4 +1,4 @@
-// Reads the numbers off a result screen of 太鼓の達人 (PC version) by comparing with samples; no AI, no network.
+// Reads the numbers off a result or difficulty (選曲) screen of 太鼓の達人 (PC version) by comparing with samples; no AI, no network.
 // Pure functions on RGBA pixels, so that scripts can run them too.
 // Every position below is in a 1920×1080 game screen.
 
@@ -8,6 +8,8 @@ export type Samples = {
   digits: { digit: string; px: number[] }[];
   shinuchi: number[];
   difficulties: { name: string; px: number[] }[];
+  /** Of the 選曲 screen, whose digits have another shape. */
+  select: { digits: { digit: string; px: number[] }[]; shinuchi: number[] };
 };
 
 export const GAME_W = 1920;
@@ -29,28 +31,69 @@ export const SHINUCHI: Rect = { x: 1034, y: 534, w: 42, h: 42 };
 /** The face alone: 表 and 裏 differ only in its colour, and what is around it changes with the genre. */
 export const DIFFICULTY: Rect = { x: 562, y: 580, w: 92, h: 92 };
 
+/** 自己ベスト on the 選曲 screen. The regions begin after the longest label. */
+export const SELECT_NUMBERS: Record<NumberKey, Rect> = {
+  score: { x: 1290, y: 190, w: 205, h: 38 },
+  ryou: { x: 1345, y: 236, w: 150, h: 38 },
+  ka: { x: 1345, y: 279, w: 150, h: 38 },
+  fuka: { x: 1345, y: 324, w: 150, h: 38 },
+  combo: { x: 1345, y: 367, w: 150, h: 38 },
+  renda: { x: 1345, y: 411, w: 150, h: 38 },
+};
+/** Without the subtitle, which begins at y = 322. */
+export const SELECT_TITLE: Rect = { x: 110, y: 236, w: 1020, h: 78 };
+export const SELECT_GENRE: Rect = { x: 420, y: 157, w: 400, h: 40 };
+export const SELECT_SHINUCHI: Rect = { x: 1449, y: 146, w: 36, h: 36 };
+/** Left of each card; the chosen one glows yellow there. */
+const SELECT_GLOWS = ["かんたん", "ふつう", "むずかしい", "おに"].map((name, i) => ({
+  name,
+  rect: { x: 122 + Math.round(252.7 * i), y: 500, w: 6, h: 200 },
+}));
+/** How much yellow there is at least: the glow pulses; the panel has 15. */
+const MIN_GLOW = 50;
+/** The forehead of the おに face, and its colour for 表 and 裏. */
+const SELECT_FACE: Rect = { x: 985, y: 594, w: 24, h: 12 };
+const FACES = [
+  { name: "おに", rgb: [219, 24, 133] },
+  { name: "おに（裏）", rgb: [113, 53, 219] },
+];
+
 const CELL_W = 16;
+/** The digits of the 選曲 screen are wider. */
+const SELECT_CELL_W = 24;
 const CELL_H = 24;
 const ICON = 20;
 /** Correlation with the sample from which a digit / an icon counts as recognized. */
 const MIN_DIGIT = 0.8;
+/** The small digits of the 選曲 screen suffer more when the screenshot was scaled or is a JPEG (0.77 seen). */
+const MIN_SELECT_DIGIT = 0.7;
 const MIN_ICON = 0.8;
 /** Mean difference per colour channel up to which a face is the sample's. 表 and 裏 are 51 apart. */
 const MAX_FACE = 25;
 
-const isWhite = (p: Pixels, x: number, y: number) => {
+type Ink = (p: Pixels, x: number, y: number) => boolean;
+
+const isWhite: Ink = (p, x, y) => {
   const i = (y * p.width + x) * 4;
   return Math.min(p.data[i], p.data[i + 1], p.data[i + 2]) > 200;
 };
 
+const isBlack: Ink = (p, x, y) => {
+  const i = (y * p.width + x) * 4;
+  return Math.max(p.data[i], p.data[i + 1], p.data[i + 2]) < 128;
+};
+
 type Glyph = Rect & { mask: Set<number> };
 
-/** White shapes closed in by their black outline, left to right. The (whitish) panel touches the edge and is dropped. */
-function glyphs(p: Pixels, r: Rect): Glyph[] {
+/**
+ * Shapes of the ink, left to right. White ones are closed in by their black outline; the (whitish) panel touches the
+ * edge and is dropped.
+ */
+function glyphs(p: Pixels, r: Rect, ink: Ink = isWhite, minH = 24): Glyph[] {
   const seen = new Uint8Array(r.w * r.h);
   const found: Glyph[] = [];
   for (let start = 0; start < seen.length; start++) {
-    if (seen[start] || !isWhite(p, r.x + (start % r.w), r.y + Math.floor(start / r.w))) continue;
+    if (seen[start] || !ink(p, r.x + (start % r.w), r.y + Math.floor(start / r.w))) continue;
     const mask = new Set<number>();
     const stack = [start];
     seen[start] = 1;
@@ -67,7 +110,7 @@ function glyphs(p: Pixels, r: Rect): Glyph[] {
       for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
         if (nx < 0 || ny < 0 || nx >= r.w || ny >= r.h) continue;
         const n = ny * r.w + nx;
-        if (seen[n] || !isWhite(p, r.x + nx, r.y + ny)) continue;
+        if (seen[n] || !ink(p, r.x + nx, r.y + ny)) continue;
         seen[n] = 1;
         stack.push(n);
       }
@@ -76,17 +119,17 @@ function glyphs(p: Pixels, r: Rect): Glyph[] {
     found.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, mask });
   }
   // Specks and the gaps between outlines are far lower than a digit.
-  return found.filter((g) => g.h >= 24).sort((a, b) => a.x - b.x);
+  return found.filter((g) => g.h >= minH).sort((a, b) => a.x - b.x);
 }
 
 /** A glyph scaled to the cell's height and centred, so that "1" stays narrow. Values 0–99. */
-function cell(g: Glyph, regionW: number): number[] {
+function cell(g: Glyph, regionW: number, cellW = CELL_W): number[] {
   const scale = g.h / CELL_H;
-  const left = (CELL_W - g.w / scale) / 2;
+  const left = (cellW - g.w / scale) / 2;
   const SUB = 4;
   const out: number[] = [];
   for (let cy = 0; cy < CELL_H; cy++)
-    for (let cx = 0; cx < CELL_W; cx++) {
+    for (let cx = 0; cx < cellW; cx++) {
       let n = 0;
       for (let sy = 0; sy < SUB; sy++)
         for (let sx = 0; sx < SUB; sx++) {
@@ -101,6 +144,10 @@ function cell(g: Glyph, regionW: number): number[] {
 
 /** The digits of a region as cells (also used to make the samples). */
 export const digitCells = (p: Pixels, r: Rect) => glyphs(p, r).map((g) => cell(g, r.w));
+
+/** The same for the black digits of the 選曲 screen. */
+export const selectDigitCells = (p: Pixels, r: Rect) =>
+  glyphs(p, r, isBlack, 20).map((g) => cell(g, r.w, SELECT_CELL_W));
 
 /** A region averaged down to ICON×ICON, RGB. */
 export function icon(p: Pixels, r: Rect): number[] {
@@ -137,11 +184,11 @@ export function similarity(a: number[], b: number[]) {
 export const difference = (a: number[], b: number[]) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length;
 
 /** null = no digits, or one that looks like none of the samples. */
-export function readNumber(p: Pixels, r: Rect, samples: Samples): number | null {
+function readNumber(cells: number[][], digits: Samples["digits"], min = MIN_DIGIT): number | null {
   let text = "";
-  for (const c of digitCells(p, r)) {
-    let best = { digit: "", s: MIN_DIGIT };
-    for (const t of samples.digits) {
+  for (const c of cells) {
+    let best = { digit: "", s: min };
+    for (const t of digits) {
       const s = similarity(c, t.px);
       if (s > best.s) best = { digit: t.digit, s };
     }
@@ -156,7 +203,7 @@ export type Numbers = Record<NumberKey, number | null> & { shinuchi: boolean; di
 /** p must be the game screen at 1920×1080. */
 export function recognize(p: Pixels, samples: Samples): Numbers {
   const numbers = Object.fromEntries(
-    Object.entries(NUMBERS).map(([k, r]) => [k, readNumber(p, r, samples)]),
+    Object.entries(NUMBERS).map(([k, r]) => [k, readNumber(digitCells(p, r), samples.digits)]),
   ) as Record<NumberKey, number | null>;
   const face = icon(p, DIFFICULTY);
   const [nearest] = samples.difficulties
@@ -166,6 +213,37 @@ export function recognize(p: Pixels, samples: Samples): Numbers {
     ...numbers,
     shinuchi: similarity(icon(p, SHINUCHI), samples.shinuchi) >= MIN_ICON,
     difficulty: nearest.off <= MAX_FACE ? nearest.name : null,
+  };
+}
+
+function meanColour(p: Pixels, r: Rect) {
+  const sum = [0, 0, 0];
+  for (let y = r.y; y < r.y + r.h; y++)
+    for (let x = r.x; x < r.x + r.w; x++) for (let c = 0; c < 3; c++) sum[c] += p.data[(y * p.width + x) * 4 + c];
+  return sum.map((s) => s / (r.w * r.h));
+}
+
+/** 自己ベスト of the chosen difficulty on the 選曲 screen; null = not that screen. p must be the game screen at 1920×1080. */
+export function recognizeSelect(p: Pixels, samples: Samples): Numbers | null {
+  const [chosen] = SELECT_GLOWS.map(({ name, rect }) => {
+    const [r, g, b] = meanColour(p, rect);
+    return { name, yellow: Math.min(r, g) - b };
+  }).sort((a, b) => b.yellow - a.yellow);
+  if (chosen.yellow < MIN_GLOW) return null;
+  const numbers = Object.fromEntries(
+    Object.entries(SELECT_NUMBERS).map(([k, r]) => [
+      k,
+      readNumber(selectDigitCells(p, r), samples.select.digits, MIN_SELECT_DIGIT),
+    ]),
+  ) as Record<NumberKey, number | null>;
+  if (numbers.score === null && numbers.ka === null && numbers.fuka === null) return null;
+
+  const face = meanColour(p, SELECT_FACE);
+  return {
+    ...numbers,
+    shinuchi: similarity(icon(p, SELECT_SHINUCHI), samples.select.shinuchi) >= MIN_ICON,
+    difficulty:
+      chosen.name === "おに" ? (FACES.find((f) => difference(face, f.rgb) <= MAX_FACE)?.name ?? null) : chosen.name,
   };
 }
 
@@ -181,12 +259,12 @@ export function gameRects(width: number, height: number): Rect[] {
   return [Math.round((height - h) / 2), 0, height - h].map((y) => ({ x: 0, y, w: width, h }));
 }
 
-/** White text (the title, the genre) as black on white, for OCR. */
-export function textMask(p: Pixels, { x, y, w, h }: Rect): Pixels {
+/** White text (the title, the genre) as black on white, for OCR. min: the darkest channel of the text. */
+export function textMask(p: Pixels, { x, y, w, h }: Rect, min = 155): Pixels {
   const data = new Uint8ClampedArray(w * h * 4).fill(255);
   for (let i = 0; i < w * h; i++) {
     const j = ((y + Math.floor(i / w)) * p.width + x + (i % w)) * 4;
-    data.fill(255 - Math.min(p.data[j], p.data[j + 1], p.data[j + 2]) > 100 ? 255 : 0, i * 4, i * 4 + 3);
+    data.fill(Math.min(p.data[j], p.data[j + 1], p.data[j + 2]) < min ? 255 : 0, i * 4, i * 4 + 3);
   }
   return { data, width: w, height: h };
 }

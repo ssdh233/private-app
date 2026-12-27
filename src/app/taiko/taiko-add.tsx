@@ -33,7 +33,7 @@ export function TaikoAdd() {
             step: "review",
             shot: { ...shot, url: URL.createObjectURL(shot.image), takenAt: new Date(file.lastModified).toISOString() },
           }
-        : { step: "empty", error: "リザルト画面が見つかりません" };
+        : { step: "empty", error: "リザルト画面も、自己ベストのある選曲画面も見つかりません" };
     } catch (e) {
       next = { step: "empty", error: e instanceof Error ? e.message : String(e) };
     }
