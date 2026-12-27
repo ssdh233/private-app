@@ -86,7 +86,7 @@ const buildUrl = (role, name) =>
 const PICK_COUNT = { mid: 5, jg: 3 };
 export const ROLE_LABEL = { mid: "MID", jg: "JUNGLE" };
 const STORAGE_KEY = "lol-pick";
-const PICK_COOLDOWN_MS = 30 * 60 * 1000;
+const PICK_COOLDOWN_MS = 15 * 60 * 1000;
 const formatDuration = (ms) => {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -293,7 +293,7 @@ export function LolPick() {
   };
 
   const getRecord = (role, name) => records[key(role, name)] || { w: 0, l: 0 };
-  // 選択中のチャンピオン { mid: ["Akali", "Yone"], jg: [] }。複数選べる。勝利 +1 で解除
+  // 選択中のチャンピオン { mid: ["Akali", "Yone"], jg: [] }。複数選べる。解除はクリックでのみ
   // プロジェクトに保存するのでリロードしても残る
   // (以前は { mid: "Akali" } の形で1体だけ保存していた)
   const selectedOf = (sel, role) => {
@@ -329,8 +329,6 @@ export function LolPick() {
       };
     });
   const addRecord = (role, name, field, diff) => {
-    if (field === "w" && diff > 0)
-      setSelected(role, (list) => list.filter((n) => n !== name));
     updateProject((p) => {
       const r = p.records || {};
       const cur = r[key(role, name)] || { w: 0, l: 0 };
@@ -351,17 +349,6 @@ export function LolPick() {
         if (i >= 0) gameLog = gameLog.filter((_, j) => j !== i);
       }
       return {
-        // 勝ち数が増えたらそのロールのランダム選出のクールダウンを解除
-        ...(field === "w" && delta > 0
-          ? {
-              pickedAt: Object.fromEntries(
-                Object.keys(PICK_COUNT).map((r) => [
-                  r,
-                  r === role ? null : pickedAtOf(p, r) ?? null,
-                ])
-              ),
-            }
-          : {}),
         records: { ...r, [key(role, name)]: { ...cur, [field]: next } },
         daily: {
           ...daily,
@@ -458,7 +445,7 @@ export function LolPick() {
     return total;
   };
 
-  // ランダム選出のクールダウン (プロジェクト・ロールごと)。そのロールで勝利 +1 すると解除
+  // ランダム選出のクールダウン (プロジェクト・ロールごと)
   // pickedAt: { mid: 時刻(ms), jg: 時刻(ms) } (以前は両ロール共通の数値)
   const pickedAtOf = (p, role) =>
     typeof p?.pickedAt === "number" ? p.pickedAt : p?.pickedAt?.[role];
@@ -741,7 +728,7 @@ export function LolPick() {
               onClick={() => pick(role)}
               disabled={left > 0}
               title={
-                left > 0 ? "30分に1回まで。勝利を記録すると解除" : undefined
+                left > 0 ? "15分に1回まで" : undefined
               }
               style={{ fontSize: 18, padding: "10px 16px", flex: 1 }}
             >
