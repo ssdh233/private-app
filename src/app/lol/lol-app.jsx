@@ -12,15 +12,16 @@ import "./lol.css";
 // more: 普段あまり使わないもの。「⋯」のメニューから選ぶ
 // "/" より後ろはタブに渡す (#review/<メモの id> = review でそのメモを編集)
 const TABS = [
+  { id: "review", label: "review", Component: LolReview },
   { id: "pick", label: "pick", Component: LolPick },
   { id: "pool", label: "pool", Component: LolPool, more: true },
-  { id: "review", label: "review", Component: LolReview },
   { id: "blacklist", label: "blacklist", Component: LolBlacklist, more: true },
   { id: "record", label: "record", Component: LolRecord },
 ];
+const DEFAULT_TAB = "pick"; // # なしで開いたとき
 const tabFromHash = () => {
   const id = window.location.hash.slice(1).split("/")[0];
-  return TABS.some((t) => t.id === id) ? id : TABS[0].id;
+  return TABS.some((t) => t.id === id) ? id : DEFAULT_TAB;
 };
 
 export function LolApp() {
@@ -35,7 +36,7 @@ export function LolApp() {
 
   const select = (id) => {
     setTab(id);
-    const url = id === TABS[0].id ? window.location.pathname : `#${id}`;
+    const url = id === DEFAULT_TAB ? window.location.pathname : `#${id}`;
     history.replaceState(null, "", url);
   };
 
