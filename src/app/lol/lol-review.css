@@ -341,6 +341,30 @@
 .lol-root .review-fold:hover {
   background: transparent;
 }
-.lol-root .review-fold .label {
+.lol-root .review-fold > .label {
   margin: 0 0 0 auto;
+}
+/* 振り返りのバッジはメモの数と一緒に右に寄せる */
+.lol-root .review-fold > .due-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.lol-root .review-fold > .due-badge + .label {
+  margin-left: 0;
+}
+/* 見出しの横のレーン戦績。狭い画面では「レーン」を省いて棒を縮める */
+.lol-root .review-fold > .stat-champ {
+  flex-shrink: 0;
+}
+.lol-root .review-fold .lane-summary {
+  flex: 0 1 220px;
+  min-width: 0;
+  margin-left: 6px;
+  font-weight: normal;
+  color: #e6e6e6;
+}
+@media (max-width: 479px) {
+  .lol-root .review-fold .lane-summary .label {
+    display: none;
+  }
 }

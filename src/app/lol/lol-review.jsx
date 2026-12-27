@@ -414,7 +414,7 @@ export function LolReview() {
 }
 
 // 折りたためるセクション。閉じても中身は残す (編集中のメモを消さない)
-// info: 見出しの下に、閉じていても出すもの
+// info: 見出しの名前の横に出すもの
 function Fold({
   as: Heading,
   headingClass,
@@ -433,11 +433,11 @@ function Fold({
         <button className="review-fold" aria-expanded={open} onClick={onToggle}>
           <span className="history-caret">{open ? "▾" : "▸"}</span>
           {title}
+          {info}
           <DueBadge count={due} />
           <span className="label">({count})</span>
         </button>
       </Heading>
-      {info}
       <div hidden={!open}>{children}</div>
     </section>
   );
