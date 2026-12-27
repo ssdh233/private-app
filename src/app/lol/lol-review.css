@@ -352,19 +352,37 @@
 .lol-root .review-fold > .due-badge + .label {
   margin-left: 0;
 }
-/* 見出しの横のレーン戦績。狭い画面では「レーン」を省いて棒を縮める */
+/* 見出しの横のレーン戦績。棒の長さはどの行でも同じ。入りきらないときは名前を省略する */
 .lol-root .review-fold > .stat-champ {
+  min-width: 0;
+}
+.lol-root .review-fold > .stat-champ img {
   flex-shrink: 0;
 }
+.lol-root .review-fold > .stat-champ .stat-champ-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .lol-root .review-fold .lane-summary {
-  flex: 0 1 220px;
-  min-width: 0;
+  flex-shrink: 0;
   margin-left: 6px;
   font-weight: normal;
   color: #e6e6e6;
 }
-@media (max-width: 479px) {
+.lol-root .review-fold .lane-summary .stat-bar {
+  flex: none;
+  width: 140px;
+}
+/* 狭い画面では「レーン」を省いて、棒を短くする */
+@media (max-width: 559px) {
+  .lol-root .review-fold .lane-summary {
+    margin-left: 0;
+  }
   .lol-root .review-fold .lane-summary .label {
     display: none;
+  }
+  .lol-root .review-fold .lane-summary .stat-bar {
+    width: 40px;
   }
 }
