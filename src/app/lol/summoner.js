@@ -1,7 +1,7 @@
 // OP.GG の戦績・ランクと、チャンピオン情報 (pick / review / blacklist タブで使う)
 const REGION = "jp";
 export const RIOT_ID = "ssdh233#midp"; // メイン
-// review で履歴をまとめるアカウント (メインが先頭)
+// review と blacklist の直近の試合で履歴をまとめるアカウント (メインが先頭)
 export const RIOT_IDS = [RIOT_ID, "ssdh233#mid"];
 const API = "https://lol-api-summoner.op.gg/api/v3";
 
@@ -49,9 +49,17 @@ export async function fetchProfile(puuid) {
   };
 }
 
-// 直近の試合 (limit 試合) の参加者 (自分も me: true で入れる)。blacklist の追加で相手を選ぶ用
+// 全アカウントを合わせた直近の試合 (新しい順に limit 試合) の参加者 (自分も me: true で入れる)。blacklist の追加で相手を選ぶ用
 export async function fetchRecentPlayers(limit = 3) {
-  const puuid = await fetchPuuid();
+  const lists = await Promise.all(RIOT_IDS.map((id) => fetchRecentPlayersOf(id, limit)));
+  return lists
+    .flat()
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, limit);
+}
+
+async function fetchRecentPlayersOf(riotId, limit) {
+  const puuid = await fetchPuuid(riotId);
   const games = await fetchGamePage(puuid, "", limit);
   return games.map((g) => {
     const me = g.participants.find((p) => p.summoner?.puuid === puuid);
