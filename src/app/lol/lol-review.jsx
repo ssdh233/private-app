@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Champ, LaneScore } from "../lol-stat/lol-stat";
 import { AutoTextarea, DueBadge, MenuButton, ROLE_LABEL } from "./lol-pick";
 import { POOL, championId } from "./pool.mjs";
-import { RIOT_ID, fetchChampions } from "./summoner";
+import { RIOT_IDS, fetchChampions } from "./summoner";
 import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
 import {
@@ -220,7 +220,7 @@ export function LolReview() {
     <main className="stat-main">
       <h1 style={{ fontSize: 24, margin: "16px 0 4px" }}>LoL レビュー</h1>
       <p className="label" style={{ margin: "0 0 12px" }}>
-        {RIOT_ID} · OP.GG の全試合
+        {RIOT_IDS.join(" + ")} · OP.GG の全試合
         {syncing && ` · 取得中… ${progress}試合`}
       </p>
       <nav className="lol-tabs review-tabs" role="tablist">

@@ -1,9 +1,10 @@
 // 自分の OP.GG の全試合。review / pick の共通のデータ (Supabase の lol_stat に1つの JSON で保存)
-// pick はランク MID のレーンスコアがある試合だけ、review は全部を使う
-import { useEffect, useState } from "react";
+// 保存形式: { accounts: { [Riot ID]: アカウントごとのデータ (emptyStore の形) } }
+// review は全アカウントの全試合、pick はメインのランク MID のレーンスコアがある試合だけを使う
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
-import { fetchGamePage, fetchPuuid, renewSummoner } from "./summoner";
+import { RIOT_ID, RIOT_IDS, fetchGamePage, fetchPuuid, renewSummoner } from "./summoner";
 
 const CACHE_KEY = "lol-stat-games-v2"; // ローカル控え (未ログイン時・旧データの移行用)
 const TABLE = "lol_stat";
@@ -11,6 +12,7 @@ const MAX_PAGES = 100; // 1ページ20試合 (1回の更新で各方向これだ
 // 保存形式の版。これより古い (以前の lane タブ用にランク MID だけ持っていた) データは全期間を取り直す
 const VERSION = 3;
 
+const NO_GAMES = [];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const time = (iso) => Date.parse(iso);
 
@@ -49,6 +51,7 @@ export function compact(game, puuid) {
   };
 }
 
+// 1アカウント分のデータ
 export const emptyStore = (puuid = null) => ({
   puuid,
   games: [],
@@ -59,7 +62,7 @@ export const emptyStore = (puuid = null) => ({
 });
 
 // 旧形式 ({ games, seen, complete }) も読めるように newest / oldest を補う
-function normalize(d) {
+function normalizeAccount(d) {
   if (!d || !Array.isArray(d.games)) return null;
   const ats = d.games.map((g) => g.at).sort((a, b) => time(a) - time(b));
   return {
@@ -71,6 +74,21 @@ function normalize(d) {
     v: d.v ?? 0,
   };
 }
+
+// アカウントを分ける前のデータ ({ games, … }) はメインのものとして読む
+function normalize(d) {
+  const saved = d?.accounts ?? { [RIOT_ID]: d };
+  const accounts = Object.fromEntries(
+    Object.entries(saved)
+      .map(([riotId, a]) => [riotId, normalizeAccount(a)])
+      .filter(([, a]) => a)
+  );
+  return Object.keys(accounts).length > 0 ? { accounts } : null;
+}
+
+// 全アカウントの試合を1つにまとめる (新しい順)
+const mergeGames = (store) =>
+  RIOT_IDS.flatMap((id) => store.accounts[id]?.games ?? []).sort((a, b) => time(b.at) - time(a.at));
 
 function loadLocal() {
   try {
@@ -92,24 +110,25 @@ export async function saveStore(d, userId) {
 // ログイン中はサーバー (lol_stat) が正。サーバーが空ならローカルの控えを上げる
 export async function loadStore(userId) {
   const local = loadLocal();
-  if (!userId) return local ?? emptyStore();
+  if (!userId) return local ?? { accounts: {} };
   const { data, error } = await supabase.from(TABLE).select("data").maybeSingle();
   if (error) throw new Error(error.message);
   const remote = normalize(data?.data);
   if (remote) return remote;
   if (local) await saveStore(local, userId);
-  return local ?? emptyStore();
+  return local ?? { accounts: {} };
 }
 
-// 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
+// 1アカウント分: 保存済みデータより新しい試合だけ取る。過去がまだ途中なら古い側も埋める
 // renew: 先に OP.GG に戦績の更新を頼む (終わった直後の試合も入るように)
 // latestOnly: 一番新しい1試合だけ取る (newest / oldest は動かさないので、隙間は次の全部更新で埋まる)
 export async function syncGames(
+  riotId,
   store,
   onProgress = () => {},
   { renew = false, latestOnly = false } = {}
 ) {
-  const puuid = await fetchPuuid();
+  const puuid = await fetchPuuid(riotId);
   if (renew) await renewSummoner(puuid);
 
   const d =
@@ -183,6 +202,34 @@ export async function syncGames(
   return done();
 }
 
+// 全アカウントを取る。失敗したアカウントは取れた分まで (なければ元のまま) にして、他は進める
+async function syncAll(store, onProgress, options) {
+  const accounts = { ...store.accounts };
+  const counts = Object.fromEntries(RIOT_IDS.map((id) => [id, accounts[id]?.games.length ?? 0]));
+  const errors = [];
+  let changed = false;
+  await Promise.all(
+    RIOT_IDS.map(async (id) => {
+      const progress = (n) => {
+        counts[id] = n;
+        onProgress(Object.values(counts).reduce((a, b) => a + b, 0));
+      };
+      try {
+        accounts[id] = await syncGames(id, accounts[id] ?? emptyStore(), progress, options);
+        changed = true;
+      } catch (e) {
+        if (e.partial) {
+          accounts[id] = e.partial;
+          changed = true;
+        }
+        errors.push(`${id}: ${e.message}`);
+      }
+    })
+  );
+  // 1つも取れなかったら store は null (保存しない)
+  return { store: changed ? { accounts } : null, error: errors.join(" / ") };
+}
+
 // review / pick 用: 保存済みの試合を読み、「更新」で新しい試合を取って保存する
 export function useGameStore() {
   const session = useSession();
@@ -191,6 +238,7 @@ export function useGameStore() {
   const [progress, setProgress] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
+  const games = useMemo(() => (store ? mergeGames(store) : null), [store]);
 
   // 開いたときは保存済みデータを読むだけ (OP.GG には行かない)
   useEffect(() => {
@@ -206,21 +254,17 @@ export function useGameStore() {
   }, [session, userId]);
 
   // OP.GG に更新を頼んでから試合を取って保存
-  // 既定 (更新) は一番新しい1試合だけ。all (全部更新) は保存済みより新しい試合全部と古い側の残り
+  // 既定 (更新) はアカウントごとに一番新しい1試合だけ。all (全部更新) は保存済みより新しい試合全部と古い側の残り
   const sync = async ({ all = false } = {}) => {
     setSyncing(true);
     setError("");
-    setProgress(store?.games.length ?? 0);
-    let next = null;
-    try {
-      next = await syncGames(store ?? emptyStore(), setProgress, {
-        renew: true,
-        latestOnly: !all,
-      });
-    } catch (e) {
-      next = e.partial ?? null;
-      setError(e.message);
-    }
+    setProgress(games?.length ?? 0);
+    const { store: next, error: syncError } = await syncAll(
+      store ?? { accounts: {} },
+      setProgress,
+      { renew: true, latestOnly: !all }
+    );
+    setError(syncError);
     if (next) {
       setStore(next);
       try {
@@ -233,7 +277,8 @@ export function useGameStore() {
   };
 
   return {
-    games: store?.games ?? null,
+    games, // 全アカウント
+    mainGames: store ? (store.accounts[RIOT_ID]?.games ?? NO_GAMES) : null, // メインだけ
     loading: session === undefined || (!store && !error),
     syncing,
     progress,

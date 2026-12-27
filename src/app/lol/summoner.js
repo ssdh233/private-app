@@ -1,6 +1,8 @@
 // OP.GG の戦績・ランクと、チャンピオン情報 (pick / review / blacklist タブで使う)
 const REGION = "jp";
-export const RIOT_ID = "ssdh233#midp";
+export const RIOT_ID = "ssdh233#midp"; // メイン
+// review で履歴をまとめるアカウント (メインが先頭)
+export const RIOT_IDS = [RIOT_ID, "ssdh233#mid"];
 const API = "https://lol-api-summoner.op.gg/api/v3";
 
 async function getJson(url) {
@@ -21,8 +23,8 @@ export async function fetchSummoner(riotId) {
   return { puuid: s.puuid, riotId: `${s.game_name}#${s.tagline}` };
 }
 
-export async function fetchPuuid() {
-  return (await fetchSummoner(RIOT_ID)).puuid;
+export async function fetchPuuid(riotId = RIOT_ID) {
+  return (await fetchSummoner(riotId)).puuid;
 }
 
 // その時点のランクの記録 (blacklist で使う)。今シーズンのソロランクの最高・現在のランクと試合数
