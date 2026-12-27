@@ -66,6 +66,7 @@ async function fetchRecentPlayersOf(riotId, limit) {
     return {
       id: g.id,
       at: g.created_at,
+      account: riotId, // 自分のどのアカウントの試合か
       players: g.participants
         .filter((p) => p.summoner?.puuid)
         .map((p) => ({

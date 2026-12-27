@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Champ } from "../lol-stat/lol-stat";
 import { AutoTextarea, MenuButton } from "./lol-pick";
 import {
+  RIOT_ID,
+  RIOT_IDS,
   fetchChampions,
   fetchProfile,
   fetchPuuid,
@@ -48,6 +50,11 @@ async function freshProfile(puuid) {
   return fetchProfile(puuid);
 }
 
+// その記録で比べる自分のアカウント (当たった試合のもの)。わからなければメイン
+const accountOf = (e) => RIOT_IDS.find((id) => id === e.me.riotId) ?? RIOT_ID;
+const myNow = (e, latest) => latest?.me[accountOf(e)];
+const tagOf = (riotId) => riotId.slice(riotId.indexOf("#"));
+
 // 並べて取るのは同時に3人まで (OP.GG に負荷をかけすぎない)
 async function mapLimit(items, limit, fn) {
   const out = new Array(items.length);
@@ -77,7 +84,7 @@ export function LolBlacklist() {
   const { entries, signedOut, error, add, update, remove } = useBlacklist();
   const [champs, setChamps] = useState({});
   const [adding, setAdding] = useState(false);
-  // 見返す: 今の記録。{ me, them: { [puuid]: Profile | { error } } }
+  // 見返す: 今の記録。{ me: { [自分の Riot ID]: Profile }, them: { [puuid]: Profile | { error } } }
   const [latest, setLatest] = useState(null);
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState("");
@@ -90,7 +97,10 @@ export function LolBlacklist() {
     setChecking(true);
     setCheckError("");
     try {
-      const me = await freshProfile(await fetchPuuid());
+      // 自分は、記録で使っているアカウントだけ取る
+      const accounts = [...new Set((entries ?? []).map(accountOf))];
+      const mine = await Promise.all(accounts.map((id) => fetchPuuid(id).then(freshProfile)));
+      const me = Object.fromEntries(accounts.map((id, i) => [id, mine[i]]));
       const list = await mapLimit(entries ?? [], 3, (e) =>
         freshProfile(e.puuid).catch((err) => ({ error: err.message }))
       );
@@ -110,7 +120,7 @@ export function LolBlacklist() {
     (entries ?? []).filter((e) => {
       const now = latest.them[e.puuid];
       if (!now || now.error) return false;
-      const mine = growth(e.me, latest.me).rank;
+      const mine = growth(e.me, myNow(e, latest)).rank;
       const theirs = growth(e.them, now).rank;
       return mine != null && theirs != null && mine > theirs;
     }).length;
@@ -195,7 +205,7 @@ function sortEntries(entries, sort, latest) {
     // 自分の伸び - 相手の伸び が小さい (= 負けている) 人から
     diff: (e) => {
       const theirs = growth(e.them, nowOf(e)).rank;
-      const mine = growth(e.me, latest?.me).rank;
+      const mine = growth(e.me, myNow(e, latest)).rank;
       return theirs == null || mine == null ? null : theirs - mine;
     },
   }[sort];
@@ -219,7 +229,6 @@ function sortEntries(entries, sort, latest) {
 function BlacklistTable({ entries, latest, update, remove }) {
   const [sort, setSort] = useState("new");
   const ordered = sortEntries(entries, sort, latest);
-  const meNow = latest?.me; // 見返したときだけある
   return (
     <div className="bl-table-wrap">
       <div className="bl-sorts" role="group" aria-label="並び替え">
@@ -249,7 +258,7 @@ function BlacklistTable({ entries, latest, update, remove }) {
             key={e.id}
             e={e}
             now={latest?.them[e.puuid]}
-            meNow={meNow}
+            meNow={myNow(e, latest)} // 見返したときだけある
             update={update}
             remove={remove}
           />
@@ -307,7 +316,9 @@ function EntryRows({ e, now, meNow, update, remove }) {
         />
         <td>
           {formatRank(e.me.high)}
-          <div className="sub">{e.me.games}試合</div>
+          <div className="sub">
+            {e.me.games}試合 · {tagOf(accountOf(e))}
+          </div>
         </td>
         <NowCell now={meNow} g={mine} empty="見返すで取得" seasonChanged={seasonChanged} />
       </tr>
@@ -370,7 +381,7 @@ function NowCell({ now, g, empty, className, seasonChanged }) {
 // 追加: Riot ID を入れるか、直近の試合の参加者から選ぶ。保存のときに相手と自分の今の記録を取る
 function AddForm({ champs, entries, onAdd, onCancel }) {
   const [riotId, setRiotId] = useState("");
-  const [picked, setPicked] = useState(null); // 直近の試合から選んだ人 { puuid, riotId }
+  const [picked, setPicked] = useState(null); // 直近の試合から選んだ人 { puuid, riotId, account: その試合の自分の Riot ID }
   const [memo, setMemo] = useState("");
   const [recent, setRecent] = useState(null);
   const [loadingRecent, setLoadingRecent] = useState(false);
@@ -399,7 +410,8 @@ function AddForm({ champs, entries, onAdd, onCancel }) {
       if (dup) throw new Error(`${dup.riot_id} はもう記録しています`);
       const [them, me] = await Promise.all([
         freshProfile(target.puuid),
-        fetchPuuid().then(freshProfile),
+        // 自分は当たった試合のアカウント。Riot ID を手で入れたときはメイン
+        fetchPuuid(picked?.account).then(freshProfile),
       ]);
       await onAdd({ puuid: target.puuid, riot_id: them.riotId, memo: memo.trim(), them, me });
     } catch (e) {
@@ -442,12 +454,12 @@ function AddForm({ champs, entries, onAdd, onCancel }) {
                           p.me ? "bl-recent-me" : picked?.puuid === p.puuid ? "on" : undefined
                         }
                         onClick={() => {
-                          setPicked({ puuid: p.puuid, riotId: p.riotId });
+                          setPicked({ puuid: p.puuid, riotId: p.riotId, account: g.account });
                           setRiotId(p.riotId);
                         }}
                       >
                         <Champ champ={champs[p.champ]} />
-                        <span className="sub">{p.me ? "自分" : p.riotId}</span>
+                        <span className="sub">{p.me ? `自分 ${tagOf(g.account)}` : p.riotId}</span>
                       </button>
                     ))}
                 </div>
