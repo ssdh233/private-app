@@ -17,11 +17,12 @@ export const POOL = {
     "Syndra",
     "Annie",
     "Ryze",
-    // "Ahri",
+    "Ahri",
     "Sylas",
     "Aurora",
   ],
   jg: [
+    "Diana",
     "Naafiri",
     "Pantheon",
     "Jarvan IV",
