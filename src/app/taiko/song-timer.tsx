@@ -119,7 +119,10 @@ function isTen(chart: string) {
   return songLevel(chart.slice(0, cut), chart.slice(cut + 1)) === 10;
 }
 
-/** In the nav, on a phone in a line of its own: the play time of all songs together, today's (also of ★10 alone, to play some every day) and in total. Hidden along with the timers. */
+/**
+ * For the header: the play time of all songs together, today's (also of ★10 alone, to play some every day) and, where
+ * there is room, in total. Hidden along with the timers.
+ */
 export function TotalTimes() {
   const { times } = usePlayTimes();
   const shown = useTimersShown();
@@ -137,11 +140,11 @@ export function TotalTimes() {
   const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
   const number = "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
   return (
-    <p className="order-last flex w-full flex-wrap gap-x-4 text-xs sm:order-none sm:w-auto text-neutral-500">
+    <p className="flex shrink-0 gap-x-4 text-[11px] leading-none text-neutral-500 sm:ml-auto sm:text-xs">
       <span className="whitespace-nowrap">
         今日 <span className={number}>{sum(todayAt)}</span> （★10 <span className={number}>{sum(todayAt, tens)}</span>）
       </span>
-      <span className="whitespace-nowrap">
+      <span className="hidden whitespace-nowrap sm:inline">
         合計 <span className={number}>{sum(elapsedAt)}</span>
       </span>
     </p>
