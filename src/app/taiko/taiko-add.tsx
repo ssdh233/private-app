@@ -7,7 +7,7 @@ import { PlayTimer } from "./play-timer";
 import { type Reading, readScreenshot } from "./read-screenshot";
 import { type RecordFields, RecordForm } from "./record-form";
 import { formatTime, SignInPrompt } from "./taiko-nav";
-import { resetTimer, timerMinutes } from "./timer";
+import { timerMinutes } from "./timer";
 import { findLevel, findTitle, saveRecord, type TaikoRecord, useDrive, useRecords } from "./use-taiko";
 
 /** The 選曲 screen does not tell when its 自己ベスト was played: they all get this day. */
@@ -129,8 +129,6 @@ export function TaikoAdd() {
           saving={saving}
           setSaving={setSaving}
           onSaved={(savedTitle) => {
-            // The next song starts from 00:00.
-            if (state.shot.playMinutes > 0) resetTimer();
             setState({ step: "empty", savedTitle });
             reload();
           }}

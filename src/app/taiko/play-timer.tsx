@@ -6,7 +6,7 @@ import { elapsedAt, parseTimer, resetTimer, startTimer, stopTimer, subscribeTime
 const BUTTON =
   "rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900";
 
-/** Counts the play time of a song; the next result that is added gets it. */
+/** Counts the play time of a song; a result that is added gets it. Only the button resets it. */
 export function PlayTimer() {
   const timer = parseTimer(useSyncExternalStore(subscribeTimer, timerSnapshot, () => null));
   const running = timer.startedAt !== null;
