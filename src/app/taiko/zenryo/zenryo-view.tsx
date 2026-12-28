@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ChartRow } from "../chart-row";
-import { chartKey, kaCount, shownTitle } from "../group";
-import { SongTimer } from "../song-timer";
+import { kaCount } from "../group";
 import type { Chart } from "../songs";
+import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
 import { TABLES } from "./tables";
@@ -60,23 +59,15 @@ export function ZenryoView() {
               <span className="text-xs font-normal tabular-nums text-neutral-500">{progress(charts.map((c) => c.chart))}</span>
             </h3>
             <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-              {charts.map(({ chart, branch }) => {
-                const difficulty = chart.ura ? "おに（裏）" : "おに";
-                return (
-                  <ChartRow
-                    key={`${chart.id}|${branch}`}
-                    chart={chart}
-                    best={bestOf?.(chart)}
-                    note={branch && `${branch}譜面`}
-                  >
-                    <SongTimer
-                      chart={chartKey(chart.title, difficulty)}
-                      title={shownTitle({ title: chart.title, difficulty })}
-                      playTimes={playTimes}
-                    />
-                  </ChartRow>
-                );
-              })}
+              {charts.map(({ chart, branch }) => (
+                <TimedChartRow
+                  key={`${chart.id}|${branch}`}
+                  chart={chart}
+                  best={bestOf?.(chart)}
+                  note={branch && `${branch}譜面`}
+                  playTimes={playTimes}
+                />
+              ))}
             </ul>
           </section>
         ))}

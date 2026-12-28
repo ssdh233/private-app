@@ -2,10 +2,9 @@
 
 import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
 import { sample } from "@/lib/sample";
-import { ChartRow } from "../chart-row";
-import { chartKey, kaCount, shownTitle } from "../group";
-import { SongTimer } from "../song-timer";
+import { kaCount } from "../group";
 import { bpmBin, type Chart, charts } from "../songs";
+import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
 import { zenryoLabel } from "../zenryo/tables";
@@ -143,18 +142,16 @@ function Pick() {
     });
   };
 
-  const renderRow = (c: Chart, after?: ReactNode) => {
-    const difficulty = c.ura ? "おに（裏）" : "おに";
-    return (
-      <ChartRow key={c.id} chart={c} best={bestOf?.(c)} tier={zenryoLabel(c)} after={after}>
-        <SongTimer
-          chart={chartKey(c.title, difficulty)}
-          title={shownTitle({ title: c.title, difficulty })}
-          playTimes={playTimes}
-        />
-      </ChartRow>
-    );
-  };
+  const renderRow = (c: Chart, after?: ReactNode) => (
+    <TimedChartRow
+      key={c.id}
+      chart={c}
+      best={bestOf?.(c)}
+      tier={zenryoLabel(c)}
+      after={after}
+      playTimes={playTimes}
+    />
+  );
 
   const chip = (active: boolean) =>
     `rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors disabled:opacity-40 ${

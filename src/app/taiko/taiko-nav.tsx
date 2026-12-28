@@ -6,13 +6,14 @@ const TABS = [
   { href: "/taiko", label: "一覧", key: "records" },
   { href: "/taiko/pick", label: "選曲", key: "pick" },
   { href: "/taiko/zenryo", label: "全良", key: "zenryo" },
+  { href: "/taiko/stat", label: "統計", key: "stat" },
 ] as const;
 
 export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {
   return (
-    <nav className="mb-4 flex items-baseline gap-4">
+    <nav className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
       <h1 className="text-2xl font-semibold">太鼓</h1>
-      <ul className="flex gap-3 text-sm">
+      <ul className="flex shrink-0 gap-3 text-sm">
         {TABS.map((t) => (
           <li key={t.key}>
             {t.key === active ? (
