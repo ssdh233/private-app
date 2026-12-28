@@ -29,6 +29,10 @@ export type RecordInput = {
 /** read_title: the title as the OCR read it; null = not known. */
 export type TaikoRecord = RecordInput & { id: string; read_title: string | null };
 
+/** Of taiko_records, for a TaikoRecord. */
+export const COLUMNS =
+  "id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at, read_title";
+
 const callTaiko = <T>(body: Record<string, unknown>) => callFunction<T>("taiko", body);
 
 const toBase64 = (blob: Blob) =>
@@ -39,8 +43,8 @@ const toBase64 = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-/** The reload of every useRecords on the page: a result can be added on top of any of them. */
-const reloads = new Set<() => void>();
+/** The reload of every list of results on the page: a result can be added on top of any of them. */
+export const reloads = new Set<() => void>();
 
 export async function saveRecord(record: RecordInput, readTitle: string, image: Blob) {
   await callTaiko<{ id: string }>({ action: "save", record, readTitle, image: await toBase64(image) });
@@ -121,7 +125,7 @@ export function useRecords() {
     if (!supabase || !userId) return;
     const { data, error } = await supabase
       .from("taiko_records")
-      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at, read_title")
+      .select(COLUMNS)
       .order("played_at", { ascending: false });
     setError(error?.message ?? null);
     if (!error) setState({ userId, records: data as TaikoRecord[] });

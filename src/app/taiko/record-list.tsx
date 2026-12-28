@@ -1,27 +1,39 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatTime } from "./format-time";
-import { chartKey, groupRecords, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
+import { chartKey, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
 import { SongTimer, TotalTimes } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
 import { SignInPrompt } from "./taiko-nav";
 import { usePlayTimes } from "./use-play-times";
-import { useRecords } from "./use-taiko";
+import { useRecordPages } from "./use-record-pages";
 import { zenryoLabel } from "./zenryo/tables";
 
 export function RecordList() {
-  const { signedOut, records, error, reload } = useRecords();
+  const { signedOut, groups, hasMore, error, reload, more } = useRecordPages();
   const playTimes = usePlayTimes();
   /** The result shown in detail; its song is the one that is open. */
   const [openId, setOpenId] = useState<string | null>(null);
-  const groups = useMemo(() => groupRecords(records ?? []), [records]);
+  /** Below the last song: coming near it loads more. */
+  const end = useRef<HTMLDivElement>(null);
+  const count = groups?.length;
+
+  // Again after each page: the end may still be in view then.
+  useEffect(() => {
+    if (!end.current || !hasMore || error) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), {
+      rootMargin: "600px",
+    });
+    io.observe(end.current);
+    return () => io.disconnect();
+  }, [count, hasMore, error, more]);
 
   if (signedOut) return <SignInPrompt />;
-  if (error) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
-  if (!records) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  if (!records.length) return <p className="text-sm text-neutral-500">まだ記録がありません</p>;
+  if (error && !groups) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
+  if (!groups) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  if (!groups.length) return <p className="text-sm text-neutral-500">まだ記録がありません</p>;
 
   return (
     <>
@@ -77,6 +89,20 @@ export function RecordList() {
           );
         })}
       </ul>
+      {error ? (
+        <p className="py-4 text-center text-sm text-red-600">
+          読み込みに失敗しました: {error}
+          <button type="button" onClick={hasMore ? more : reload} className="ml-2 underline underline-offset-4">
+            再試行
+          </button>
+        </p>
+      ) : (
+        hasMore && (
+          <div ref={end} className="py-4 text-center text-sm text-neutral-500">
+            読み込み中…
+          </div>
+        )
+      )}
     </>
   );
 }
