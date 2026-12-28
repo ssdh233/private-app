@@ -143,13 +143,18 @@ function Pick({
     });
   };
 
-  // Picks one group again from the candidates it had.
+  // The candidates a group can be picked from now: a マーク済みのみ pick leaves out charts
+  // unmarked since then (they come back when marked again).
+  const liveCandidates = (candidates: string[]) =>
+    result?.onlyMarked ? candidates.filter((id) => marked.has(id)) : candidates;
+
+  // Picks one group again from the candidates it has now.
   const repick = (key: number) => {
     if (!result) return;
     updateResult({
       ...result,
       groups: result.groups.map((g) =>
-        g.key === key ? { ...g, picked: sample(g.candidates, counts[key] ?? 0) } : g,
+        g.key === key ? { ...g, picked: sample(liveCandidates(g.candidates), counts[key] ?? 0) } : g,
       ),
     });
   };
@@ -159,17 +164,16 @@ function Pick({
   const changeCount = (key: number, delta: 1 | -1) => {
     const group = result?.groups.find((g) => g.key === key);
     if (!result || !group) return;
-    const { candidates, picked } = group;
-    const n = Math.min(candidates.length, Math.max(0, picked.length + delta));
-    let nextPicked = picked;
-    if (picked.length < n) {
-      const rest = candidates.filter((id) => !picked.includes(id));
-      nextPicked = [...picked, ...sample(rest, n - picked.length)];
-    } else if (picked.length > n) {
-      const drop = new Set(sample(picked, picked.length - n));
+    const { picked } = group;
+    let nextPicked: string[];
+    if (delta === 1) {
+      const rest = liveCandidates(group.candidates).filter((id) => !picked.includes(id));
+      nextPicked = [...picked, ...sample(rest, 1)];
+    } else {
+      const drop = new Set(sample(picked, 1));
       nextPicked = picked.filter((id) => !drop.has(id));
     }
-    const nextCounts = { ...counts, [key]: n };
+    const nextCounts = { ...counts, [key]: nextPicked.length };
     setCounts(nextCounts);
     updateResult({
       ...result,
@@ -271,69 +275,71 @@ function Pick({
           ) : (
             // One section per pick group (GROUPS) that has candidates.
             <div className="flex flex-col gap-4">
-              {result.groups.map((g) => (
-                <div key={g.key}>
-                  <div className="mb-1 flex items-center gap-2">
-                    <h3 className="font-mono text-sm font-semibold">
-                      {GROUP_BY_KEY.get(g.key)?.label}
-                    </h3>
-                    <div className="flex items-center gap-1 font-mono text-sm">
+              {result.groups.map((g) => {
+                const candidates = liveCandidates(g.candidates);
+                const canAdd = candidates.some((id) => !g.picked.includes(id));
+                // Also when a picked chart was unmarked: picking again drops it.
+                const canRepick = canAdd || g.picked.some((id) => !candidates.includes(id));
+                return (
+                  <div key={g.key}>
+                    <div className="mb-1 flex items-center gap-2">
+                      <h3 className="font-mono text-sm font-semibold">
+                        {GROUP_BY_KEY.get(g.key)?.label}
+                      </h3>
+                      <div className="flex items-center gap-1 font-mono text-sm">
+                        <button
+                          type="button"
+                          onClick={() => changeCount(g.key, -1)}
+                          disabled={g.picked.length === 0}
+                          aria-label="1曲減らす"
+                          className={stepper}
+                        >
+                          −
+                        </button>
+                        <span className="w-5 text-center tabular-nums">{g.picked.length}</span>
+                        <button
+                          type="button"
+                          onClick={() => changeCount(g.key, 1)}
+                          disabled={!canAdd}
+                          aria-label="1曲増やす"
+                          title={canAdd ? undefined : "候補がこれ以上ありません"}
+                          className={stepper}
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => changeCount(g.key, -1)}
-                        disabled={g.picked.length === 0}
-                        aria-label="1曲減らす"
-                        className={stepper}
-                      >
-                        −
-                      </button>
-                      <span className="w-5 text-center tabular-nums">{g.picked.length}</span>
-                      <button
-                        type="button"
-                        onClick={() => changeCount(g.key, 1)}
-                        disabled={g.picked.length >= g.candidates.length}
-                        aria-label="1曲増やす"
+                        onClick={() => repick(g.key)}
+                        disabled={!canRepick}
                         title={
-                          g.picked.length >= g.candidates.length
-                            ? "候補がこれ以上ありません"
-                            : undefined
+                          canRepick
+                            ? `候補 ${candidates.length} 譜面から再抽選`
+                            : "候補がこれ以上ありません"
                         }
-                        className={stepper}
+                        className="rounded-md border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
                       >
-                        +
+                        再抽選
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => repick(g.key)}
-                      disabled={g.candidates.length <= g.picked.length}
-                      title={
-                        g.candidates.length <= g.picked.length
-                          ? "候補がこれ以上ありません"
-                          : `候補 ${g.candidates.length} 譜面から再抽選`
-                      }
-                      className="rounded-md border border-neutral-300 px-2 py-0.5 text-xs hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-900"
-                    >
-                      再抽選
-                    </button>
+                    <ul className="flex flex-col gap-1">
+                      {g.picked
+                        .map((id) => byId.get(id)!)
+                        .sort((a, b) => b.level - a.level)
+                        .map((s) => (
+                          <SongRow
+                            key={s.chartId}
+                            song={s}
+                            marked={marked.has(s.chartId)}
+                            canMark={!!signedIn}
+                            onToggle={toggleMark}
+                            onEdit={signedIn ? editor.open : undefined}
+                          />
+                        ))}
+                    </ul>
                   </div>
-                  <ul className="flex flex-col gap-1">
-                    {g.picked
-                      .map((id) => byId.get(id)!)
-                      .sort((a, b) => b.level - a.level)
-                      .map((s) => (
-                        <SongRow
-                          key={s.chartId}
-                          song={s}
-                          marked={marked.has(s.chartId)}
-                          canMark={!!signedIn}
-                          onToggle={toggleMark}
-                          onEdit={signedIn ? editor.open : undefined}
-                        />
-                      ))}
-                  </ul>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
