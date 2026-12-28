@@ -41,11 +41,11 @@ function RunningTimer() {
   const [key, difficulty] = [chart.slice(0, cut), chart.slice(cut + 1)];
   const title = shownTitle({ title: songTitle(key) ?? key, difficulty });
   return (
-    <>
+    <div className="mx-auto flex min-w-0 items-center gap-2">
       <SongTimer key={chart} chart={chart} title={title} playTimes={playTimes} always />
       <span title={title} className="min-w-0 truncate text-sm">
         {title}
       </span>
-    </>
+    </div>
   );
 }
