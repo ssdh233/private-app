@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTime } from "./format-time";
 import { chartKey, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
-import { SongTimer, TotalTimes } from "./song-timer";
+import { SongTimer } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
 import { SignInPrompt } from "./taiko-nav";
 import { useDayStart, usePlayTimes } from "./use-play-times";
@@ -44,7 +44,6 @@ export function RecordList() {
     <>
       {playTimes.error && <p className="mb-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       <div className="mb-2 flex items-center">
-        <TotalTimes playTimes={playTimes} />
         <button
           type="button"
           aria-pressed={onlyToday}

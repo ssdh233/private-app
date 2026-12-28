@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { songLevel } from "./songs";
 import { useTimersShown } from "./timer-toggle";
-import { elapsedAt, type PlayTime, todayAt, type usePlayTimes, ZERO } from "./use-play-times";
+import { elapsedAt, type PlayTime, todayAt, usePlayTimes, ZERO } from "./use-play-times";
 
 /** "3:05", or "1:03:05" from one hour. */
 function format(ms: number) {
@@ -119,8 +119,9 @@ function isTen(chart: string) {
   return songLevel(chart.slice(0, cut), chart.slice(cut + 1)) === 10;
 }
 
-/** The play time of all songs together, today's (also of ★10 alone, to play some every day) and in total. Hidden along with the timers. */
-export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typeof usePlayTimes> }) {
+/** In the nav, on a phone in a line of its own: the play time of all songs together, today's (also of ★10 alone, to play some every day) and in total. Hidden along with the timers. */
+export function TotalTimes() {
+  const { times } = usePlayTimes();
   const shown = useTimersShown();
   const [now, setNow] = useState(() => Date.now());
 
@@ -136,7 +137,7 @@ export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typ
   const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
   const number = "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
   return (
-    <p className="flex flex-wrap gap-x-4 px-1 text-xs text-neutral-500">
+    <p className="order-last flex w-full flex-wrap gap-x-4 text-xs sm:order-none sm:w-auto text-neutral-500">
       <span className="whitespace-nowrap">
         今日 <span className={number}>{sum(todayAt)}</span> （★10 <span className={number}>{sum(todayAt, tens)}</span>）
       </span>

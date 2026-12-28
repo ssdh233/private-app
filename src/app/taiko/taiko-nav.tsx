@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TotalTimes } from "./song-timer";
 import { AddButton } from "./taiko-add";
 import { TimerToggle } from "./timer-toggle";
 
@@ -28,6 +29,7 @@ export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {
           </li>
         ))}
       </ul>
+      <TotalTimes />
       <div className="ml-auto flex shrink-0 items-baseline gap-2">
         <TimerToggle />
         <AddButton />
