@@ -11,15 +11,35 @@ export type PlayTime = {
   elapsed: number;
   /** When the current run started; null = stopped. */
   startedAt: number | null;
+  /** The last day the time was changed, "2026-01-31"; null = not known. */
+  day: string | null;
+  /** The part of elapsed from that day. */
+  dayElapsed: number;
 };
 type Times = ReadonlyMap<string, PlayTime>;
 
-const ZERO: PlayTime = { elapsed: 0, startedAt: null };
+export const ZERO: PlayTime = { elapsed: 0, startedAt: null, day: null, dayElapsed: 0 };
+
+const dayOf = (now: number) => new Date(now).toLocaleDateString("sv-SE");
 
 export const elapsedAt = ({ elapsed, startedAt }: PlayTime, now: number) =>
   elapsed + (startedAt === null ? 0 : Math.max(0, now - startedAt));
 
-const stopped = (time: PlayTime): PlayTime => ({ elapsed: elapsedAt(time, Date.now()), startedAt: null });
+/** The part of elapsedAt from the day of now; of a run over midnight, only what comes after it. */
+export const todayAt = ({ startedAt, day, dayElapsed }: PlayTime, now: number) =>
+  (day === dayOf(now) ? dayElapsed : 0) +
+  (startedAt === null ? 0 : Math.max(0, now - Math.max(startedAt, new Date(now).setHours(0, 0, 0, 0))));
+
+/** The time with the current run counted in, stopped or going on from now. */
+const settled = (time: PlayTime, running: boolean): PlayTime => {
+  const now = Date.now();
+  return {
+    elapsed: elapsedAt(time, now),
+    startedAt: running ? now : null,
+    day: dayOf(now),
+    dayElapsed: todayAt(time, now),
+  };
+};
 
 /** Total play time per chart (by chartKey), stored in Supabase. Only while signed in. */
 export function usePlayTimes() {
@@ -38,13 +58,18 @@ export function usePlayTimes() {
     if (!db || !userId) return;
     queue.current = queue.current.then(async () => {
       const before = changes.current;
-      const { data, error } = await db.from(TABLE).select("chart, elapsed_ms, started_at");
+      const { data, error } = await db.from(TABLE).select("chart, elapsed_ms, started_at, day, day_ms");
       if (error) return setError(error.message);
       if (before !== changes.current) return;
       latest.current = new Map(
         data.map((r) => [
           r.chart as string,
-          { elapsed: Number(r.elapsed_ms), startedAt: r.started_at ? Date.parse(r.started_at) : null },
+          {
+            elapsed: Number(r.elapsed_ms),
+            startedAt: r.started_at ? Date.parse(r.started_at) : null,
+            day: r.day as string | null,
+            dayElapsed: Number(r.day_ms),
+          },
         ]),
       );
       setState({ userId, times: latest.current });
@@ -72,6 +97,8 @@ export function usePlayTimes() {
           chart,
           elapsed_ms: Math.round(t.elapsed),
           started_at: t.startedAt === null ? null : new Date(t.startedAt).toISOString(),
+          day: t.day,
+          day_ms: Math.round(t.dayElapsed),
         })),
       );
       setError(error?.message ?? null);
@@ -89,12 +116,14 @@ export function usePlayTimes() {
       change([
         ...[...latest.current]
           .filter(([key, t]) => key !== chart && t.startedAt !== null)
-          .map(([key, t]): [string, PlayTime] => [key, stopped(t)]),
-        [chart, { elapsed: elapsedAt(timeOf(chart), Date.now()), startedAt: Date.now() }],
+          .map(([key, t]): [string, PlayTime] => [key, settled(t, false)]),
+        [chart, settled(timeOf(chart), true)],
       ]),
-    stop: (chart: string) => change([[chart, stopped(timeOf(chart))]]),
-    /** Replaces the time; a running timer goes on from there. */
-    set: (chart: string, elapsed: number) =>
-      change([[chart, { elapsed, startedAt: timeOf(chart).startedAt === null ? null : Date.now() }]]),
+    stop: (chart: string) => change([[chart, settled(timeOf(chart), false)]]),
+    /** Replaces the time; a running timer goes on from there. What is added or removed counts as today's. */
+    set: (chart: string, elapsed: number) => {
+      const time = settled(timeOf(chart), timeOf(chart).startedAt !== null);
+      change([[chart, { ...time, elapsed, dayElapsed: Math.max(0, time.dayElapsed + elapsed - time.elapsed) }]]);
+    },
   };
 }

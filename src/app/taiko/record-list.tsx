@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { formatTime } from "./format-time";
 import { chartKey, groupRecords, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
-import { SongTimer } from "./song-timer";
+import { SongTimer, TotalTimes } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
 import { SignInPrompt } from "./taiko-nav";
 import { usePlayTimes } from "./use-play-times";
@@ -26,6 +26,7 @@ export function RecordList() {
   return (
     <>
       {playTimes.error && <p className="mb-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
+      <TotalTimes playTimes={playTimes} />
       <ul className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
         {groups.map((group) => {
           const best = group[0];

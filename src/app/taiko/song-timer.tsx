@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTimersShown } from "./timer-toggle";
-import { elapsedAt, type PlayTime, type usePlayTimes } from "./use-play-times";
+import { elapsedAt, type PlayTime, todayAt, type usePlayTimes, ZERO } from "./use-play-times";
 
 /** "3:05", or "1:03:05" from one hour. */
 function format(ms: number) {
@@ -41,7 +41,7 @@ export function SongTimer({
   const release = () => clearTimeout(pressing.current);
   useEffect(() => () => clearTimeout(pressing.current), []);
   if (!times || !shown) return null;
-  const time = times.get(chart) ?? { elapsed: 0, startedAt: null };
+  const time = times.get(chart) ?? ZERO;
   const running = time.startedAt !== null;
 
   const edit = () => {
@@ -107,4 +107,31 @@ function Time({ time }: { time: PlayTime }) {
   }, [running]);
 
   return format(elapsedAt(time, now));
+}
+
+/** The play time of all songs together, today's and in total. Hidden along with the timers. */
+export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typeof usePlayTimes> }) {
+  const shown = useTimersShown();
+  const [now, setNow] = useState(() => Date.now());
+
+  // Also while nothing runs: at midnight today's time starts over.
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!times || !shown) return null;
+  const sum = (at: typeof elapsedAt) => format([...times.values()].reduce((ms, t) => ms + at(t, now), 0));
+  return (
+    <p className="mb-2 flex gap-4 px-1 text-xs text-neutral-500">
+      {[
+        ["今日", sum(todayAt)],
+        ["合計", sum(elapsedAt)],
+      ].map(([label, time]) => (
+        <span key={label}>
+          {label} <span className="font-semibold text-neutral-900 tabular-nums dark:text-neutral-100">{time}</span>
+        </span>
+      ))}
+    </p>
+  );
 }
