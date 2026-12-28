@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
 import { sample } from "@/lib/sample";
 import { ChartRow } from "../chart-row";
 import { chartKey, kaCount, shownTitle } from "../group";
@@ -9,6 +9,7 @@ import { bpmBin, type Chart, charts } from "../songs";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
 import { zenryoLabel } from "../zenryo/tables";
+import { AddedCharts } from "./added-charts";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
 
 /**
@@ -142,6 +143,19 @@ function Pick() {
     });
   };
 
+  const renderRow = (c: Chart, after?: ReactNode) => {
+    const difficulty = c.ura ? "おに（裏）" : "おに";
+    return (
+      <ChartRow key={c.id} chart={c} best={bestOf?.(c)} tier={zenryoLabel(c)} after={after}>
+        <SongTimer
+          chart={chartKey(c.title, difficulty)}
+          title={shownTitle({ title: c.title, difficulty })}
+          playTimes={playTimes}
+        />
+      </ChartRow>
+    );
+  };
+
   const chip = (active: boolean) =>
     `rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors disabled:opacity-40 ${
       active
@@ -219,12 +233,15 @@ function Pick() {
         選曲
       </button>
 
+      {recordsError && <p className="mb-2 text-sm text-red-600">記録の読み込みに失敗しました: {recordsError}</p>}
+      {playTimes.error && <p className="mb-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
+
+      <AddedCharts renderRow={renderRow} />
+
       {result && (
         <section>
           <h2 className="text-base font-semibold">選曲結果</h2>
           <p className="mb-2 text-sm text-neutral-500">{pickedCount} 曲</p>
-          {recordsError && <p className="mb-2 text-sm text-red-600">記録の読み込みに失敗しました: {recordsError}</p>}
-          {playTimes.error && <p className="mb-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
           {result.groups.length === 0 && <p className="text-sm text-neutral-500">該当する譜面がありません</p>}
           <div className="flex flex-col gap-4">
             {result.groups.map((g) => {
@@ -270,18 +287,7 @@ function Pick() {
                     {g.picked
                       .map((id) => byId.get(id)!)
                       .sort((a, b) => b.level - a.level)
-                      .map((c) => {
-                        const difficulty = c.ura ? "おに（裏）" : "おに";
-                        return (
-                          <ChartRow key={c.id} chart={c} best={bestOf?.(c)} tier={zenryoLabel(c)}>
-                            <SongTimer
-                              chart={chartKey(c.title, difficulty)}
-                              title={shownTitle({ title: c.title, difficulty })}
-                              playTimes={playTimes}
-                            />
-                          </ChartRow>
-                        );
-                      })}
+                      .map((c) => renderRow(c))}
                   </ul>
                 </div>
               );

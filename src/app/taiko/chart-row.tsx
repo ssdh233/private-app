@@ -10,6 +10,7 @@ export function ChartRow({
   note,
   tier,
   children,
+  after,
 }: {
   chart: Chart;
   best: TaikoRecord | null | undefined;
@@ -17,6 +18,8 @@ export function ChartRow({
   tier?: string | null;
   /** Before the best result. */
   children?: ReactNode;
+  /** After the best result. */
+  after?: ReactNode;
 }) {
   return (
     <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
@@ -54,6 +57,7 @@ export function ChartRow({
           {best ? kaLabel(best) : "-"}
         </span>
       )}
+      {after}
     </li>
   );
 }
