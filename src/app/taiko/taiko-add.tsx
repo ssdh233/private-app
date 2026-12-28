@@ -6,12 +6,14 @@ import { shownTitle } from "./group";
 import { type Reading, readScreenshot } from "./read-screenshot";
 import { type RecordFields, RecordForm } from "./record-form";
 import { formatTime, SignInPrompt } from "./taiko-nav";
+import { resetTimer, timerMinutes } from "./timer";
 import { findLevel, findTitle, saveRecord, type TaikoRecord, useDrive, useRecords } from "./use-taiko";
 
 /** The 選曲 screen does not tell when its 自己ベスト was played: they all get this day. */
 const BEST_PLAYED_AT = "2026-01-01T00:00:00+09:00";
 
-type Shot = { image: Blob; url: string; reading: Reading; takenAt: string };
+/** playMinutes: the timer of the 選曲 page when the result was added; 0 for a 自己ベスト, which was not just played. */
+type Shot = { image: Blob; url: string; reading: Reading; takenAt: string; playMinutes: number };
 type State =
   | { step: "empty"; error?: string; savedTitle?: string }
   | { step: "reading" }
@@ -28,6 +30,7 @@ export function TaikoAdd() {
 
   const read = useCallback(async (file: File) => {
     const turn = ++latest.current;
+    const minutes = timerMinutes();
     setState({ step: "reading" });
     let next: State;
     try {
@@ -39,6 +42,7 @@ export function TaikoAdd() {
               ...shot,
               url: URL.createObjectURL(shot.image),
               takenAt: new Date(shot.best ? BEST_PLAYED_AT : file.lastModified).toISOString(),
+              playMinutes: shot.best ? 0 : minutes,
             },
           }
         : { step: "empty", error: "リザルト画面も、自己ベストのある選曲画面も見つかりません" };
@@ -122,6 +126,8 @@ export function TaikoAdd() {
           saving={saving}
           setSaving={setSaving}
           onSaved={(savedTitle) => {
+            // The next song starts from 00:00.
+            if (state.shot.playMinutes > 0) resetTimer();
             setState({ step: "empty", savedTitle });
             reload();
           }}
@@ -173,7 +179,7 @@ function Review({
       {/* eslint-disable-next-line @next/next/no-img-element -- local blob */}
       <img src={shot.url} alt="読み取ったスクショ" className="w-full rounded" />
       <RecordForm
-        initial={{ ...shot.reading, level: null }}
+        initial={{ ...shot.reading, level: null, play_minutes: shot.playMinutes }}
         knownTitle={findTitle(records, shot.reading.title)}
         knownLevel={(title, difficulty) => findLevel(records, title, difficulty)}
         saving={saving}

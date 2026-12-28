@@ -183,6 +183,7 @@ function RecordDetail({ record: r, onChanged }: { record: TaikoRecord; onChanged
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="mr-auto text-xs text-neutral-500">
             {r.shinuchi ? "真打" : "真打なし"}・スコア{r.score.toLocaleString()}・良{r.ryou ?? "?"}・最大コンボ{r.combo ?? "?"}・連打{r.renda ?? "?"}・
+            プレイ時間{r.play_minutes}分・
             {formatTime(r.played_at)}
           </span>
           <button
