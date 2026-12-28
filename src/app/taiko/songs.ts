@@ -71,6 +71,9 @@ for (const same of Map.groupBy(readSongs(), (s) => titleKey(s.title)).values()) 
 /** The titles to choose from when there are several songs with this title. */
 export const songVersions = (title: string) => versions.get(titleKey(title)) ?? [];
 
+/** The title as in the song data; title: also a titleKey. */
+export const songTitle = (title: string) => songs.get(titleKey(title))?.title ?? null;
+
 export const songBpm = (title: string) => songs.get(titleKey(title))?.bpm ?? null;
 
 /** Only おに and おに（裏） are known. */

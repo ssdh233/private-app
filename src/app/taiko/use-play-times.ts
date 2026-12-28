@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
@@ -41,8 +41,17 @@ const settled = (time: PlayTime, running: boolean): PlayTime => {
   };
 };
 
-/** Total play time per chart (by chartKey), stored in Supabase. Only while signed in. */
+export const PlayTimesContext = createContext<ReturnType<typeof usePlayTimesState> | null>(null);
+
+/** Total play time per chart (by chartKey), the same on every part of the page. */
 export function usePlayTimes() {
+  const playTimes = useContext(PlayTimesContext);
+  if (!playTimes) throw new Error("usePlayTimes outside of PlayTimes");
+  return playTimes;
+}
+
+/** The play times, stored in Supabase. Only while signed in. Once per page, for PlayTimesContext. */
+export function usePlayTimesState() {
   const userId = useSession()?.user.id;
   const [state, setState] = useState<{ userId: string; times: Times } | null>(null);
   const [error, setError] = useState<string | null>(null);

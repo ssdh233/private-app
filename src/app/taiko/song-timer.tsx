@@ -28,11 +28,14 @@ export function SongTimer({
   chart,
   title,
   playTimes: { times, start, stop, set },
+  always = false,
 }: {
   /** By chartKey. */
   chart: string;
   title: string;
   playTimes: ReturnType<typeof usePlayTimes>;
+  /** Also while the timers are hidden. */
+  always?: boolean;
 }) {
   const shown = useTimersShown();
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -40,7 +43,7 @@ export function SongTimer({
   const wasLong = useRef(false);
   const release = () => clearTimeout(pressing.current);
   useEffect(() => () => clearTimeout(pressing.current), []);
-  if (!times || !shown) return null;
+  if (!times || !(shown || always)) return null;
   const time = times.get(chart) ?? ZERO;
   const running = time.startedAt !== null;
 

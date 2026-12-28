@@ -15,6 +15,9 @@ const SECTIONS: Record<string, string> = {
   taiko: "太鼓",
 };
 
+/** The id of a place next to the section's name, for the section to fill through a portal. */
+export const HEADER_SLOT = "header-slot";
+
 export function Header() {
   const session = useSession();
   const section = usePathname().split("/")[1] ?? "";
@@ -29,6 +32,7 @@ export function Header() {
         <Link href={title ? `/${section}` : "/"} className="truncate font-semibold">
           {title ?? "private"}
         </Link>
+        <div id={HEADER_SLOT} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
 
         <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
           {session === undefined && <span className="text-neutral-400">…</span>}
