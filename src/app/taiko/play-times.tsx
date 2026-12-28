@@ -24,7 +24,7 @@ function HeaderTimes() {
   const slot = usePlayTimes().times && document.getElementById(HEADER_SLOT);
   if (!slot) return null;
   return createPortal(
-    <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+    <div className="flex min-w-0 flex-1 flex-col items-center sm:flex-row sm:gap-3">
       <RunningTimer />
       <TotalTimes />
     </div>,
@@ -45,7 +45,7 @@ function RunningTimer() {
   const [key, difficulty] = [chart.slice(0, cut), chart.slice(cut + 1)];
   const title = shownTitle({ title: songTitle(key) ?? key, difficulty });
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex max-w-full min-w-0 items-center gap-2">
       <SongTimer key={chart} chart={chart} title={title} playTimes={playTimes} always />
       <span title={title} className="min-w-0 truncate text-sm">
         {title}
