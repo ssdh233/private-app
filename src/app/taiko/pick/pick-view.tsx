@@ -8,7 +8,6 @@ import { bpmBin, type Chart, charts } from "../songs";
 import { useBest } from "../use-best";
 import { zenryoLabel } from "../zenryo/tables";
 import { type LastPick, loadLastPick, saveLastPick } from "./last-pick";
-import { PlayTimer } from "./play-timer";
 
 /**
  * Pick groups, highest first: ★ min..max share one section and pick `count` charts by default
@@ -151,8 +150,6 @@ function Pick() {
 
   return (
     <>
-      <PlayTimer />
-
       <div className="mb-4">
         <p className="mb-2 text-sm">対象に含める</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="対象に含める">
