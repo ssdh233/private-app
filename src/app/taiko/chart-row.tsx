@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { kaColor, kaLabel } from "./group";
 import type { Chart } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
@@ -28,19 +28,30 @@ export function ChartRow({
           {note && <span className="ml-1 text-xs font-normal text-neutral-500">{note}</span>}
         </span>
         <span className="text-xs text-neutral-500">
-          {[c.genre, c.dlc && "DLC", c.pass && "サブスク", c.hidden && "隠し曲", c.deleted && "削除曲", tier]
+          {[
+            c.genre,
+            `BPM ${c.bpmText}`,
+            c.dlc && "DLC",
+            c.pass && "サブスク",
+            c.hidden && "隠し曲",
+            c.deleted && "削除曲",
+            tier,
+          ]
             .filter(Boolean)
-            .join("・")}
+            .map((part, i) => (
+              // Lines break between the parts only.
+              <Fragment key={i}>
+                {i > 0 && "・"}
+                <span className="whitespace-nowrap">{part}</span>
+              </Fragment>
+            ))}
         </span>
       </span>
-      <span className="shrink-0 text-right tabular-nums">
-        {best !== undefined && (
-          <span className={`block font-semibold ${best ? kaColor(best) : "text-neutral-500"}`}>
-            {best ? kaLabel(best) : "-"}
-          </span>
-        )}
-        <span className="text-xs text-neutral-500">BPM {c.bpmText}</span>
-      </span>
+      {best !== undefined && (
+        <span className={`shrink-0 text-right font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}>
+          {best ? kaLabel(best) : "-"}
+        </span>
+      )}
       {children}
     </li>
   );

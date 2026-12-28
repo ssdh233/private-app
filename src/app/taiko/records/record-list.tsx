@@ -35,7 +35,7 @@ export function RecordList() {
           const bpm = songBpm(best.title);
           return (
             <li key={best.id}>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   aria-expanded={!!open}
