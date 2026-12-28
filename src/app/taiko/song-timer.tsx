@@ -117,7 +117,7 @@ export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typ
   const shown = useTimersShown();
   const [now, setNow] = useState(() => Date.now());
 
-  // Also while nothing runs: at midnight today's time starts over.
+  // Also while nothing runs: at 5:00 today's time starts over.
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
