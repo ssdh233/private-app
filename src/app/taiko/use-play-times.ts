@@ -39,6 +39,16 @@ export const todayAt = ({ startedAt, day, dayElapsed }: PlayTime, now: number) =
   (day === dayOf(now) ? dayElapsed : 0) +
   (startedAt === null ? 0 : Math.max(0, now - Math.max(startedAt, dayStart(now))));
 
+/** When today started; goes on to the next day while the page stays open. */
+export function useDayStart() {
+  const [start, setStart] = useState(() => dayStart(Date.now()));
+  useEffect(() => {
+    const id = setInterval(() => setStart(dayStart(Date.now())), 10_000);
+    return () => clearInterval(id);
+  }, []);
+  return start;
+}
+
 /** The time with the current run counted in, stopped or going on from now. */
 const settled = (time: PlayTime, running: boolean): PlayTime => {
   const now = Date.now();

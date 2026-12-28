@@ -126,7 +126,7 @@ export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typ
   if (!times || !shown) return null;
   const sum = (at: typeof elapsedAt) => format([...times.values()].reduce((ms, t) => ms + at(t, now), 0));
   return (
-    <p className="mb-2 flex gap-4 px-1 text-xs text-neutral-500">
+    <p className="flex gap-4 px-1 text-xs text-neutral-500">
       {[
         ["今日", sum(todayAt)],
         ["合計", sum(elapsedAt)],

@@ -7,7 +7,7 @@ import { SongDetail } from "./record-detail";
 import { SongTimer, TotalTimes } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
 import { SignInPrompt } from "./taiko-nav";
-import { usePlayTimes } from "./use-play-times";
+import { useDayStart, usePlayTimes } from "./use-play-times";
 import { useRecordPages } from "./use-record-pages";
 import { zenryoLabel } from "./zenryo/tables";
 
@@ -19,28 +19,51 @@ export function RecordList() {
   /** Below the last song: coming near it loads more. */
   const end = useRef<HTMLDivElement>(null);
   const count = groups?.length;
+  const [onlyToday, setOnlyToday] = useState(false);
+  const today = useDayStart();
+  const shown = onlyToday ? groups?.filter((g) => g.some((r) => Date.parse(r.played_at) >= today)) : groups;
+  // The song played last comes first: after one that was not played today, no other was.
+  const moreToShow = hasMore && shown?.length === count;
 
   // Again after each page: the end may still be in view then.
   useEffect(() => {
-    if (!end.current || !hasMore || error) return;
+    if (!end.current || !moreToShow || error) return;
     const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), {
       rootMargin: "600px",
     });
     io.observe(end.current);
     return () => io.disconnect();
-  }, [count, hasMore, error, more]);
+  }, [count, moreToShow, error, more]);
 
   if (signedOut) return <SignInPrompt />;
   if (error && !groups) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
-  if (!groups) return <p className="text-sm text-neutral-500">読み込み中…</p>;
+  if (!groups || !shown) return <p className="text-sm text-neutral-500">読み込み中…</p>;
   if (!groups.length) return <p className="text-sm text-neutral-500">まだ記録がありません</p>;
 
   return (
     <>
       {playTimes.error && <p className="mb-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
-      <TotalTimes playTimes={playTimes} />
-      <ul className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
-        {groups.map((group) => {
+      <div className="mb-2 flex items-center">
+        <TotalTimes playTimes={playTimes} />
+        <button
+          type="button"
+          aria-pressed={onlyToday}
+          onClick={() => setOnlyToday(!onlyToday)}
+          className={`ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
+            onlyToday
+              ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+              : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          }`}
+        >
+          今日のみ
+        </button>
+      </div>
+      {!shown.length && <p className="text-sm text-neutral-500">今日の記録はまだありません</p>}
+      <ul
+        hidden={!shown.length}
+        className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+      >
+        {shown.map((group) => {
           const best = group[0];
           const open = group.find((r) => r.id === openId);
           const level = best.level ?? songLevel(best.title, best.difficulty);
@@ -97,7 +120,7 @@ export function RecordList() {
           </button>
         </p>
       ) : (
-        hasMore && (
+        moreToShow && (
           <div ref={end} className="py-4 text-center text-sm text-neutral-500">
             読み込み中…
           </div>
