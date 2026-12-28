@@ -43,7 +43,6 @@ export function RecordList() {
                   className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 px-1 py-2 text-left text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900"
                 >
                   <span className={`min-w-0 flex-1 truncate font-semibold ${kaColor(best)}`}>{shownTitle(best)}</span>
-                  <span className={`font-semibold tabular-nums ${kaColor(best)}`}>{kaLabel(best)}</span>
                   <span className="w-full text-xs text-neutral-500">
                     {[
                       best.genre,
@@ -62,6 +61,13 @@ export function RecordList() {
                   title={shownTitle(best)}
                   playTimes={playTimes}
                 />
+                {/* Opens the song like the rest of the row, for the pointer only. */}
+                <span
+                  onClick={() => setOpenId(open ? null : best.id)}
+                  className={`min-w-14 shrink-0 cursor-pointer py-2 pr-1 text-right text-sm font-semibold tabular-nums ${kaColor(best)}`}
+                >
+                  {kaLabel(best)}
+                </span>
               </div>
               {open && (
                 <>

@@ -47,9 +47,9 @@ export function SongTimer({
   };
 
   return (
-    // One pill of a fixed width, so that the rows line up: loud while running, faint without any time.
+    // One pill: loud while running, faint without any time.
     <span
-      className={`flex h-8 w-20 shrink-0 items-center self-center rounded-full text-xs ${
+      className={`flex h-8 shrink-0 items-center self-center rounded-full text-xs ${
         running
           ? "bg-[#257de0] font-semibold text-white dark:bg-[#338ced]"
           : time.elapsed > 0
@@ -61,7 +61,7 @@ export function SongTimer({
         type="button"
         onClick={() => (running ? stop(chart) : start(chart))}
         aria-label={`「${title}」のタイマーを${running ? "ストップ" : "スタート"}`}
-        className="flex h-full w-8 shrink-0 items-center justify-center rounded-l-full hover:opacity-60"
+        className="flex h-full items-center rounded-l-full pr-1 pl-3 hover:opacity-60"
       >
         <svg viewBox="0 0 12 12" className="size-2.5 fill-current" aria-hidden="true">
           {running ? <rect x="1" y="1" width="10" height="10" rx="1" /> : <path d="M2 0.5 11 6 2 11.5Z" />}
@@ -72,7 +72,7 @@ export function SongTimer({
         onClick={edit}
         title="プレイ時間を変更"
         aria-label={`「${title}」のプレイ時間を変更`}
-        className="h-full min-w-0 flex-1 rounded-r-full pr-3 text-right tabular-nums hover:opacity-60"
+        className="h-full rounded-r-full pr-3 pl-0.5 tabular-nums hover:opacity-60"
       >
         <Time time={time} />
       </button>

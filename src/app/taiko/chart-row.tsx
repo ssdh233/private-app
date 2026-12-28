@@ -15,7 +15,7 @@ export function ChartRow({
   best: TaikoRecord | null | undefined;
   note?: string;
   tier?: string | null;
-  /** At the end of the row. */
+  /** Before the best result. */
   children?: ReactNode;
 }) {
   return (
@@ -47,12 +47,12 @@ export function ChartRow({
             ))}
         </span>
       </span>
+      {children}
       {best !== undefined && (
-        <span className={`shrink-0 text-right font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}>
+        <span className={`min-w-14 shrink-0 self-center text-right font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}>
           {best ? kaLabel(best) : "-"}
         </span>
       )}
-      {children}
     </li>
   );
 }
