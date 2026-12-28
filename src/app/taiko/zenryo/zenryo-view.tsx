@@ -47,7 +47,7 @@ export function ZenryoView() {
         {progress(table.tiers.flatMap((t) => t.charts.map((c) => c.chart)))}
       </p>
       <p className="mb-4 text-xs text-neutral-500">
-        上ほど難しい。作成: {table.author}（アーケード版、{table.date} 時点）。アーケードにしかない曲は載せていません。
+        上ほど難しい。作成: {table.author}（アーケード版、{table.date} 時点）。アーケードにしかない曲は載せていません。「未分類」は表にない曲です。
       </p>
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインするとベストリザルトが表示されます</p>}
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
