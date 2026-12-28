@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { kaColor, kaLabel } from "./group";
-import type { Chart } from "./songs";
+import { type Chart, omoteLabel } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
 
 /** best: null = not played yet, undefined = not known. note: shown after the title; tier: how hard it is to 全良. */
@@ -30,6 +30,7 @@ export function ChartRow({
         <span className="text-xs text-neutral-500">
           {[
             c.genre,
+            c.ura && omoteLabel(c.title, "おに（裏）"),
             `BPM ${c.bpmText}`,
             c.dlc && "DLC",
             c.pass && "サブスク",

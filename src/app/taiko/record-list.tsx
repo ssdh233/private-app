@@ -5,7 +5,7 @@ import { formatTime } from "./format-time";
 import { chartKey, groupRecords, kaColor, kaCount, kaLabel, sameCounts, shownTitle } from "./group";
 import { type RecordFields, RecordForm } from "./record-form";
 import { SongTimer } from "./song-timer";
-import { chartOf, songBpm, songLevel } from "./songs";
+import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
 import { SignInPrompt } from "./taiko-nav";
 import { usePlayTimes } from "./use-play-times";
 import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "./use-taiko";
@@ -49,6 +49,7 @@ export function RecordList() {
                       best.genre,
                       // Nearly everything is played on おに, so only the others are named.
                       `${best.difficulty === "おに" ? "" : (best.difficulty ?? "")}${level ? `★${level}` : ""}`,
+                      omoteLabel(best.title, best.difficulty),
                       bpm && `BPM ${bpm}`,
                       zenryoLabel(chartOf(best.title, best.difficulty)),
                       formatTime(best.played_at),

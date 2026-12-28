@@ -79,6 +79,12 @@ export function songLevel(title: string, difficulty: string | null) {
   return (difficulty === "おに" ? song?.oni : difficulty === "おに（裏）" ? song?.ura : null) ?? null;
 }
 
+/** "表★7" for an おに（裏） chart: the ★ of its おに chart. null for other charts or when it is not known. */
+export function omoteLabel(title: string, difficulty: string | null) {
+  const level = difficulty === "おに（裏）" ? songLevel(title, "おに") : null;
+  return level && `表★${level}`;
+}
+
 /** An おに or おに（裏） chart. bpm: the highest when it changes; bpmText: as in the song data. */
 export type Chart = {
   id: string;
