@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { formatTime } from "./format-time";
-import { chartKey, groupRecords, kaColor, kaCount, kaLabel, sameCounts, shownTitle } from "./group";
+import { chartKey, groupRecords, kaColor, kaCount, kaLabel, sameCounts, sameLabel, shownTitle } from "./group";
 import { type RecordFields, RecordForm } from "./record-form";
 import { SongTimer } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
@@ -68,7 +68,7 @@ export function RecordList() {
                   onClick={() => setOpenId(open ? null : best.id)}
                   className={`min-w-14 shrink-0 cursor-pointer py-2 pr-1 text-right text-sm font-semibold tabular-nums ${kaColor(best)}`}
                 >
-                  {kaLabel(best)}
+                  {sameLabel(sameCounts(group)[0])}
                 </span>
               </div>
               {open && (
@@ -106,7 +106,7 @@ function GroupResults({
     <div className="mb-2 px-1 text-sm tabular-nums">
       <ol className="flex flex-wrap items-baseline">
         {same.map((s, i) => {
-          const text = kaLabel(s[0]) + (s.length > 1 ? `*${s.length}` : "");
+          const text = sameLabel(s);
           return (
             <li key={kaLabel(s[0])}>
               {i > 0 && (

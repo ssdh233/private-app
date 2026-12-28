@@ -45,6 +45,9 @@ export function groupRecords(records: TaikoRecord[]): TaikoRecord[][] {
   return [...groups.values()].map((g) => g.sort(byKa));
 }
 
+/** "7*2" = two results with 7 可. same: one of sameCounts. */
+export const sameLabel = (same: TaikoRecord[]) => kaLabel(same[0]) + (same.length > 1 ? `*${same.length}` : "");
+
 /** The results of one song with the same 可 and 不可 together, in the order given; newest first within them. */
 export function sameCounts(group: TaikoRecord[]): TaikoRecord[][] {
   const same = new Map<string, TaikoRecord[]>();
