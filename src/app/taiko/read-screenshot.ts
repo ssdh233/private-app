@@ -21,8 +21,8 @@ import samplesJson from "./samples.json";
 const samples = samplesJson as Samples;
 
 export type Reading = Numbers & { title: string; genre: string | null };
-/** image = the game screen alone, small enough to store many of. best = a 自己ベスト of the 選曲 screen, not a result. */
-export type Screenshot = { image: Blob; reading: Reading; best: boolean };
+/** image = the game screen alone, small enough to store many of. */
+export type Screenshot = { image: Blob; reading: Reading };
 
 const IMAGE_W = 1280;
 const JPEG_QUALITY = 0.8;
@@ -85,7 +85,7 @@ export async function readScreenshot(file: Blob): Promise<Screenshot | null> {
         ? await readText(game, SELECT_TITLE, 1, SELECT_TITLE_MIN)
         : await readText(game, TITLE, 1);
       const genre = matchGenre(await readText(game, select ? SELECT_GENRE : GENRE, 3));
-      return { image, reading: { ...numbers, title, genre }, best: select !== null };
+      return { image, reading: { ...numbers, title, genre } };
     }
     return null;
   } finally {
