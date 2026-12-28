@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { songLevel } from "./songs";
 import { useTimersShown } from "./timer-toggle";
 import { elapsedAt, type PlayTime, todayAt, type usePlayTimes, ZERO } from "./use-play-times";
 
@@ -112,7 +113,13 @@ function Time({ time }: { time: PlayTime }) {
   return format(elapsedAt(time, now));
 }
 
-/** The play time of all songs together, today's and in total. Hidden along with the timers. */
+/** Whether a chart (by chartKey) is a ★10 one, as far as the song data knows. */
+function isTen(chart: string) {
+  const cut = chart.lastIndexOf("|");
+  return songLevel(chart.slice(0, cut), chart.slice(cut + 1)) === 10;
+}
+
+/** The play time of all songs together, today's (also of ★10 alone, to play some every day) and in total. Hidden along with the timers. */
 export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typeof usePlayTimes> }) {
   const shown = useTimersShown();
   const [now, setNow] = useState(() => Date.now());
@@ -124,14 +131,17 @@ export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typ
   }, []);
 
   if (!times || !shown) return null;
-  const sum = (at: typeof elapsedAt) => format([...times.values()].reduce((ms, t) => ms + at(t, now), 0));
+  const all = [...times];
+  const sum = (at: typeof elapsedAt, of = all) => format(of.reduce((ms, [, t]) => ms + at(t, now), 0));
+  const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
   return (
-    <p className="flex gap-4 px-1 text-xs text-neutral-500">
+    <p className="flex flex-wrap gap-x-4 px-1 text-xs text-neutral-500">
       {[
         ["今日", sum(todayAt)],
+        ["今日（★10）", sum(todayAt, tens)],
         ["合計", sum(elapsedAt)],
       ].map(([label, time]) => (
-        <span key={label}>
+        <span key={label} className="whitespace-nowrap">
           {label} <span className="font-semibold text-neutral-900 tabular-nums dark:text-neutral-100">{time}</span>
         </span>
       ))}
