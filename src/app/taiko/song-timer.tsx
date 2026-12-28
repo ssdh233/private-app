@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTimersShown } from "./timer-toggle";
 import { elapsedAt, type PlayTime, type usePlayTimes } from "./use-play-times";
 
@@ -21,7 +21,9 @@ function parse(text: string) {
   return parts.reduce((sum, n) => sum * 60 + n, 0) * 1000;
 }
 
-/** The play time of one chart: start and stop it, or press the time to correct it. */
+const LONG_PRESS_MS = 500;
+
+/** The play time of one chart: press to start or stop it, long to correct it. */
 export function SongTimer({
   chart,
   title,
@@ -33,6 +35,11 @@ export function SongTimer({
   playTimes: ReturnType<typeof usePlayTimes>;
 }) {
   const shown = useTimersShown();
+  const pressing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The press that ends now was a long one: its click does nothing more. */
+  const wasLong = useRef(false);
+  const release = () => clearTimeout(pressing.current);
+  useEffect(() => () => clearTimeout(pressing.current), []);
   if (!times || !shown) return null;
   const time = times.get(chart) ?? { elapsed: 0, startedAt: null };
   const running = time.startedAt !== null;
@@ -50,35 +57,42 @@ export function SongTimer({
 
   return (
     // One pill: loud while running, faint without any time.
-    <span
-      className={`flex h-8 shrink-0 items-center self-center rounded-full text-xs ${
+    <button
+      type="button"
+      onPointerDown={(e) => {
+        wasLong.current = false;
+        if (e.button !== 0) return;
+        release();
+        pressing.current = setTimeout(() => {
+          wasLong.current = true;
+          edit();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={release}
+      onPointerLeave={release}
+      onPointerCancel={release} // scrolling
+      onContextMenu={(e) => e.preventDefault()} // a long press on a phone
+      onClick={(e) => {
+        // detail 0: from the keyboard, without any press before it.
+        if (wasLong.current && e.detail > 0) return;
+        if (running) stop(chart);
+        else start(chart);
+      }}
+      title="長押しで時間を変更"
+      aria-label={`「${title}」のタイマーを${running ? "ストップ" : "スタート"}（長押しで時間を変更）`}
+      className={`flex h-8 shrink-0 touch-manipulation items-center gap-1.5 self-center rounded-full px-3 text-xs tabular-nums select-none [-webkit-touch-callout:none] ${
         running
-          ? "bg-[#257de0] font-semibold text-white dark:bg-[#338ced]"
+          ? "bg-[#257de0] font-semibold text-white hover:opacity-90 dark:bg-[#338ced]"
           : time.elapsed > 0
-            ? "bg-neutral-100 text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+            ? "bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800"
             : "text-neutral-400 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-900"
       }`}
     >
-      <button
-        type="button"
-        onClick={() => (running ? stop(chart) : start(chart))}
-        aria-label={`「${title}」のタイマーを${running ? "ストップ" : "スタート"}`}
-        className="flex h-full items-center rounded-l-full pr-1 pl-3 hover:opacity-60"
-      >
-        <svg viewBox="0 0 12 12" className="size-2.5 fill-current" aria-hidden="true">
-          {running ? <rect x="1" y="1" width="10" height="10" rx="1" /> : <path d="M2 0.5 11 6 2 11.5Z" />}
-        </svg>
-      </button>
-      <button
-        type="button"
-        onClick={edit}
-        title="プレイ時間を変更"
-        aria-label={`「${title}」のプレイ時間を変更`}
-        className="h-full rounded-r-full pr-3 pl-0.5 tabular-nums hover:opacity-60"
-      >
-        <Time time={time} />
-      </button>
-    </span>
+      <svg viewBox="0 0 12 12" className="size-2.5 fill-current" aria-hidden="true">
+        {running ? <rect x="1" y="1" width="10" height="10" rx="1" /> : <path d="M2 0.5 11 6 2 11.5Z" />}
+      </svg>
+      <Time time={time} />
+    </button>
   );
 }
 
