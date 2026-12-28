@@ -1,15 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { songLevel } from "./songs";
 import { useTimersShown } from "./timer-toggle";
-import { elapsedAt, type PlayTime, todayAt, usePlayTimes, ZERO } from "./use-play-times";
+import {
+  elapsedAt,
+  type PlayTime,
+  todayAt,
+  usePlayTimes,
+  ZERO,
+} from "./use-play-times";
 
 /** "3:05", or "1:03:05" from one hour. */
 function format(ms: number) {
   const seconds = Math.floor(ms / 1000);
   const two = (n: number) => String(n).padStart(2, "0");
-  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  const [h, m, s] = [
+    Math.floor(seconds / 3600),
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ];
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
@@ -92,8 +102,16 @@ export function SongTimer({
             : "text-neutral-400 hover:bg-neutral-100 dark:text-neutral-600 dark:hover:bg-neutral-900"
       }`}
     >
-      <svg viewBox="0 0 12 12" className="size-2.5 fill-current" aria-hidden="true">
-        {running ? <rect x="1" y="1" width="10" height="10" rx="1" /> : <path d="M2 0.5 11 6 2 11.5Z" />}
+      <svg
+        viewBox="0 0 12 12"
+        className="size-2.5 fill-current"
+        aria-hidden="true"
+      >
+        {running ? (
+          <rect x="1" y="1" width="10" height="10" rx="1" />
+        ) : (
+          <path d="M2 0.5 11 6 2 11.5Z" />
+        )}
       </svg>
       <Time time={time} />
     </button>
@@ -120,8 +138,8 @@ function isTen(chart: string) {
 }
 
 /**
- * For the header: the play time of all songs together, today's (also of ★10 alone, to play some every day) and, where
- * there is room, in total. Hidden along with the timers.
+ * For the header: the play time of all songs together, today's and, where there is room, in total. Both also of ★10
+ * alone, to play some every day. Hidden along with the timers.
  */
 export function TotalTimes() {
   const { times } = usePlayTimes();
@@ -134,18 +152,26 @@ export function TotalTimes() {
     return () => clearInterval(id);
   }, []);
 
+  const tens = useMemo(
+    () => [...(times ?? [])].filter(([chart]) => isTen(chart)),
+    [times],
+  );
+
   if (!times || !shown) return null;
   const all = [...times];
-  const sum = (at: typeof elapsedAt, of = all) => format(of.reduce((ms, [, t]) => ms + at(t, now), 0));
-  const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
-  const number = "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
+  const sum = (at: typeof elapsedAt, of = all) =>
+    format(of.reduce((ms, [, t]) => ms + at(t, now), 0));
+  const number =
+    "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
   return (
     <p className="mx-auto flex shrink-0 gap-x-4 text-[11px] text-neutral-500 sm:text-xs">
       <span className="whitespace-nowrap">
-        今日 <span className={number}>{sum(todayAt)}</span> （★10 <span className={number}>{sum(todayAt, tens)}</span>）
+        今日 <span className={number}>{sum(todayAt)}</span> （★10{" "}
+        <span className={number}>{sum(todayAt, tens)}</span>）
       </span>
       <span className="hidden whitespace-nowrap sm:inline">
-        合計 <span className={number}>{sum(elapsedAt)}</span>
+        合計 <span className={number}>{sum(elapsedAt)}</span> （★10{" "}
+        <span className={number}>{sum(elapsedAt, tens)}</span>）
       </span>
     </p>
   );
