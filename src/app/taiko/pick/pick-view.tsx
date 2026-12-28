@@ -81,6 +81,7 @@ function Pick() {
     [dlc, pass, deleted, skipPerfect, isPerfect],
   );
   const bins = useMemo(() => [...new Set(pool.map((c) => bpmBin(c.bpm)))].sort((a, b) => a - b), [pool]);
+  const allBins = bins.length > 0 && bins.every((bin) => selected.has(bin));
   const pickedCount = result?.groups.reduce((n, g) => n + g.picked.length, 0) ?? 0;
 
   const updateResult = (next: LastPick) => {
@@ -205,6 +206,15 @@ function Pick() {
       <div className="mb-4">
         <p className="mb-2 text-sm">BPM（複数選択可）</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="BPM">
+          <button
+            type="button"
+            className={chip(allBins)}
+            aria-pressed={allBins}
+            title={allBins ? "すべての選択を解除" : "すべて選択"}
+            onClick={() => setSelected(new Set(allBins ? [] : bins))}
+          >
+            すべて
+          </button>
           {bins.map((bin) => (
             <button
               key={bin}
