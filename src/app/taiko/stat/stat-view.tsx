@@ -30,6 +30,8 @@ const stateOf = (results: TaikoRecord[]): StateKey =>
       : "missed";
 
 const levelOf = (e: Entry) => e.chart.level;
+/** ★1 to ★5 are counted together, as 5. */
+const levelGroupOf = (e: Entry) => Math.max(5, levelOf(e));
 const binOf = (e: Entry) => bpmBin(e.chart.bpm);
 /** Nothing selected = everything. */
 const isIn = (selected: ReadonlySet<number>, value: number) => selected.size === 0 || selected.has(value);
@@ -78,7 +80,7 @@ function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promi
 
   const entries = withUnplayed ? [...played, ...unplayed] : played;
   const states = withUnplayed ? STATES : STATES.slice(0, 3);
-  const matches = (e: Entry) => isIn(levels, levelOf(e)) && isIn(bins, binOf(e));
+  const matches = (e: Entry) => isIn(levels, levelGroupOf(e)) && isIn(bins, binOf(e));
   const total = entries.filter(matches);
   const counts = countStates(total);
   const order = (e: Entry) => STATES.findIndex((s) => s.key === e.state);
@@ -152,9 +154,9 @@ function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promi
       <BarChart
         title="難易度別"
         head="難易度"
-        name={(v) => `★${v}`}
+        name={(v) => (v === 5 ? "★5以下" : `★${v}`)}
         entries={entries.filter((e) => isIn(bins, binOf(e)))}
-        valueOf={levelOf}
+        valueOf={levelGroupOf}
         descending
         states={states}
         selected={levels}
@@ -165,7 +167,7 @@ function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promi
         head="BPM"
         name={String}
         hint={(bin) => `BPM ${bin - 5}〜${bin + 4}`}
-        entries={entries.filter((e) => isIn(levels, levelOf(e)))}
+        entries={entries.filter((e) => isIn(levels, levelGroupOf(e)))}
         valueOf={binOf}
         states={states}
         selected={bins}
@@ -269,7 +271,7 @@ function BarChart({
                 >
                   <th
                     scope="row"
-                    className={`min-w-10 pr-2 text-right ${on ? "font-bold" : "font-normal text-neutral-600 dark:text-neutral-400"}`}
+                    className={`min-w-10 pr-2 text-right whitespace-nowrap ${on ? "font-bold" : "font-normal text-neutral-600 dark:text-neutral-400"}`}
                   >
                     {name(value)}
                   </th>
