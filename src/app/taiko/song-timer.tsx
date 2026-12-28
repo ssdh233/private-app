@@ -134,17 +134,15 @@ export function TotalTimes({ playTimes: { times } }: { playTimes: ReturnType<typ
   const all = [...times];
   const sum = (at: typeof elapsedAt, of = all) => format(of.reduce((ms, [, t]) => ms + at(t, now), 0));
   const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
+  const number = "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
   return (
     <p className="flex flex-wrap gap-x-4 px-1 text-xs text-neutral-500">
-      {[
-        ["今日", sum(todayAt)],
-        ["今日（★10）", sum(todayAt, tens)],
-        ["合計", sum(elapsedAt)],
-      ].map(([label, time]) => (
-        <span key={label} className="whitespace-nowrap">
-          {label} <span className="font-semibold text-neutral-900 tabular-nums dark:text-neutral-100">{time}</span>
-        </span>
-      ))}
+      <span className="whitespace-nowrap">
+        今日 <span className={number}>{sum(todayAt)}</span> （★10 <span className={number}>{sum(todayAt, tens)}</span>）
+      </span>
+      <span className="whitespace-nowrap">
+        合計 <span className={number}>{sum(elapsedAt)}</span>
+      </span>
     </p>
   );
 }
