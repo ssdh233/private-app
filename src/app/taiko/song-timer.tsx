@@ -140,7 +140,7 @@ export function TotalTimes() {
   const tens = all.filter(([chart, t]) => todayAt(t, now) > 0 && isTen(chart));
   const number = "font-semibold text-neutral-900 tabular-nums dark:text-neutral-100";
   return (
-    <p className="flex shrink-0 gap-x-4 text-[11px] leading-none text-neutral-500 sm:mx-auto sm:text-xs">
+    <p className="mx-auto flex shrink-0 gap-x-4 text-[11px] text-neutral-500 sm:text-xs">
       <span className="whitespace-nowrap">
         今日 <span className={number}>{sum(todayAt)}</span> （★10 <span className={number}>{sum(todayAt, tens)}</span>）
       </span>
