@@ -83,6 +83,19 @@ function Stat({ records }: { records: TaikoRecord[] }) {
   const counts = countStates(total);
   const order = (e: Entry) => STATES.findIndex((s) => s.key === e.state);
   const listed = played.filter(matches).sort((a, b) => levelOf(b) - levelOf(a) || order(b) - order(a));
+  const filtered = levels.size > 0 || bins.size > 0;
+  // Without a filter these would be nearly all songs of the game.
+  const listedUnplayed = filtered ? unplayed.filter(matches).sort((a, b) => levelOf(b) - levelOf(a)) : [];
+  const list = (entries: Entry[]) => (
+    <>
+      <p className="text-sm tabular-nums text-neutral-500">{entries.length} 譜面</p>
+      <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        {entries.map(({ chart, best }) => (
+          <TimedChartRow key={chart.id} chart={chart} best={best} tier={zenryoLabel(chart)} playTimes={playTimes} />
+        ))}
+      </ul>
+    </>
+  );
 
   return (
     <>
@@ -110,7 +123,7 @@ function Stat({ records }: { records: TaikoRecord[] }) {
           未プレイも含める
         </button>
         <span className="tabular-nums text-neutral-500">{total.length} 譜面</span>
-        {(levels.size > 0 || bins.size > 0) && (
+        {filtered && (
           <button
             type="button"
             className="text-neutral-500 underline underline-offset-4 hover:text-neutral-900 dark:hover:text-neutral-100"
@@ -124,7 +137,7 @@ function Stat({ records }: { records: TaikoRecord[] }) {
         )}
       </div>
       <p className="mb-4 text-xs text-neutral-500">
-        行を押すと絞り込めます（難易度・BPMとも複数選択可）。おに と おに（裏）だけの集計です。
+        行を押すと絞り込めます（難易度・BPMとも複数選択可）。絞り込むと、未プレイの譜面も下に出ます。おに と おに（裏）だけの集計です。
         {others > 0 && `ほかの難易度や曲データにない曲の ${others} 譜面は含みません。`}
       </p>
 
@@ -153,16 +166,17 @@ function Stat({ records }: { records: TaikoRecord[] }) {
 
       <section>
         <h2 className="text-base font-semibold">プレイ済みの譜面</h2>
-        <p className="text-sm tabular-nums text-neutral-500">{listed.length} 譜面</p>
         {playTimes.error && (
           <p className="mt-2 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>
         )}
-        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-          {listed.map(({ chart, best }) => (
-            <TimedChartRow key={chart.id} chart={chart} best={best} tier={zenryoLabel(chart)} playTimes={playTimes} />
-          ))}
-        </ul>
+        {list(listed)}
       </section>
+      {filtered && (
+        <section className="mt-8">
+          <h2 className="text-base font-semibold">未プレイの譜面</h2>
+          {list(listedUnplayed)}
+        </section>
+      )}
     </>
   );
 }
