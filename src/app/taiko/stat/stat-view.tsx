@@ -14,7 +14,7 @@ const STATES = [
   { key: "perfect", label: "全良", color: "bg-yellow-500 dark:bg-yellow-400" },
   { key: "fullCombo", label: "フルコン", color: "bg-neutral-600 dark:bg-neutral-300" },
   { key: "missed", label: "未フルコン", color: "bg-red-600 dark:bg-red-500" },
-  { key: "failed", label: "未クリア", color: "bg-red-900/40 dark:bg-red-500/40" },
+  { key: "failed", label: "未クリア", color: "bg-red-900/30 dark:bg-red-500/30" },
   { key: "unplayed", label: "未プレイ", color: "bg-neutral-200 dark:bg-neutral-800" },
 ] as const;
 type StateKey = (typeof STATES)[number]["key"];
