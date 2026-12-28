@@ -1,6 +1,6 @@
 import { type ComponentProps, useState } from "react";
 import { ChartRow } from "./chart-row";
-import { chartKey, shownTitle } from "./group";
+import { chartKey, kaColor, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
 import { SongTimer } from "./song-timer";
 import type { usePlayTimes } from "./use-play-times";
@@ -12,7 +12,7 @@ export function TimedChartRow({
   results,
   onChanged,
   ...row
-}: Omit<ComponentProps<typeof ChartRow>, "children" | "open" | "onToggle" | "detail"> & {
+}: Omit<ComponentProps<typeof ChartRow>, "children" | "color" | "open" | "onToggle" | "detail"> & {
   playTimes: ReturnType<typeof usePlayTimes>;
   /** Every result of the chart, best first. */
   results: TaikoRecord[] | undefined;
@@ -26,6 +26,7 @@ export function TimedChartRow({
   return (
     <ChartRow
       {...row}
+      color={results && kaColor(results)}
       open={!!open}
       onToggle={results && (() => setOpenId(open ? null : results[0].id))}
       detail={

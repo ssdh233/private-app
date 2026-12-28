@@ -31,6 +31,11 @@ export const SHINUCHI: Rect = { x: 1034, y: 534, w: 42, h: 42 };
 /** The face alone: 表 and 裏 differ only in its colour, and what is around it changes with the genre. */
 export const DIFFICULTY: Rect = { x: 562, y: 580, w: 92, h: 92 };
 
+/** The 魂 at the end of the gauge: grey-blue until the song is cleared, then lit in changing colours. */
+const SOUL: Rect = { x: 1672, y: 430, w: 16, h: 60 };
+/** Its red: 104 when not cleared, 218 and more when cleared. */
+const MIN_SOUL_RED = 160;
+
 /** 自己ベスト on the 選曲 screen. The regions begin after the longest label. */
 export const SELECT_NUMBERS: Record<NumberKey, Rect> = {
   score: { x: 1290, y: 190, w: 205, h: 38 },
@@ -48,7 +53,11 @@ export const SELECT_SHINUCHI: Rect = { x: 1449, y: 146, w: 36, h: 36 };
 const SELECT_GLOWS = ["かんたん", "ふつう", "むずかしい", "おに"].map((name, i) => ({
   name,
   rect: { x: 122 + Math.round(252.7 * i), y: 500, w: 6, h: 200 },
+  /** The crown at the top of the chosen card. */
+  crown: { x: 208 + Math.round(252.7 * i), y: 434, w: 60, h: 50 },
 }));
+/** Black pixels of its outline: about 700, but 0 for the pale crown of a song not cleared. */
+const MIN_CROWN = 200;
 /** How much yellow there is at least: the glow pulses; the panel has 15. */
 const MIN_GLOW = 50;
 /** The forehead of the おに face, and its colour for 表 and 裏. */
@@ -198,7 +207,11 @@ function readNumber(cells: number[][], digits: Samples["digits"], min = MIN_DIGI
   return text ? Number(text) : null;
 }
 
-export type Numbers = Record<NumberKey, number | null> & { shinuchi: boolean; difficulty: string | null };
+export type Numbers = Record<NumberKey, number | null> & {
+  shinuchi: boolean;
+  difficulty: string | null;
+  cleared: boolean;
+};
 
 /** p must be the game screen at 1920×1080. */
 export function recognize(p: Pixels, samples: Samples): Numbers {
@@ -213,6 +226,7 @@ export function recognize(p: Pixels, samples: Samples): Numbers {
     ...numbers,
     shinuchi: similarity(icon(p, SHINUCHI), samples.shinuchi) >= MIN_ICON,
     difficulty: nearest.off <= MAX_FACE ? nearest.name : null,
+    cleared: meanColour(p, SOUL)[0] >= MIN_SOUL_RED,
   };
 }
 
@@ -223,11 +237,21 @@ function meanColour(p: Pixels, r: Rect) {
   return sum.map((s) => s / (r.w * r.h));
 }
 
+function countDark(p: Pixels, r: Rect) {
+  let n = 0;
+  for (let y = r.y; y < r.y + r.h; y++)
+    for (let x = r.x; x < r.x + r.w; x++) {
+      const i = (y * p.width + x) * 4;
+      if (Math.max(p.data[i], p.data[i + 1], p.data[i + 2]) < 90) n++;
+    }
+  return n;
+}
+
 /** 自己ベスト of the chosen difficulty on the 選曲 screen; null = not that screen. p must be the game screen at 1920×1080. */
 export function recognizeSelect(p: Pixels, samples: Samples): Numbers | null {
-  const [chosen] = SELECT_GLOWS.map(({ name, rect }) => {
+  const [chosen] = SELECT_GLOWS.map(({ name, rect, crown }) => {
     const [r, g, b] = meanColour(p, rect);
-    return { name, yellow: Math.min(r, g) - b };
+    return { name, crown, yellow: Math.min(r, g) - b };
   }).sort((a, b) => b.yellow - a.yellow);
   if (chosen.yellow < MIN_GLOW) return null;
   const numbers = Object.fromEntries(
@@ -244,6 +268,7 @@ export function recognizeSelect(p: Pixels, samples: Samples): Numbers | null {
     shinuchi: similarity(icon(p, SELECT_SHINUCHI), samples.select.shinuchi) >= MIN_ICON,
     difficulty:
       chosen.name === "おに" ? (FACES.find((f) => difference(face, f.rgb) <= MAX_FACE)?.name ?? null) : chosen.name,
+    cleared: countDark(p, chosen.crown) >= MIN_CROWN,
   };
 }
 

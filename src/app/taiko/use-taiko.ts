@@ -23,6 +23,8 @@ export type RecordInput = {
   combo: number | null;
   renda: number | null;
   shinuchi: boolean;
+  /** null = not known: saved before this existed. */
+  cleared: boolean | null;
   /** ISO time the screenshot was taken. */
   played_at: string;
 };
@@ -31,7 +33,7 @@ export type TaikoRecord = RecordInput & { id: string; read_title: string | null 
 
 /** Of taiko_records, for a TaikoRecord. */
 export const COLUMNS =
-  "id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at, read_title";
+  "id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, cleared, played_at, read_title";
 
 const callTaiko = <T>(body: Record<string, unknown>) => callFunction<T>("taiko", body);
 

@@ -15,8 +15,15 @@ export const kaCount = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
 export const kaLabel = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
   `${r.ka ?? "?"}${r.fuka === 0 ? "" : `(${r.fuka ?? "?"})`}`;
 
-/** Gold = 全良, red = no full combo yet. */
-export const kaColor = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
+/** Whether no result of a chart is a clear; one where it is not known counts as a clear. */
+export const notCleared = (results: Pick<TaikoRecord, "cleared">[]) =>
+  results.length > 0 && results.every((r) => r.cleared === false);
+
+/** Of the results of a chart, best first. Gold = 全良, red = no full combo yet, dark red = not cleared yet. */
+export const kaColor = (results: Pick<TaikoRecord, "ka" | "fuka" | "cleared">[]) =>
+  notCleared(results) ? "text-red-900 dark:text-red-700" : bestColor(results[0]);
+
+const bestColor = (r: Pick<TaikoRecord, "ka" | "fuka">) =>
   r.fuka ? "text-red-600 dark:text-red-500" : r.ka === 0 && r.fuka === 0 ? "text-yellow-500 dark:text-yellow-400" : "";
 
 const byKa = (a: TaikoRecord, b: TaikoRecord) => {

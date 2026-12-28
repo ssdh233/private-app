@@ -42,7 +42,7 @@ The Edge Function `supabase/functions/taiko` puts the shrunk picture in Google D
 values in `taiko_records`. One-time setup:
 
 1. Run `supabase/migrations/0027_taiko.sql`, `0028_taiko_genre_level.sql`, `0029_taiko_read_title.sql`, `0030_taiko_play_minutes.sql`,
-   `0031_taiko_play_times.sql` and `0032_taiko_play_day.sql`.
+   `0031_taiko_play_times.sql`, `0032_taiko_play_day.sql` and `0033_taiko_cleared.sql`.
 2. Google Cloud, in the project of the OAuth client used by the Supabase Google login: enable the Google Drive API;
    on the OAuth consent screen, publish the app ("In production"; in "Testing" the connection ends after 7 days).
 3. Secrets, from that same OAuth client: `npx supabase secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`

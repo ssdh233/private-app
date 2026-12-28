@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { kaColor, kaLabel } from "./group";
+import { kaLabel } from "./group";
 import { type Chart, omoteLabel } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
 
@@ -7,6 +7,7 @@ import type { TaikoRecord } from "./use-taiko";
 export function ChartRow({
   chart: c,
   best,
+  color = "",
   note,
   tier,
   children,
@@ -17,6 +18,8 @@ export function ChartRow({
 }: {
   chart: Chart;
   best: TaikoRecord | null | undefined;
+  /** Of the title and the best result: kaColor. */
+  color?: string;
   note?: string;
   tier?: string | null;
   /** Before the best result. */
@@ -33,7 +36,7 @@ export function ChartRow({
     <>
       <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-semibold ${best ? kaColor(best) : ""}`}>
+        <span className={`block font-semibold ${color}`}>
           {c.title}
           {c.ura && "（裏）"}
           {note && <span className="ml-1 text-xs font-normal text-neutral-500">{note}</span>}
@@ -82,7 +85,7 @@ export function ChartRow({
           // Opens it like the rest of the row, for the pointer only.
           <span
             onClick={onToggle}
-            className={`min-w-14 shrink-0 self-center py-2 text-right ${onToggle ? "cursor-pointer" : ""} font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}
+            className={`min-w-14 shrink-0 self-center py-2 text-right ${onToggle ? "cursor-pointer" : ""} font-semibold tabular-nums ${best ? color : "text-neutral-500"}`}
           >
             {best ? kaLabel(best) : "-"}
           </span>

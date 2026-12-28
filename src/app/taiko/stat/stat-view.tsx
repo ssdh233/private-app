@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { groupRecords } from "../group";
+import { groupRecords, notCleared } from "../group";
 import { bpmBin, type Chart, chartOf, charts } from "../songs";
 import { SignInPrompt } from "../taiko-nav";
 import { TimedChartRow } from "../timed-chart-row";
@@ -14,6 +14,7 @@ const STATES = [
   { key: "perfect", label: "全良", color: "bg-yellow-500 dark:bg-yellow-400" },
   { key: "fullCombo", label: "フルコン", color: "bg-neutral-600 dark:bg-neutral-300" },
   { key: "missed", label: "未フルコン", color: "bg-red-600 dark:bg-red-500" },
+  { key: "failed", label: "未クリア", color: "bg-red-900 dark:bg-red-700" },
   { key: "unplayed", label: "未プレイ", color: "bg-neutral-200 dark:bg-neutral-800" },
 ] as const;
 type StateKey = (typeof STATES)[number]["key"];
@@ -23,11 +24,13 @@ type Entry = { chart: Chart; state: StateKey; results?: TaikoRecord[] };
 
 /** What was reached in any result: the one with the fewest 可 is not always the one with the full combo. */
 const stateOf = (results: TaikoRecord[]): StateKey =>
-  results.some((r) => r.ka === 0 && r.fuka === 0)
-    ? "perfect"
-    : results.some((r) => r.fuka === 0)
-      ? "fullCombo"
-      : "missed";
+  notCleared(results)
+    ? "failed"
+    : results.some((r) => r.ka === 0 && r.fuka === 0)
+      ? "perfect"
+      : results.some((r) => r.fuka === 0)
+        ? "fullCombo"
+        : "missed";
 
 const levelOf = (e: Entry) => e.chart.level;
 /** ★1 to ★5 are counted together, as 5. */
@@ -43,7 +46,7 @@ function toggled(selected: ReadonlySet<number>, value: number) {
 }
 
 const countStates = (entries: Entry[]) => {
-  const counts: Record<StateKey, number> = { perfect: 0, fullCombo: 0, missed: 0, unplayed: 0 };
+  const counts: Record<StateKey, number> = { perfect: 0, fullCombo: 0, missed: 0, failed: 0, unplayed: 0 };
   for (const e of entries) counts[e.state]++;
   return counts;
 };
@@ -79,7 +82,7 @@ function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promi
   }, [records]);
 
   const entries = withUnplayed ? [...played, ...unplayed] : played;
-  const states = withUnplayed ? STATES : STATES.slice(0, 3);
+  const states = withUnplayed ? STATES : STATES.filter((s) => s.key !== "unplayed");
   const matches = (e: Entry) => isIn(levels, levelGroupOf(e)) && isIn(bins, binOf(e));
   const total = entries.filter(matches);
   const counts = countStates(total);

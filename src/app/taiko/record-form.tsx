@@ -53,6 +53,7 @@ export function RecordForm({
   const [genre, setGenre] = useState(initial.genre ?? "");
   const [difficulty, setDifficulty] = useState(initial.difficulty ?? "");
   const [shinuchi, setShinuchi] = useState(initial.shinuchi);
+  const [cleared, setCleared] = useState(initial.cleared === null ? "" : initial.cleared ? "yes" : "no");
   const [numbers, setNumbers] = useState(
     () => Object.fromEntries(NUMBERS.map(({ key }) => [key, initial[key]?.toString() ?? ""])) as Record<NumberKey, string>,
   );
@@ -76,6 +77,7 @@ export function RecordForm({
       combo: value("combo"),
       renda: value("renda"),
       shinuchi,
+      cleared: cleared ? cleared === "yes" : null,
     });
   };
 
@@ -175,6 +177,14 @@ export function RecordForm({
             {GENRES.map((g) => (
               <option key={g}>{g}</option>
             ))}
+          </select>
+        </label>
+        <label>
+          <span className="text-neutral-500">クリア</span>
+          <select value={cleared} onChange={(e) => setCleared(e.target.value)} className={`${FIELD} ${border(!cleared)}`}>
+            <option value="">不明</option>
+            <option value="yes">クリア</option>
+            <option value="no">未クリア</option>
           </select>
         </label>
         <label className="flex items-center gap-2 self-end py-1">

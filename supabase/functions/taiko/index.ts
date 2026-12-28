@@ -174,6 +174,9 @@ function parseRecord(r: Record<string, unknown>) {
     throw new UserError("★の数が正しくありません");
   }
   if (typeof r.shinuchi !== "boolean") throw new UserError("真打が正しくありません");
+  // A page still open from before this existed does not send it: what is saved then stays.
+  const cleared = r.cleared;
+  if (cleared !== undefined && cleared !== null && typeof cleared !== "boolean") throw new UserError("クリアが正しくありません");
   const playedAt = new Date(r.played_at as string);
   if (isNaN(playedAt.getTime())) throw new UserError("日時が正しくありません");
   return {
@@ -188,6 +191,7 @@ function parseRecord(r: Record<string, unknown>) {
     combo: count("combo"),
     renda: count("renda"),
     shinuchi: r.shinuchi,
+    ...(cleared === undefined ? {} : { cleared: cleared as boolean | null }),
     played_at: playedAt.toISOString(),
   };
 }
