@@ -1,10 +1,11 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { GENRES } from "./genres";
 import { titleKey } from "./group";
 import type { NumberKey } from "./recognize";
 import { songBpm, songLevel, songVersions } from "./songs";
+import { TitleInput } from "./title-input";
 import { DIFFICULTIES, type RecordInput } from "./use-taiko";
 
 export type RecordFields = Omit<RecordInput, "played_at">;
@@ -45,6 +46,7 @@ export function RecordForm({
   /** Next to the save button. */
   children?: ReactNode;
 }) {
+  const titleId = useId();
   /** undefined = not typed here. */
   const [typedTitle, setTypedTitle] = useState<string>();
   const title = typedTitle ?? knownTitle ?? initial.title;
@@ -86,19 +88,21 @@ export function RecordForm({
       }}
     >
       <fieldset disabled={saving} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <label className="col-span-full">
-          <span className="text-neutral-500">曲</span>
-          <input
-            required
+        <div className="col-span-full">
+          <label htmlFor={titleId} className="text-neutral-500">
+            曲
+          </label>
+          <TitleInput
+            id={titleId}
             value={title}
-            onChange={(e) => setTypedTitle(e.target.value)}
+            onChange={setTypedTitle}
             className={`${FIELD} ${border(!title.trim())}`}
           />
           {knownTitle !== null && title === knownTitle && knownTitle !== initial.title && (
             <span className="text-xs text-neutral-500">「{initial.title}」と読み取り、前に保存した曲名に直しました</span>
           )}
           {bpm && <span className="block text-xs text-neutral-500">BPM {bpm}</span>}
-        </label>
+        </div>
         {versions.length > 0 && (
           <div className="col-span-full" role="group" aria-label="同じ曲名の曲">
             <span className="text-neutral-500">同じ曲名の曲があります</span>

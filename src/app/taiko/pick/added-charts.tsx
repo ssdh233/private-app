@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { shownTitle, titleKey } from "../group";
+import { shownTitle } from "../group";
+import { loose } from "../search";
 import { type Chart, charts } from "../songs";
 
 const KEY = "taiko-added-charts";
@@ -10,9 +11,6 @@ const MAX_FOUND = 10;
 
 const byId = new Map(charts.map((c) => [c.id, c]));
 
-/** Titles are searched without full/half width, case, spaces and katakana/hiragana. */
-const loose = (text: string) =>
-  titleKey(text).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const searchable = charts.map((chart) => ({ chart, text: loose(chart.title) }));
 
 /** Charts whose title contains the query; titles that start with it first. */
