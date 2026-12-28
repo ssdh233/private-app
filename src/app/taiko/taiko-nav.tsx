@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TimerToggle } from "./timer-toggle";
 
 const TABS = [
   { href: "/taiko", label: "追加", key: "add" },
@@ -26,6 +27,8 @@ export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {
           </li>
         ))}
       </ul>
+      {/* On the pages whose songs have timers. */}
+      {(active === "records" || active === "pick") && <TimerToggle />}
     </nav>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTimersShown } from "./timer-toggle";
 import { elapsedAt, type PlayTime, type usePlayTimes } from "./use-play-times";
 
 /** "3:05", or "1:03:05" from one hour. */
@@ -31,7 +32,8 @@ export function SongTimer({
   title: string;
   playTimes: ReturnType<typeof usePlayTimes>;
 }) {
-  if (!times) return null;
+  const shown = useTimersShown();
+  if (!times || !shown) return null;
   const time = times.get(chart) ?? { elapsed: 0, startedAt: null };
   const running = time.startedAt !== null;
 
