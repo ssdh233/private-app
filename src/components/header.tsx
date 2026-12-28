@@ -20,6 +20,9 @@ export function Header() {
   const section = usePathname().split("/")[1] ?? "";
   const title = SECTIONS[section];
 
+  // The top page reveals nothing until signed in, not even the menu's section names.
+  if (!section && !session) return null;
+
   return (
     <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
       <div className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 px-4">
