@@ -28,8 +28,7 @@ export function TaikoNav({ active }: { active: (typeof TABS)[number]["key"] }) {
         ))}
       </ul>
       <div className="ml-auto flex shrink-0 items-baseline gap-2">
-        {/* On the pages whose songs have timers. */}
-        {(active === "records" || active === "pick") && <TimerToggle />}
+        <TimerToggle />
         <AddButton />
       </div>
     </nav>

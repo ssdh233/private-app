@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { ChartRow } from "../chart-row";
-import { kaCount } from "../group";
+import { chartKey, kaCount, shownTitle } from "../group";
+import { SongTimer } from "../song-timer";
 import type { Chart } from "../songs";
 import { useBest } from "../use-best";
+import { usePlayTimes } from "../use-play-times";
 import { TABLES } from "./tables";
 
 export function ZenryoView() {
   const [table, setTable] = useState(TABLES[0]);
   const { signedOut, error, bestOf } = useBest();
+  const playTimes = usePlayTimes();
   const isPerfect = (c: Chart) => {
     const best = bestOf?.(c);
     return !!best && kaCount(best) === 0;
@@ -48,6 +51,7 @@ export function ZenryoView() {
       </p>
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインするとベストリザルトが表示されます</p>}
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
+      {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       <div className="flex flex-col gap-6">
         {table.tiers.map(({ tier, charts }) => (
           <section key={tier} aria-label={tier}>
@@ -56,9 +60,23 @@ export function ZenryoView() {
               <span className="text-xs font-normal tabular-nums text-neutral-500">{progress(charts.map((c) => c.chart))}</span>
             </h3>
             <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-              {charts.map(({ chart, branch }) => (
-                <ChartRow key={`${chart.id}|${branch}`} chart={chart} best={bestOf?.(chart)} note={branch && `${branch}譜面`} />
-              ))}
+              {charts.map(({ chart, branch }) => {
+                const difficulty = chart.ura ? "おに（裏）" : "おに";
+                return (
+                  <ChartRow
+                    key={`${chart.id}|${branch}`}
+                    chart={chart}
+                    best={bestOf?.(chart)}
+                    note={branch && `${branch}譜面`}
+                  >
+                    <SongTimer
+                      chart={chartKey(chart.title, difficulty)}
+                      title={shownTitle({ title: chart.title, difficulty })}
+                      playTimes={playTimes}
+                    />
+                  </ChartRow>
+                );
+              })}
             </ul>
           </section>
         ))}
