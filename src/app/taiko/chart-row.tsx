@@ -11,6 +11,9 @@ export function ChartRow({
   tier,
   children,
   after,
+  open = false,
+  onToggle,
+  detail,
 }: {
   chart: Chart;
   best: TaikoRecord | null | undefined;
@@ -20,9 +23,14 @@ export function ChartRow({
   children?: ReactNode;
   /** After the best result. */
   after?: ReactNode;
+  open?: boolean;
+  /** Pressing the row; without it, it cannot be opened. */
+  onToggle?: () => void;
+  /** Below the row. */
+  detail?: ReactNode;
 }) {
-  return (
-    <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
+  const main = (
+    <>
       <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
       <span className="min-w-0 flex-1">
         <span className={`block font-semibold ${best ? kaColor(best) : ""}`}>
@@ -51,13 +59,37 @@ export function ChartRow({
             ))}
         </span>
       </span>
-      {children}
-      {best !== undefined && (
-        <span className={`min-w-14 shrink-0 self-center text-right font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}>
-          {best ? kaLabel(best) : "-"}
-        </span>
-      )}
-      {after}
+    </>
+  );
+  const mainClass = "flex min-w-0 flex-1 items-baseline gap-3 px-1 py-2 text-left";
+  return (
+    <li className="text-sm">
+      <div className="flex items-baseline gap-3 pr-1">
+        {onToggle ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={onToggle}
+            className={`${mainClass} hover:bg-neutral-100 dark:hover:bg-neutral-900`}
+          >
+            {main}
+          </button>
+        ) : (
+          <div className={mainClass}>{main}</div>
+        )}
+        {children}
+        {best !== undefined && (
+          // Opens it like the rest of the row, for the pointer only.
+          <span
+            onClick={onToggle}
+            className={`min-w-14 shrink-0 self-center py-2 text-right ${onToggle ? "cursor-pointer" : ""} font-semibold tabular-nums ${best ? kaColor(best) : "text-neutral-500"}`}
+          >
+            {best ? kaLabel(best) : "-"}
+          </span>
+        )}
+        {after}
+      </div>
+      {detail}
     </li>
   );
 }

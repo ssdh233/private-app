@@ -10,7 +10,7 @@ import { TABLES } from "./tables";
 
 export function ZenryoView() {
   const [table, setTable] = useState(TABLES[0]);
-  const { signedOut, error, bestOf } = useBest();
+  const { signedOut, error, reload, resultsOf, bestOf } = useBest();
   const playTimes = usePlayTimes();
   const isPerfect = (c: Chart) => {
     const best = bestOf?.(c);
@@ -65,6 +65,8 @@ export function ZenryoView() {
                   chart={chart}
                   best={bestOf?.(chart)}
                   note={branch && `${branch}譜面`}
+                  results={resultsOf?.(chart)}
+                  onChanged={reload}
                   playTimes={playTimes}
                 />
               ))}

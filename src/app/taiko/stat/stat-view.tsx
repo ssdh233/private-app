@@ -18,8 +18,8 @@ const STATES = [
 ] as const;
 type StateKey = (typeof STATES)[number]["key"];
 
-/** best: null = not played yet. */
-type Entry = { chart: Chart; state: StateKey; best: TaikoRecord | null };
+/** results: best first; undefined = not played yet. */
+type Entry = { chart: Chart; state: StateKey; results?: TaikoRecord[] };
 
 /** What was reached in any result: the one with the fewest 可 is not always the one with the full combo. */
 const stateOf = (results: TaikoRecord[]): StateKey =>
@@ -47,15 +47,15 @@ const countStates = (entries: Entry[]) => {
 };
 
 export function StatView() {
-  const { signedOut, records, error } = useRecords();
+  const { signedOut, records, error, reload } = useRecords();
   if (signedOut) return <SignInPrompt />;
   if (error) return <p className="text-sm text-red-600">読み込みに失敗しました: {error}</p>;
   if (!records) return <p className="text-sm text-neutral-500">読み込み中…</p>;
   if (!records.length) return <p className="text-sm text-neutral-500">まだ記録がありません</p>;
-  return <Stat records={records} />;
+  return <Stat records={records} reload={reload} />;
 }
 
-function Stat({ records }: { records: TaikoRecord[] }) {
+function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promise<void> }) {
   const playTimes = usePlayTimes();
   const [withUnplayed, setWithUnplayed] = useState(false);
   const [levels, setLevels] = useState<ReadonlySet<number>>(new Set());
@@ -67,12 +67,12 @@ function Stat({ records }: { records: TaikoRecord[] }) {
     let others = 0;
     for (const group of groupRecords(records)) {
       const chart = chartOf(group[0].title, group[0].difficulty);
-      if (chart) played.set(chart, { chart, state: stateOf(group), best: group[0] });
+      if (chart) played.set(chart, { chart, state: stateOf(group), results: group });
       else others++;
     }
     const unplayed = charts
       .filter((c) => !c.deleted && !played.has(c))
-      .map((chart): Entry => ({ chart, state: "unplayed", best: null }));
+      .map((chart): Entry => ({ chart, state: "unplayed" }));
     return { played: [...played.values()], unplayed, others };
   }, [records]);
 
@@ -90,8 +90,16 @@ function Stat({ records }: { records: TaikoRecord[] }) {
     <>
       <p className="text-sm tabular-nums text-neutral-500">{entries.length} 譜面</p>
       <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-        {entries.map(({ chart, best }) => (
-          <TimedChartRow key={chart.id} chart={chart} best={best} tier={zenryoLabel(chart)} playTimes={playTimes} />
+        {entries.map(({ chart, results }) => (
+          <TimedChartRow
+            key={chart.id}
+            chart={chart}
+            best={results?.[0] ?? null}
+            tier={zenryoLabel(chart)}
+            results={results}
+            onChanged={reload}
+            playTimes={playTimes}
+          />
         ))}
       </ul>
     </>

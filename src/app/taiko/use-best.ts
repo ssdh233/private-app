@@ -1,15 +1,17 @@
 import { useMemo } from "react";
-import { bestResults } from "./group";
+import { chartResults } from "./group";
 import type { Chart } from "./songs";
 import { useRecords } from "./use-taiko";
 
-/** The records with bestOf: the best result of a chart (null = not played yet); undefined until they are there. */
+/** The records with resultsOf: the results of a chart, best first; and bestOf: the best result of a chart (null = not played yet); undefined until they are there. */
 export function useBest() {
   const all = useRecords();
   const { records } = all;
-  const bestOf = useMemo(() => {
-    const best = records && bestResults(records);
-    return best && ((c: Chart) => best(c.title, c.ura ? "おに（裏）" : "おに") ?? null);
+  const found = useMemo(() => {
+    const results = records && chartResults(records);
+    if (!results) return undefined;
+    const resultsOf = (c: Chart) => results(c.title, c.ura ? "おに（裏）" : "おに");
+    return { resultsOf, bestOf: (c: Chart) => resultsOf(c)?.[0] ?? null };
   }, [records]);
-  return { ...all, bestOf };
+  return { ...all, resultsOf: found?.resultsOf, bestOf: found?.bestOf };
 }

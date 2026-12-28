@@ -65,7 +65,7 @@ function Pick() {
   const [counts, setCounts] = useState<Record<number, number>>({ ...DEFAULT_COUNTS, ...result?.counts });
 
   // Signed out: records stays undefined, no results are shown and 全良 is not known.
-  const { signedOut, records, error: recordsError, bestOf } = useBest();
+  const { signedOut, records, error: recordsError, reload, resultsOf, bestOf } = useBest();
   const playTimes = usePlayTimes();
   const isPerfect = useMemo(
     () => (c: Chart) => {
@@ -150,6 +150,8 @@ function Pick() {
       best={bestOf?.(c)}
       tier={zenryoLabel(c)}
       after={after}
+      results={resultsOf?.(c)}
+      onChanged={reload}
       playTimes={playTimes}
     />
   );

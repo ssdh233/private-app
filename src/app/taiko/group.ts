@@ -27,10 +27,10 @@ const byKa = (a: TaikoRecord, b: TaikoRecord) => {
 /** Tells charts apart. Also saved, as the chart of a play time. */
 export const chartKey = (title: string, difficulty: string | null) => `${titleKey(title)}|${difficulty}`;
 
-/** Finds the best result of a chart. */
-export function bestResults(records: TaikoRecord[]) {
-  const best = new Map(groupRecords(records).map(([r]) => [chartKey(r.title, r.difficulty), r]));
-  return (title: string, difficulty: string) => best.get(chartKey(title, difficulty));
+/** Finds the results of a chart, best first. */
+export function chartResults(records: TaikoRecord[]) {
+  const results = new Map(groupRecords(records).map((g) => [chartKey(g[0].title, g[0].difficulty), g]));
+  return (title: string, difficulty: string) => results.get(chartKey(title, difficulty));
 }
 
 /** Results of the same song and difficulty together, each best first; the groups stay in the order given. */
