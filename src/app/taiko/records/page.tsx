@@ -1,14 +1,13 @@
-import type { Metadata } from "next";
-import { TaikoNav } from "../taiko-nav";
-import { RecordList } from "./record-list";
+"use client";
 
-export const metadata: Metadata = { title: "太鼓 一覧" };
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
+/** 一覧 used to be here; it is now /taiko itself. */
 export default function TaikoRecordsPage() {
-  return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-4">
-      <TaikoNav active="records" />
-      <RecordList />
-    </main>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/taiko");
+  }, [router]);
+  return null;
 }

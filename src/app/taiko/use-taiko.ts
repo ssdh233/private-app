@@ -39,8 +39,13 @@ const toBase64 = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-export const saveRecord = async (record: RecordInput, readTitle: string, image: Blob) =>
-  callTaiko<{ id: string }>({ action: "save", record, readTitle, image: await toBase64(image) });
+/** The reload of every useRecords on the page: a result can be added on top of any of them. */
+const reloads = new Set<() => void>();
+
+export async function saveRecord(record: RecordInput, readTitle: string, image: Blob) {
+  await callTaiko<{ id: string }>({ action: "save", record, readTitle, image: await toBase64(image) });
+  reloads.forEach((reload) => reload());
+}
 
 /** Corrects the values; the picture and its time stay. */
 export const updateRecord = (id: string, record: RecordInput) => callTaiko<{ id: string }>({ action: "update", id, record });
@@ -125,6 +130,8 @@ export function useRecords() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on sign-in
     reload();
+    reloads.add(reload);
+    return () => void reloads.delete(reload);
   }, [reload]);
 
   return { signedOut: session === null, records: state?.userId === userId ? state?.records : undefined, error, reload };

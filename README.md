@@ -47,7 +47,7 @@ values in `taiko_records`. One-time setup:
    on the OAuth consent screen, publish the app ("In production"; in "Testing" the connection ends after 7 days).
 3. Secrets, from that same OAuth client: `npx supabase secrets set GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… --project-ref <ref>`
 4. Deploy: `npx supabase functions deploy taiko --no-verify-jwt --project-ref <ref>`
-5. /taiko → Google Drive と連携.
+5. /taiko → paste a screenshot (or 追加) → Google Drive と連携.
 
 ## Notes
 

@@ -47,7 +47,7 @@ export function TimerToggle() {
       type="button"
       aria-pressed={shown}
       onClick={toggle}
-      className={`ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
+      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
         shown
           ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
           : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"

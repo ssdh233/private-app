@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { chartKey, groupRecords, kaColor, kaCount, kaLabel, sameCounts, shownTitle } from "../group";
-import { type RecordFields, RecordForm } from "../record-form";
-import { SongTimer } from "../song-timer";
-import { chartOf, songBpm, songLevel } from "../songs";
-import { formatTime, SignInPrompt } from "../taiko-nav";
-import { usePlayTimes } from "../use-play-times";
-import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "../use-taiko";
-import { zenryoLabel } from "../zenryo/tables";
+import { formatTime } from "./format-time";
+import { chartKey, groupRecords, kaColor, kaCount, kaLabel, sameCounts, shownTitle } from "./group";
+import { type RecordFields, RecordForm } from "./record-form";
+import { SongTimer } from "./song-timer";
+import { chartOf, songBpm, songLevel } from "./songs";
+import { SignInPrompt } from "./taiko-nav";
+import { usePlayTimes } from "./use-play-times";
+import { deleteRecord, loadImage, type TaikoRecord, updateRecord, useRecords } from "./use-taiko";
+import { zenryoLabel } from "./zenryo/tables";
 
 const BUTTON = "rounded-md border border-neutral-300 px-3 py-1 disabled:opacity-50 dark:border-neutral-700";
 
