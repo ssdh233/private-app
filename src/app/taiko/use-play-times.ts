@@ -1,0 +1,100 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useSession } from "@/lib/use-session";
+
+const TABLE = "taiko_play_times";
+
+export type PlayTime = {
+  /** Milliseconds counted before the current run. */
+  elapsed: number;
+  /** When the current run started; null = stopped. */
+  startedAt: number | null;
+};
+type Times = ReadonlyMap<string, PlayTime>;
+
+const ZERO: PlayTime = { elapsed: 0, startedAt: null };
+
+export const elapsedAt = ({ elapsed, startedAt }: PlayTime, now: number) =>
+  elapsed + (startedAt === null ? 0 : Math.max(0, now - startedAt));
+
+const stopped = (time: PlayTime): PlayTime => ({ elapsed: elapsedAt(time, Date.now()), startedAt: null });
+
+/** Total play time per chart (by chartKey), stored in Supabase. Only while signed in. */
+export function usePlayTimes() {
+  const userId = useSession()?.user.id;
+  const [state, setState] = useState<{ userId: string; times: Times } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  /** The times as of the last change, also before the next render. */
+  const latest = useRef<Times>(new Map());
+  /** Counts the changes made here: what was loaded before one is out of date. */
+  const changes = useRef(0);
+  // Saves run one after another, so the latest one always wins.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  const load = useCallback(() => {
+    const db = supabase;
+    if (!db || !userId) return;
+    queue.current = queue.current.then(async () => {
+      const before = changes.current;
+      const { data, error } = await db.from(TABLE).select("chart, elapsed_ms, started_at");
+      if (error) return setError(error.message);
+      if (before !== changes.current) return;
+      latest.current = new Map(
+        data.map((r) => [
+          r.chart as string,
+          { elapsed: Number(r.elapsed_ms), startedAt: r.started_at ? Date.parse(r.started_at) : null },
+        ]),
+      );
+      setState({ userId, times: latest.current });
+    });
+  }, [userId]);
+
+  // Again when coming back to the page: a timer may have been used on another device.
+  useEffect(() => {
+    load();
+    const onVisible = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
+
+  const change = (changed: [string, PlayTime][]) => {
+    const db = supabase;
+    if (!db || !userId) return;
+    changes.current++;
+    latest.current = new Map([...latest.current, ...changed]);
+    setState({ userId, times: latest.current });
+    queue.current = queue.current.then(async () => {
+      const { error } = await db.from(TABLE).upsert(
+        changed.map(([chart, t]) => ({
+          user_id: userId,
+          chart,
+          elapsed_ms: Math.round(t.elapsed),
+          started_at: t.startedAt === null ? null : new Date(t.startedAt).toISOString(),
+        })),
+      );
+      setError(error?.message ?? null);
+    });
+  };
+
+  const timeOf = (chart: string) => latest.current.get(chart) ?? ZERO;
+
+  return {
+    /** undefined = signed out or not loaded yet. */
+    times: state && state.userId === userId ? state.times : undefined,
+    error,
+    /** Only one song is played at a time: a timer that still runs is stopped. */
+    start: (chart: string) =>
+      change([
+        ...[...latest.current]
+          .filter(([key, t]) => key !== chart && t.startedAt !== null)
+          .map(([key, t]): [string, PlayTime] => [key, stopped(t)]),
+        [chart, { elapsed: elapsedAt(timeOf(chart), Date.now()), startedAt: Date.now() }],
+      ]),
+    stop: (chart: string) => change([[chart, stopped(timeOf(chart))]]),
+    /** Replaces the time; a running timer goes on from there. */
+    set: (chart: string, elapsed: number) =>
+      change([[chart, { elapsed, startedAt: timeOf(chart).startedAt === null ? null : Date.now() }]]),
+  };
+}

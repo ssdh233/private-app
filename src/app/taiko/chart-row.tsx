@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { kaColor, kaLabel } from "./group";
 import type { Chart } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
@@ -8,11 +9,14 @@ export function ChartRow({
   best,
   note,
   tier,
+  children,
 }: {
   chart: Chart;
   best: TaikoRecord | null | undefined;
   note?: string;
   tier?: string | null;
+  /** At the end of the row. */
+  children?: ReactNode;
 }) {
   return (
     <li className="flex items-baseline gap-3 px-1 py-2 text-sm">
@@ -37,6 +41,7 @@ export function ChartRow({
         )}
         <span className="text-xs text-neutral-500">BPM {c.bpmText}</span>
       </span>
+      {children}
     </li>
   );
 }

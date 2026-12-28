@@ -54,7 +54,6 @@ export function RecordForm({
   const [numbers, setNumbers] = useState(
     () => Object.fromEntries(NUMBERS.map(({ key }) => [key, initial[key]?.toString() ?? ""])) as Record<NumberKey, string>,
   );
-  const [playMinutes, setPlayMinutes] = useState(initial.play_minutes.toString());
   /** undefined = not chosen here. */
   const [chosenLevel, setChosenLevel] = useState<string | undefined>(initial.level?.toString());
   const level = chosenLevel ?? (knownLevel?.(title, difficulty) ?? songLevel(title, difficulty))?.toString() ?? "";
@@ -75,7 +74,6 @@ export function RecordForm({
       combo: value("combo"),
       renda: value("renda"),
       shinuchi,
-      play_minutes: Number(playMinutes),
     });
   };
 
@@ -174,18 +172,6 @@ export function RecordForm({
               <option key={g}>{g}</option>
             ))}
           </select>
-        </label>
-        <label>
-          <span className="text-neutral-500">プレイ時間（分）</span>
-          <input
-            name="play_minutes"
-            inputMode="numeric"
-            pattern="[0-9]{1,4}"
-            title="半角の数字"
-            value={playMinutes}
-            onChange={(e) => setPlayMinutes(e.target.value)}
-            className={`${FIELD} ${border(false)}`}
-          />
         </label>
         <label className="flex items-center gap-2 self-end py-1">
           <input type="checkbox" checked={shinuchi} onChange={(e) => setShinuchi(e.target.checked)} />

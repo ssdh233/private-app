@@ -24,7 +24,8 @@ const byKa = (a: TaikoRecord, b: TaikoRecord) => {
   return x === y ? b.score - a.score : x < y ? -1 : 1;
 };
 
-const chartKey = (title: string, difficulty: string | null) => `${titleKey(title)}|${difficulty}`;
+/** Tells charts apart. Also saved, as the chart of a play time. */
+export const chartKey = (title: string, difficulty: string | null) => `${titleKey(title)}|${difficulty}`;
 
 /** Finds the best result of a chart. */
 export function bestResults(records: TaikoRecord[]) {

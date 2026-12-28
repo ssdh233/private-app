@@ -23,8 +23,6 @@ export type RecordInput = {
   combo: number | null;
   renda: number | null;
   shinuchi: boolean;
-  /** How long the song was played, in minutes; 0 = not measured. */
-  play_minutes: number;
   /** ISO time the screenshot was taken. */
   played_at: string;
 };
@@ -118,7 +116,7 @@ export function useRecords() {
     if (!supabase || !userId) return;
     const { data, error } = await supabase
       .from("taiko_records")
-      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, play_minutes, played_at, read_title")
+      .select("id, title, genre, difficulty, level, score, ryou, ka, fuka, combo, renda, shinuchi, played_at, read_title")
       .order("played_at", { ascending: false });
     setError(error?.message ?? null);
     if (!error) setState({ userId, records: data as TaikoRecord[] });
