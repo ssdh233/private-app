@@ -26,6 +26,24 @@ type StoredEdit = Omit<ChartEdit, "reading"> & { updatedAt: string };
 const EMPTY_EDITS: ReadonlyMap<string, StoredEdit> = new Map();
 const EMPTY_READINGS: ReadonlyMap<string, string> = new Map();
 
+/** Rows per request: the Supabase API returns at most 1000. */
+const PAGE = 1000;
+
+/** Every stored chart edit, read page by page. */
+async function fetchEdits(client: NonNullable<typeof supabase>) {
+  const rows = [];
+  for (;;) {
+    const { data, error } = await client
+      .from(TABLE)
+      .select("chart_id, real_bpm, bpm_unknown, tags, memo, updated_at")
+      .order("chart_id")
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < PAGE) return { data: rows, error: null };
+  }
+}
+
 /**
  * Per-chart edits (real BPM override, tags, memo) and per-genre reading corrections,
  * stored in Supabase. Only while signed in.
@@ -46,7 +64,7 @@ export function useEdits() {
     if (!supabase || !userId) return;
     let cancelled = false;
     Promise.all([
-      supabase.from(TABLE).select("chart_id, real_bpm, bpm_unknown, tags, memo, updated_at"),
+      fetchEdits(supabase),
       supabase.from(READINGS_TABLE).select("genre, reading"),
     ]).then(([edits, readings]) => {
       if (cancelled) return;
