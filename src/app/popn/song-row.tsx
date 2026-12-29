@@ -96,11 +96,10 @@ export function SongRow({
                   }}
                   className={`${TAG_CLASS} ${
                     on
-                      ? "bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+                      ? "bg-sky-500 font-semibold text-white hover:bg-sky-600"
                       : `${TAG_OFF_CLASS} hover:bg-neutral-300 dark:hover:bg-neutral-700`
                   }`}
                 >
-                  {on && <span aria-hidden="true">✓ </span>}
                   {t}
                 </button>
               );
