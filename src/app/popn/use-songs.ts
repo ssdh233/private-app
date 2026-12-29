@@ -27,6 +27,8 @@ export type Song = RawSong & {
   /** True when the real BPM cannot be measured (shown as "???"; realBpm keeps the auto value). */
   bpmUnknown: boolean;
   tags: string[];
+  /** The tags that are ON (S乱 cleared / クルパ done). */
+  doneTags: string[];
   /** Free text; "" = none. */
   memo: string;
   /** Reading before any hand-entered correction. */
@@ -76,7 +78,7 @@ function compareSongs(a: Song, b: Song) {
 export function useSongs() {
   const [raw, setRaw] = useState<RawSong[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { edits, readings, loading, save, error: editError } = useEdits();
+  const { edits, readings, loading, save, toggleTag, tagError, error: editError } = useEdits();
 
   useEffect(() => {
     fetch(withBasePath("/data/popn.json"))
@@ -99,6 +101,7 @@ export function useSongs() {
           bpmEdited: e?.realBpm != null || !!e?.bpmUnknown,
           bpmUnknown: !!e?.bpmUnknown,
           tags: e?.tags ?? [],
+          doneTags: e?.doneTags ?? [],
           memo: e?.memo ?? "",
           reading: readings.get(sortName(s)) ?? s.reading,
           autoReading: s.reading,
@@ -147,6 +150,8 @@ export function useSongs() {
     error,
     allTags,
     saveEdit,
+    toggleTag,
+    tagError,
     editError,
   };
 }

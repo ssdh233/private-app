@@ -21,7 +21,14 @@ export type ChartEdit = {
 };
 
 /** A stored edit; updatedAt is when it was last saved (ISO time). */
-type StoredEdit = Omit<ChartEdit, "reading"> & { updatedAt: string };
+type StoredEdit = Omit<ChartEdit, "reading"> & {
+  /** The tags that are ON (see isToggleTag); always a subset of tags. */
+  doneTags: string[];
+  updatedAt: string;
+};
+
+/** Tags with an ON/OFF state: ON = the chart is cleared with S乱 / its クルパ is done. */
+export const isToggleTag = (tag: string) => /^(S乱|クルパ)/.test(tag);
 
 const EMPTY_EDITS: ReadonlyMap<string, StoredEdit> = new Map();
 const EMPTY_READINGS: ReadonlyMap<string, string> = new Map();
@@ -35,7 +42,7 @@ async function fetchEdits(client: NonNullable<typeof supabase>) {
   for (;;) {
     const { data, error } = await client
       .from(TABLE)
-      .select("chart_id, real_bpm, bpm_unknown, tags, memo, updated_at")
+      .select("chart_id, real_bpm, bpm_unknown, tags, done_tags, memo, updated_at")
       .order("chart_id")
       .range(rows.length, rows.length + PAGE - 1);
     if (error) return { data: null, error };
@@ -58,7 +65,9 @@ export function useEdits() {
     readings: Map<string, string>;
   } | null>(null);
   const mine = state && state.userId === userId ? state : null;
+  const edits = mine?.edits ?? EMPTY_EDITS;
   const [error, setError] = useState<string | null>(null);
+  const [tagError, setTagError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabase || !userId) return;
@@ -80,6 +89,7 @@ export function useEdits() {
                 realBpm: r.real_bpm as number | null,
                 bpmUnknown: (r.bpm_unknown as boolean) ?? false,
                 tags: (r.tags as string[]) ?? [],
+                doneTags: r.done_tags as string[],
                 memo: r.memo as string,
                 updatedAt: r.updated_at as string,
               },
@@ -103,6 +113,8 @@ export function useEdits() {
       const now = new Date().toISOString();
       const empty =
         edit.realBpm === null && !edit.bpmUnknown && edit.tags.length === 0 && edit.memo === "";
+      // A removed tag loses its ON state.
+      const doneTags = (edits.get(chartId)?.doneTags ?? []).filter((t) => edit.tags.includes(t));
       const { error } = empty
         ? await supabase.from(TABLE).delete().eq("chart_id", chartId)
         : await supabase.from(TABLE).upsert({
@@ -111,6 +123,7 @@ export function useEdits() {
             real_bpm: edit.realBpm,
             bpm_unknown: edit.bpmUnknown,
             tags: edit.tags,
+            done_tags: doneTags,
             memo: edit.memo,
             updated_at: now,
           });
@@ -130,6 +143,7 @@ export function useEdits() {
             realBpm: edit.realBpm,
             bpmUnknown: edit.bpmUnknown,
             tags: edit.tags,
+            doneTags,
             memo: edit.memo,
             updatedAt: now,
           });
@@ -142,15 +156,48 @@ export function useEdits() {
       });
       return readingError ? readingError.message : null;
     },
-    [userId],
+    [userId, edits],
+  );
+
+  /** Switches one tag of a chart ON/OFF. updated_at stays: it orders the tag suggestions. */
+  const toggleTag = useCallback(
+    async (chartId: string, tag: string) => {
+      const current = edits.get(chartId);
+      if (!supabase || !userId || !current) return;
+      const on = !current.doneTags.includes(tag);
+      const withTag = (list: string[], value: boolean) => [
+        ...list.filter((t) => t !== tag),
+        ...(value ? [tag] : []),
+      ];
+      const apply = (value: boolean) =>
+        setState((prev) => {
+          const e = prev?.userId === userId ? prev.edits.get(chartId) : undefined;
+          if (!prev || !e) return prev;
+          const next = new Map(prev.edits);
+          next.set(chartId, { ...e, doneTags: withTag(e.doneTags, value) });
+          return { ...prev, edits: next };
+        });
+
+      apply(on); // optimistic
+      const { error } = await supabase
+        .from(TABLE)
+        .update({ done_tags: withTag(current.doneTags, on) })
+        .eq("chart_id", chartId);
+      if (error) apply(!on); // revert
+      setTagError(error?.message ?? null);
+    },
+    [userId, edits],
   );
 
   return {
-    edits: mine?.edits ?? EMPTY_EDITS,
+    edits,
     readings: mine?.readings ?? EMPTY_READINGS,
     /** true while signed in but this user's edits are not fetched yet */
     loading: !!userId && !mine && !error,
     save,
+    toggleTag,
+    /** Why the last toggleTag failed; null = it did not. */
+    tagError,
     error,
   };
 }

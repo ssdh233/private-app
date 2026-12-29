@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isToggleTag } from "./use-edits";
 import type { Song } from "./use-songs";
 
 const CHART_URL = "https://pop-toriaezu.com/chart/";
@@ -11,21 +12,27 @@ const DIFFICULTY_COLOR: Record<Song["difficulty"], string> = {
   EX: "bg-red-600",
 };
 
+const TAG_CLASS = "rounded px-1.5 text-[11px] leading-5";
+const TAG_OFF_CLASS =
+  "bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300";
+
 /**
  * One chart row (level, genre/title, memo icon, tags, BPM).
- * Clicking the row toggles the mark; the "⋯" menu opens the chart page or the editor.
+ * Clicking the row toggles the mark, clicking an S乱 / クルパ tag its ON/OFF state; the "⋯" menu opens the chart page or the editor.
  */
 export function SongRow({
   song: s,
   marked,
   canMark,
   onToggle,
+  onToggleTag,
   onEdit,
 }: {
   song: Song;
   marked: boolean;
   canMark: boolean;
   onToggle: (chartId: string) => void;
+  onToggleTag: (chartId: string, tag: string) => void;
   /** Omit to hide the edit button. */
   onEdit?: (song: Song) => void;
 }) {
@@ -70,14 +77,34 @@ export function SongRow({
         {s.genre && <span className="block truncate text-xs text-neutral-500">{s.title}</span>}
         {s.tags.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
-            {s.tags.map((t) => (
-              <span
-                key={t}
-                className="rounded bg-neutral-200 px-1.5 text-[11px] leading-4 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-              >
-                {t}
-              </span>
-            ))}
+            {s.tags.map((t) => {
+              if (!isToggleTag(t))
+                return (
+                  <span key={t} className={`${TAG_CLASS} ${TAG_OFF_CLASS}`}>
+                    {t}
+                  </span>
+                );
+              const on = s.doneTags.includes(t);
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={(e) => {
+                    e.stopPropagation(); // not the row's mark
+                    onToggleTag(s.chartId, t);
+                  }}
+                  className={`${TAG_CLASS} ${
+                    on
+                      ? "bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+                      : `${TAG_OFF_CLASS} hover:bg-neutral-300 dark:hover:bg-neutral-700`
+                  }`}
+                >
+                  {on && <span aria-hidden="true">✓ </span>}
+                  {t}
+                </button>
+              );
+            })}
           </span>
         )}
       </span>

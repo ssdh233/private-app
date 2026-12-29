@@ -13,10 +13,17 @@ const MARKED = "bg-[#257de0] dark:bg-[#338ced]";
 const UNMARKED = "bg-neutral-200 dark:bg-neutral-700";
 
 export function StatView() {
-  const { songs, error, allTags, saveEdit } = useSongs();
+  const { songs, error, allTags, saveEdit, toggleTag, tagError } = useSongs();
   if (error) return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
   if (!songs) return <p className="text-sm text-neutral-500">読み込み中…</p>;
-  return <Stat songs={songs} allTags={allTags} saveEdit={saveEdit} />;
+  return (
+    <>
+      {tagError && (
+        <p className="mb-2 text-sm text-red-600">タグの保存に失敗しました: {tagError}</p>
+      )}
+      <Stat songs={songs} allTags={allTags} saveEdit={saveEdit} toggleTag={toggleTag} />
+    </>
+  );
 }
 
 type Row = { bin: number; marked: number; total: number };
@@ -25,10 +32,12 @@ function Stat({
   songs,
   allTags,
   saveEdit,
+  toggleTag,
 }: {
   songs: Song[];
   allTags: string[];
   saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+  toggleTag: (chartId: string, tag: string) => void;
 }) {
   const { signedIn, marked, toggle: toggleMark, error: markError } = useMarks();
   const editor = useEditor(songs, allTags, saveEdit);
@@ -293,6 +302,7 @@ function Stat({
                 marked={marked.has(s.chartId)}
                 canMark
                 onToggle={toggleListed}
+                onToggleTag={toggleTag}
                 onEdit={signedIn ? editor.open : undefined}
               />
             ))}

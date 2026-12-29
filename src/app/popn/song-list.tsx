@@ -28,7 +28,8 @@ const normalize = (text: string) =>
 const PAGE = 200;
 
 export function SongList() {
-  const { songs, error: loadError, allTags, saveEdit, editError } = useSongs();
+  const { songs, error: loadError, allTags, saveEdit, toggleTag, tagError, editError } =
+    useSongs();
 
   const settings = usePopnSettings();
 
@@ -42,10 +43,14 @@ export function SongList() {
       {editError && (
         <p className="mb-2 text-sm text-red-600">編集内容の読み込みに失敗しました: {editError}</p>
       )}
+      {tagError && (
+        <p className="mb-2 text-sm text-red-600">タグの保存に失敗しました: {tagError}</p>
+      )}
       <SongListView
         songs={songs}
         allTags={allTags}
         saveEdit={saveEdit}
+        toggleTag={toggleTag}
         initialFilter={settings.initial}
         onFilterChange={settings.save}
         initialProgress={settings.initialProgress}
@@ -59,6 +64,7 @@ function SongListView({
   songs,
   allTags,
   saveEdit,
+  toggleTag,
   initialFilter,
   onFilterChange,
   initialProgress,
@@ -67,6 +73,7 @@ function SongListView({
   songs: Song[];
   allTags: string[];
   saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+  toggleTag: (chartId: string, tag: string) => void;
   initialFilter: PopnFilter;
   onFilterChange: (filter: PopnFilter) => void;
   initialProgress: PopnProgress;
@@ -348,6 +355,7 @@ function SongListView({
                 marked={marked.has(s.chartId)}
                 canMark={!!signedIn}
                 onToggle={toggleListed}
+                onToggleTag={toggleTag}
                 onEdit={signedIn ? editor.open : undefined}
               />
             </Fragment>

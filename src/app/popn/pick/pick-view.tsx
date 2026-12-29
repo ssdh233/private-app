@@ -36,7 +36,7 @@ const DEFAULT_COUNTS: Record<number, number> = Object.fromEntries(
 );
 
 export function PickView() {
-  const { songs, error, allTags, saveEdit } = useSongs();
+  const { songs, error, allTags, saveEdit, toggleTag, tagError } = useSongs();
   const lastPick = useLastPick();
   if (error)
     return <p className="text-sm text-red-600">曲データの読み込みに失敗しました: {error}</p>;
@@ -49,10 +49,14 @@ export function PickView() {
           選曲結果の保存/読み込みに失敗しました: {lastPick.error}
         </p>
       )}
+      {tagError && (
+        <p className="mb-2 text-sm text-red-600">タグの保存に失敗しました: {tagError}</p>
+      )}
       <Pick
         songs={songs}
         allTags={allTags}
         saveEdit={saveEdit}
+        toggleTag={toggleTag}
         initial={lastPick.initial}
         onPick={lastPick.save}
       />
@@ -64,12 +68,14 @@ function Pick({
   songs,
   allTags,
   saveEdit,
+  toggleTag,
   initial,
   onPick,
 }: {
   songs: Song[];
   allTags: string[];
   saveEdit: (chartId: string, edit: ChartEdit) => Promise<string | null>;
+  toggleTag: (chartId: string, tag: string) => void;
   /** The last pick, shown again. */
   initial: LastPick | null;
   /** Called with every new or changed pick, to store it. */
@@ -333,6 +339,7 @@ function Pick({
                             marked={marked.has(s.chartId)}
                             canMark={!!signedIn}
                             onToggle={toggleMark}
+                            onToggleTag={toggleTag}
                             onEdit={signedIn ? editor.open : undefined}
                           />
                         ))}
