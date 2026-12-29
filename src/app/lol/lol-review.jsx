@@ -62,8 +62,11 @@ function champRole(champ, champs, all) {
   return count(best) > 0 ? best : null;
 }
 
+// まとめで必ず先頭に出す自チャンプ (メモがあるとき)
+const FIRST_CHAMP = { mid: "Ahri", jg: "Diana" };
+
 // まとめのまとまり: ロールごとに、メイン (自チャンプを隠したメモ) と自チャンプごとのメモ
-// チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない
+// チャンプはメモの総数 (all) が多い順 = アーカイブしても並びが動かない。FIRST_CHAMP だけは先頭
 function reviewGroups(memos, all, champs) {
   const totals = new Map();
   for (const m of all) if (!m.hide_champ) totals.set(m.champ, (totals.get(m.champ) ?? 0) + 1);
@@ -77,7 +80,10 @@ function reviewGroups(memos, all, champs) {
     .filter((g) => g.memos.length > 0);
   return ROLES.map((role) => {
     const main = memos.filter((m) => isGeneralNoteOf(m, role));
-    const own = byChamp.filter((g) => g.role === role || g.role === null);
+    const isFirst = (g) => champs[g.champ]?.id === championId(FIRST_CHAMP[role]);
+    const own = byChamp
+      .filter((g) => g.role === role || g.role === null)
+      .sort((a, b) => isFirst(b) - isFirst(a));
     return {
       role,
       main,
