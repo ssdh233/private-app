@@ -3,8 +3,17 @@
 import { Champ } from "../lol-stat/lol-stat";
 import "./lol-review.css";
 
-// 振り返りの間隔: 書いて3日後、そのあとアーカイブするまで3日ごと
-export const REVIEW_INTERVAL = 3 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+
+// 「また○日後」の日数: 一回目は3日、二回目からは7日 (アーカイブするまで)
+// review_at は書いた3日後から始まり、一度押すと必ず書いた6日後以降になるので、その差で見分ける
+export const nextReviewDays = (m) =>
+  Date.parse(m.review_at) - Date.parse(m.created_at) < 4 * DAY ? 3 : 7;
+
+// 「また○日後」を押したときの更新内容
+export const postponeReview = (m) => ({
+  review_at: new Date(Date.now() + nextReviewDays(m) * DAY).toISOString(),
+});
 
 // 振り返りの時期が来ているか (アーカイブしたものはもう振り返らない)
 export const isDue = (m, now) =>
@@ -66,7 +75,7 @@ export function OppLabel({ opp, champs }) {
 }
 
 // lol pick のメモのポップアップの中に出す、review のメモ (アーカイブしていないものだけ渡す)。「編集」は review タブのそのメモへのリンク
-// 振り返りの時期が来たメモにはマークと「アーカイブ」「また3日後」を出す (onUpdate があるとき)
+// 振り返りの時期が来たメモにはマークと「アーカイブ」「また○日後」を出す (onUpdate があるとき)
 export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdate }) {
   if (!memos.length) return null;
   const groups = groupByOpp(memos, priorityOpps);
@@ -104,14 +113,8 @@ export function ReviewNotesList({ memos, champs, priorityOpps = [], now, onUpdat
                     <button onClick={() => onUpdate(m.id, { archived: true })}>
                       アーカイブ
                     </button>
-                    <button
-                      onClick={() =>
-                        onUpdate(m.id, {
-                          review_at: new Date(Date.now() + REVIEW_INTERVAL).toISOString(),
-                        })
-                      }
-                    >
-                      また3日後
+                    <button onClick={() => onUpdate(m.id, postponeReview(m))}>
+                      また{nextReviewDays(m)}日後
                     </button>
                   </div>
                 )}

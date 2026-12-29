@@ -9,12 +9,13 @@ import { useGameStore } from "./games";
 import { useReviewMemos } from "./use-review-memos";
 import {
   OppLabel,
-  REVIEW_INTERVAL,
   REVIEW_POSITION,
   compareGameTime,
   groupByOpp,
   isDue,
   isGeneralNoteOf,
+  nextReviewDays,
+  postponeReview,
 } from "./review-notes";
 import "./lol.css";
 import "./lol-review.css";
@@ -121,7 +122,7 @@ export function LolReview() {
   const { memos, signedOut, error: memoError, add, update, remove } = useReviewMemos();
   const [champs, setChamps] = useState({});
   const [showArchived, setShowArchived] = useState(false);
-  // 振り返りの基準時刻。開いた時点で固定 (「また3日後」で一覧から消える)
+  // 振り返りの基準時刻。開いた時点で固定 (「また○日後」で一覧から消える)
   const [now] = useState(() => Date.now());
   // 画面: add (試合を選んでメモを追加) / review (まとめ)
   const [view, setView] = useState("add");
@@ -498,7 +499,7 @@ function ReviewList({ shown, dueOnly, memos, games, signedOut, memoError, ...ite
   return (
     <div>
       <p className="label" style={{ margin: "0 0 8px" }}>
-        書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後にもう一度
+        書いて3日たったメモ。把握できていればアーカイブ、まだなら3日後、そのあとは7日ごとにもう一度
       </p>
       {shown.length > 0 ? (
         <>
@@ -733,12 +734,8 @@ function MemoItem({
               <span className="review-due" role="group" aria-label="振り返り">
                 <span className="review-due-mark">振り返り</span>
                 <button onClick={() => update(m.id, { archived: true })}>把握した</button>
-                <button
-                  onClick={() =>
-                    update(m.id, { review_at: new Date(Date.now() + REVIEW_INTERVAL).toISOString() })
-                  }
-                >
-                  また3日後
+                <button onClick={() => update(m.id, postponeReview(m))}>
+                  また{nextReviewDays(m)}日後
                 </button>
               </span>
             )}

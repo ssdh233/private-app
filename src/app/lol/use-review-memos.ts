@@ -28,7 +28,7 @@ export type ReviewMemo = ReviewMemoInput & {
   id: string;
   important: boolean;
   archived: boolean;
-  /** When to look back at it next (3 days after writing, then every 3 days until archived). */
+  /** When to look back at it next (3 days after writing, 3 days after that, then every 7 days until archived). */
   review_at: string;
   created_at: string;
 };

@@ -138,7 +138,7 @@ export function LolPick() {
   // 開いているメインメモのロール (null = 閉じている)
   const [mainMemoRole, setMainMemoRole] = useState(null);
   // review タブのメモ。チャンピオンは Riot の数値 ID で持っている
-  // 振り返りの時期が来たメモは、メモのポップアップでアーカイブ / また3日後にできる
+  // 振り返りの時期が来たメモは、メモのポップアップでアーカイブ / また○日後にできる
   const { memos: reviewMemos, update: updateReview } = useReviewMemos();
   const [champs, setChamps] = useState({});
   useEffect(() => {
@@ -1024,7 +1024,7 @@ function Row({
   champs,
   // 入力中の対面 (Riot の数値 ID)。そのまとまりをメモで先に出す
   enemyNum,
-  // 振り返りの判定用の現在時刻と、review のメモを更新する関数 (アーカイブ / また3日後)
+  // 振り返りの判定用の現在時刻と、review のメモを更新する関数 (アーカイブ / また○日後)
   now,
   onUpdateNote,
   selected,

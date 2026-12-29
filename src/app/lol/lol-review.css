@@ -214,7 +214,7 @@
 .lol-root .review-champ-toggle:hover {
   border-color: #7aa2f7;
 }
-/* 振り返りの時期が来たメモ: マークと「把握した」「また3日後」 */
+/* 振り返りの時期が来たメモ: マークと「把握した」「また○日後」 */
 .lol-root .review-due {
   display: inline-flex;
   align-items: center;
@@ -253,7 +253,7 @@
   padding: 0;
   margin-bottom: 12px;
 }
-/* lol pick のメモ: 振り返りの時期が来たメモの「アーカイブ」「また3日後」 */
+/* lol pick のメモ: 振り返りの時期が来たメモの「アーカイブ」「また○日後」 */
 .lol-root .review-due-actions {
   display: flex;
   gap: 6px;
