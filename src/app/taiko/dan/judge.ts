@@ -35,15 +35,16 @@ export function courseRows(course: Course, results: (Counts | null)[]): Row[] {
     const { red, gold } = { red: course.red[key], gold: course.gold[key] };
     const values = results.map((r) => r?.[key] ?? null);
     const inGame = values.filter((_, i) => course.songs[i].chart);
-    const perSong = Array.isArray(red);
+    const each =
+      key === "ka" ? course.songKa : Array.isArray(red) && Array.isArray(gold) ? { red, gold } : null;
     return {
       key,
       label,
       unit,
       songs: values.map((v, i) =>
-        cell(v, perSong ? red[i] : undefined, Array.isArray(gold) ? gold[i] : undefined, unit),
+        cell(v, each?.red[i], each?.gold[i], unit),
       ),
-      total: cell(inGame.length ? sum(inGame) : null, perSong ? undefined : red, Array.isArray(gold) ? undefined : gold, unit),
+      total: cell(inGame.length ? sum(inGame) : null, Array.isArray(red) ? undefined : red, Array.isArray(gold) ? undefined : gold, unit),
     };
   });
 }
@@ -51,13 +52,18 @@ export function courseRows(course: Course, results: (Counts | null)[]): Row[] {
 const RANK = { gold: 2, red: 1 };
 const rankOf = (pass: Pass) => (pass ? RANK[pass] : 0);
 
-/** Whether each song is judged alone (単曲判定): it has its own limit of 可. 連打 is always per song and does not count. */
-export const hasSongConditions = (course: Course) => Array.isArray(course.red.ka);
-
-/** The pass that every condition reaches, except those of songs not in the game. */
+/**
+ * The pass that every condition reaches, except those of songs not in the game. A third of the limit of 可 counts only
+ * when a song is not in the game; with all of them the real limit, for all together, is enough.
+ */
 function passOf(course: Course, rows: Row[]): Pass {
+  const complete = course.songs.every((s) => s.chart);
   const cells = rows
-    .flatMap((r) => [...r.songs.filter((_, i) => course.songs[i].chart), r.total])
+    .flatMap((r) =>
+      complete && r.key === "ka" && !Array.isArray(course.red.ka)
+        ? [r.total]
+        : [...r.songs.filter((_, i) => course.songs[i].chart), r.total],
+    )
     .filter((c) => c.red !== undefined);
   return cells.every((c) => c.pass === "gold") ? "gold" : cells.every((c) => c.pass) ? "red" : null;
 }
@@ -99,7 +105,7 @@ export function judge(course: Course, results: (TaikoRecord[] | null)[]): { pass
  * using up the limits for all songs together. results: of the song; null = not played yet.
  */
 export function judgeSong(course: Course, song: number, results: TaikoRecord[] | null): Pass {
-  if (!hasSongConditions(course)) return null;
+  if (!course.songKa) return null;
   const songs = course.songs.map((s, i) => (i === song ? s : { ...s, chart: undefined }));
   return judge({ ...course, songs }, songs.map((_, i) => (i === song ? results : null))).pass;
 }

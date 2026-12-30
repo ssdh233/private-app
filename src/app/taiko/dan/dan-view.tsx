@@ -6,7 +6,7 @@ import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
 import { type Course, type CourseSong, RANKS } from "./courses";
-import { type Cell, courseRows, hasSongConditions, judge, judgeSong, type Pass, type Row } from "./judge";
+import { type Cell, courseRows, judge, judgeSong, type Pass, type Row } from "./judge";
 
 const TEXT = { gold: "text-yellow-600 dark:text-yellow-400", red: "text-red-600 dark:text-red-500" };
 const BADGE = { gold: "border-yellow-400 bg-yellow-400 text-neutral-900", red: "border-red-600 bg-red-600 text-white" };
@@ -16,10 +16,10 @@ const LABEL = { gold: "金合格", red: "赤合格" };
 /** Whether every song is in the game. */
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
 
-/** Little to judge: no song in the game, or not all of them and no 単曲判定. */
+/** Little to judge: no song in the game, or not all of them and no limit of 可 for each. */
 const isMinor = (course: Course) =>
   course.songs.every((s) => !s.chart) ||
-  (course.songs.some((s) => !s.chart) && !hasSongConditions(course));
+  (course.songs.some((s) => !s.chart) && !course.songKa);
 
 /** Whether the minor courses and the songs not in the game are listed too. */
 const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-dan-minor-shown");
@@ -46,7 +46,7 @@ export function DanView() {
   const count = (pass: Pass) => judged.filter((j) => j.result?.pass === pass && isComplete(j.course)).length;
   /** Each song in the game that has conditions of its own, once per course. */
   const songPasses = judged
-    .filter((j) => hasSongConditions(j.course))
+    .filter((j) => j.course.songKa)
     .flatMap((j) => j.songPasses.filter((_, i) => j.course.songs[i].chart));
   const complete = selected.courses.filter(isComplete).length;
 
@@ -86,7 +86,7 @@ export function DanView() {
         </p>
       )}
       <p className="mt-1 mb-4 text-xs text-neutral-500">
-        段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。{songPasses.length > 0 && "単曲は、可の条件が曲ごとにある段位の収録曲を1曲ずつ、その曲の条件と合計の条件で判定しています。"}
+        段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています。単曲は、収録曲を1曲ずつ判定しています。可の条件が3曲合計の段位では、その3分の1（小数点以下切り捨て）を1曲の条件にしています。3曲そろった段位の合否は、元の合計の条件のままです。
       </p>
       {complete < selected.courses.length && (
         <button
@@ -99,7 +99,7 @@ export function DanView() {
               : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
           }`}
         >
-          未収録の曲と段位（{minorCount}）も表示
+          {minorCount > 0 ? `未収録の曲と段位（${minorCount}）も表示` : "未収録の曲も表示"}
         </button>
       )}
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインすると合否とベストリザルトが表示されます</p>}

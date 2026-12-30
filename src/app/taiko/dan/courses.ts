@@ -25,12 +25,27 @@ type CourseJson = {
 
 /** chart: undefined = the song is not in the game. */
 export type CourseSong = CourseJson["songs"][number] & { chart: Chart | undefined };
-export type Course = Omit<CourseJson, "songs"> & { songs: CourseSong[] };
+/** songKa: the limits of 可 of each song; null = the course has no condition for 可. */
+export type Course = Omit<CourseJson, "songs"> & { songs: CourseSong[]; songKa: { red: Limit[]; gold: Limit[] } | null };
+
+/** Limits for all songs together become a third for each, rounded down; at least 1, as fewer than 0 is impossible. */
+function perSong(limit: Limit | Limit[]): Limit[] {
+  if (Array.isArray(limit)) return limit;
+  const third = limit === null ? null : Math.max(1, Math.floor(limit / 3));
+  return [third, third, third];
+}
+
+const songKa = ({ red, gold }: CourseJson): Course["songKa"] =>
+  red.ka === undefined || gold.ka === undefined ? null : { red: perSong(red.ka), gold: perSong(gold.ka) };
 
 /** Made by scripts/taiko-dan.mjs; the newest course first. */
 export const RANKS = (coursesJson as { rank: string; courses: CourseJson[] }[]).map(({ rank, courses }) => ({
   rank,
   courses: courses
-    .map((c): Course => ({ ...c, songs: c.songs.map((s) => ({ ...s, chart: findChart(s.title, s.ura) })) }))
+    .map((c): Course => ({
+      ...c,
+      songs: c.songs.map((s) => ({ ...s, chart: findChart(s.title, s.ura) })),
+      songKa: songKa(c),
+    }))
     .reverse(),
 }));
