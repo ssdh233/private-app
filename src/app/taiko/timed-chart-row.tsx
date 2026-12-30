@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { ChartRow } from "./chart-row";
 import { chartKey, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
@@ -9,11 +9,14 @@ import type { usePlayTimes } from "./use-play-times";
 export function TimedChartRow({
   playTimes,
   onChanged,
+  below,
   ...row
 }: Omit<ComponentProps<typeof ChartRow>, "children" | "open" | "onToggle" | "detail"> & {
   playTimes: ReturnType<typeof usePlayTimes>;
   /** After a result was corrected or deleted. */
   onChanged: () => Promise<void>;
+  /** Always shown below the row, before the opened results. */
+  below?: ReactNode;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const { results } = row;
@@ -26,7 +29,10 @@ export function TimedChartRow({
       open={!!open}
       onToggle={results ? () => setOpenId(open ? null : results[0].id) : undefined}
       detail={
-        results && open && <SongDetail group={results} open={open} onOpen={setOpenId} onChanged={onChanged} />
+        <>
+          {below}
+          {results && open && <SongDetail group={results} open={open} onOpen={setOpenId} onChanged={onChanged} />}
+        </>
       }
     >
       <SongTimer chart={chartKey(title, difficulty)} title={shownTitle({ title, difficulty })} playTimes={playTimes} />

@@ -1,17 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { storedFlag } from "../stored-flag";
 import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
-import { type Course, type CourseSong, RANKS } from "./courses";
+import { type Course, RANKS } from "./courses";
 import { type Cell, courseRows, judge, judgeSong, type Pass, type Row } from "./judge";
-
-const TEXT = { gold: "text-yellow-600 dark:text-yellow-400", red: "text-red-600 dark:text-red-500" };
-const BADGE = { gold: "border-yellow-400 bg-yellow-400 text-neutral-900", red: "border-red-600 bg-red-600 text-white" };
-const BORDER = { gold: "border-yellow-400", red: "border-red-600" };
-const LABEL = { gold: "金合格", red: "赤合格" };
+import { MissingSong } from "./missing-song";
+import { BADGE, BORDER, LABEL, TEXT } from "./pass-style";
+import { SongList } from "./song-list";
 
 /** Whether every song is in the game. */
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
@@ -24,11 +22,15 @@ const isMinor = (course: Course) =>
 /** Whether the minor courses and the songs not in the game are listed too. */
 const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-dan-minor-shown");
 
+/** Whether the list is by song, not by course. */
+const { useFlag: useBySong, toggle: toggleBySong } = storedFlag("taiko-dan-by-song");
+
 export function DanView() {
   const [selected, setSelected] = useState(RANKS[0]);
   const { signedOut, error, reload, resultsOf } = useBest();
   const playTimes = usePlayTimes();
   const missingShown = useMissingShown();
+  const bySong = useBySong();
   const minorCount = selected.courses.filter(isMinor).length;
   const judged = useMemo(
     () =>
@@ -88,68 +90,91 @@ export function DanView() {
       <p className="mt-1 mb-4 text-xs text-neutral-500">
         段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています。単曲は、収録曲を1曲ずつ判定しています。可の条件が3曲合計の段位では、その3分の1（小数点以下切り捨て）を1曲の条件にしています。3曲そろった段位の合否は、元の合計の条件のままです。
       </p>
-      {complete < selected.courses.length && (
-        <button
-          type="button"
-          aria-pressed={missingShown}
-          onClick={toggleMissing}
-          className={`mb-4 rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors ${
-            missingShown
-              ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
-              : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
-          }`}
-        >
-          {minorCount > 0 ? `未収録の曲と段位（${minorCount}）も表示` : "未収録の曲も表示"}
-        </button>
-      )}
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        <ToggleButton on={bySong} onClick={toggleBySong}>
+          曲別に表示
+        </ToggleButton>
+        {complete < selected.courses.length && (
+          <ToggleButton on={missingShown} onClick={toggleMissing}>
+            {minorCount > 0 && !bySong ? `未収録の曲と段位（${minorCount}）も表示` : "未収録の曲も表示"}
+          </ToggleButton>
+        )}
+      </div>
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインすると合否とベストリザルトが表示されます</p>}
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
       {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
-      <div className="flex flex-col gap-8">
-        {judged.filter((j) => missingShown || !isMinor(j.course)).map(({ course, result, songPasses }) => {
-          const pass = result?.pass ?? null;
-          return (
-            <section key={course.name} aria-label={course.name}>
-              <h3
-                className={`flex items-baseline gap-2 border-b-2 pb-1 font-semibold ${pass && isComplete(course) ? BORDER[pass] : "border-neutral-300 dark:border-neutral-700"}`}
-              >
-                <span className={pass && isComplete(course) ? TEXT[pass] : ""}>{course.name}</span>
-                {pass ? (
-                  <span
-                    className={`rounded border px-1.5 py-0.5 text-xs ${isComplete(course) ? BADGE[pass] : `${BORDER[pass]} ${TEXT[pass]}`}`}
-                  >
-                    {LABEL[pass]}
-                    {!isComplete(course) && "（未収録曲を除く）"}
-                  </span>
-                ) : (
-                  <span className="text-xs font-normal text-neutral-500">{status(course, !!result, resultsOf)}</span>
-                )}
-              </h3>
-              <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                {course.songs.map((song) =>
-                  song.chart ? (
-                    <TimedChartRow
-                      key={song.chart.id}
-                      chart={song.chart}
-                      results={resultsOf?.(song.chart)}
-                      onChanged={reload}
-                      playTimes={playTimes}
-                    />
+      {bySong ? (
+        <SongList
+          judged={judged}
+          missingShown={missingShown}
+          resultsOf={resultsOf}
+          onChanged={reload}
+          playTimes={playTimes}
+        />
+      ) : (
+        <div className="flex flex-col gap-8">
+          {judged.filter((j) => missingShown || !isMinor(j.course)).map(({ course, result, songPasses }) => {
+            const pass = result?.pass ?? null;
+            return (
+              <section key={course.name} aria-label={course.name}>
+                <h3
+                  className={`flex items-baseline gap-2 border-b-2 pb-1 font-semibold ${pass && isComplete(course) ? BORDER[pass] : "border-neutral-300 dark:border-neutral-700"}`}
+                >
+                  <span className={pass && isComplete(course) ? TEXT[pass] : ""}>{course.name}</span>
+                  {pass ? (
+                    <span
+                      className={`rounded border px-1.5 py-0.5 text-xs ${isComplete(course) ? BADGE[pass] : `${BORDER[pass]} ${TEXT[pass]}`}`}
+                    >
+                      {LABEL[pass]}
+                      {!isComplete(course) && "（未収録曲を除く）"}
+                    </span>
                   ) : (
-                    missingShown && <MissingSong key={song.title} song={song} />
-                  ),
-                )}
-              </ul>
-              <ConditionTable
-                songPasses={songPasses}
-                shown={course.songs.map((s) => missingShown || !!s.chart)}
-                rows={result?.rows ?? courseRows(course, [null, null, null])}
-              />
-            </section>
-          );
-        })}
-      </div>
+                    <span className="text-xs font-normal text-neutral-500">{status(course, !!result, resultsOf)}</span>
+                  )}
+                </h3>
+                <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                  {course.songs.map((song) =>
+                    song.chart ? (
+                      <TimedChartRow
+                        key={song.chart.id}
+                        chart={song.chart}
+                        results={resultsOf?.(song.chart)}
+                        onChanged={reload}
+                        playTimes={playTimes}
+                      />
+                    ) : (
+                      missingShown && <MissingSong key={song.title} song={song} />
+                    ),
+                  )}
+                </ul>
+                <ConditionTable
+                  songPasses={songPasses}
+                  shown={course.songs.map((s) => missingShown || !!s.chart)}
+                  rows={result?.rows ?? courseRows(course, [null, null, null])}
+                />
+              </section>
+            );
+          })}
+        </div>
+      )}
     </>
+  );
+}
+
+function ToggleButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors ${
+        on
+          ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+          : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -168,22 +193,6 @@ function status(course: Course, known: boolean, resultsOf: ReturnType<typeof use
   const missing = course.songs.filter((s) => !s.chart).length;
   const result = !known ? "" : course.songs.some((s) => s.chart && !resultsOf?.(s.chart)) ? "未プレイ曲あり" : "不合格";
   return [result, missing > 0 && `未収録${missing}曲`].filter(Boolean).join("・");
-}
-
-/** Laid out like a ChartRow. */
-function MissingSong({ song }: { song: CourseSong }) {
-  return (
-    <li className="flex cursor-not-allowed items-baseline gap-3 px-1 py-2 text-sm opacity-40">
-      <span className="w-8 shrink-0 tabular-nums">★{song.level}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">
-          {song.title}
-          {song.ura && "（裏）"}
-        </span>
-        <span className="text-xs">未収録</span>
-      </span>
-    </li>
-  );
 }
 
 /** shown: whether each song has its column; songPasses: what each song reaches alone, the color of its heading. */
