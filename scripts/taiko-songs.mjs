@@ -8,20 +8,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { GENRES } from "../src/app/taiko/genres.ts";
 import { titleKey } from "../src/app/taiko/group.ts";
+import { text } from "./taiko-html.mjs";
 
 const OUT = new URL("../src/app/taiko/songs.json", import.meta.url);
 const PASS_OUT = new URL("../src/app/taiko/pass-songs.json", import.meta.url);
-
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', nbsp: " " };
-const text = (html) =>
-  html
-    // Links to notes on the page ("*1").
-    .replace(/<a\b[^>]*class="note_super[^>]*>.*?<\/a>/gs, "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(\w+));/gi, (all, dec, hex, name) =>
-      dec ? String.fromCodePoint(+dec) : hex ? String.fromCodePoint(parseInt(hex, 16)) : (ENTITIES[name] ?? all),
-    )
-    .trim();
 
 function level(cell) {
   const s = text(cell);
