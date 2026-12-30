@@ -6,10 +6,14 @@ import { chartKey, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
 import { SongTimer } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
+import { storedFlag } from "./stored-flag";
 import { SignInPrompt } from "./taiko-nav";
 import { useDayStart, usePlayTimes } from "./use-play-times";
 import { useRecordPages } from "./use-record-pages";
 import { zenryoLabel } from "./zenryo/tables";
+
+/** Whether only the songs played today are listed. */
+const { useFlag: useOnlyToday, toggle: toggleOnlyToday } = storedFlag("taiko-only-today");
 
 export function RecordList() {
   const { signedOut, groups, hasMore, error, reload, more } = useRecordPages();
@@ -19,7 +23,7 @@ export function RecordList() {
   /** Below the last song: coming near it loads more. */
   const end = useRef<HTMLDivElement>(null);
   const count = groups?.length;
-  const [onlyToday, setOnlyToday] = useState(false);
+  const onlyToday = useOnlyToday();
   const today = useDayStart();
   const shown = onlyToday ? groups?.filter((g) => g.some((r) => Date.parse(r.played_at) >= today)) : groups;
   // The song played last comes first: after one that was not played today, no other was.
@@ -47,7 +51,7 @@ export function RecordList() {
         <button
           type="button"
           aria-pressed={onlyToday}
-          onClick={() => setOnlyToday(!onlyToday)}
+          onClick={toggleOnlyToday}
           className={`ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${
             onlyToday
               ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
