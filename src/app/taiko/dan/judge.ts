@@ -51,8 +51,8 @@ export function courseRows(course: Course, results: (Counts | null)[]): Row[] {
 const RANK = { gold: 2, red: 1 };
 const rankOf = (pass: Pass) => (pass ? RANK[pass] : 0);
 
-/** Whether there are conditions for each song alone. */
-export const hasSongConditions = (course: Course) => Object.values(course.red).some((limit) => Array.isArray(limit));
+/** Whether each song is judged alone (単曲判定): it has its own limit of 可. 連打 is always per song and does not count. */
+export const hasSongConditions = (course: Course) => Array.isArray(course.red.ka);
 
 /** The pass that every condition reaches, except those of songs not in the game. */
 function passOf(course: Course, rows: Row[]): Pass {

@@ -16,7 +16,7 @@ const LABEL = { gold: "金合格", red: "赤合格" };
 /** Whether every song is in the game. */
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
 
-/** Little to judge: no song in the game, or not all of them and no condition for a single song (all before ニジイロ). */
+/** Little to judge: no song in the game, or not all of them and no 単曲判定. */
 const isMinor = (course: Course) =>
   course.songs.every((s) => !s.chart) ||
   (course.songs.some((s) => !s.chart) && !hasSongConditions(course));
@@ -73,18 +73,20 @@ export function DanView() {
       <p className="text-sm tabular-nums text-neutral-500">
         段位: {resultsOf && <PassCounts gold={count("gold")} red={count("red")} />}全曲収録の {complete} 段位（全 {selected.courses.length} 段位）
       </p>
-      <p className="mb-1 text-sm tabular-nums text-neutral-500">
-        単曲:{" "}
-        {resultsOf && (
-          <PassCounts
-            gold={songPasses.filter((p) => p === "gold").length}
-            red={songPasses.filter((p) => p === "red").length}
-          />
-        )}
-        {songPasses.length} 曲
-      </p>
-      <p className="mb-4 text-xs text-neutral-500">
-        段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。単曲は、曲ごとの条件がある段位の収録曲を1曲ずつ、その曲の条件と合計の条件で判定しています。
+      {songPasses.length > 0 && (
+        <p className="text-sm tabular-nums text-neutral-500">
+          単曲:{" "}
+          {resultsOf && (
+            <PassCounts
+              gold={songPasses.filter((p) => p === "gold").length}
+              red={songPasses.filter((p) => p === "red").length}
+            />
+          )}
+          {songPasses.length} 曲
+        </p>
+      )}
+      <p className="mt-1 mb-4 text-xs text-neutral-500">
+        段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。{songPasses.length > 0 && "単曲は、可の条件が曲ごとにある段位の収録曲を1曲ずつ、その曲の条件と合計の条件で判定しています。"}
       </p>
       {complete < selected.courses.length && (
         <button
