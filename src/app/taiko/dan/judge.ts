@@ -1,5 +1,5 @@
 import type { TaikoRecord } from "../use-taiko";
-import type { Course } from "./courses";
+import type { Course, Limit } from "./courses";
 
 export type Pass = "gold" | "red" | null;
 
@@ -8,8 +8,8 @@ type Condition = {
   key: "ryou" | "ka" | "fuka" | "renda";
   label: string;
   unit: "未満" | "以上";
-  red: number | null;
-  gold: number | null;
+  red: Limit;
+  gold: Limit;
   total: boolean;
 };
 
@@ -20,30 +20,37 @@ const ALL = [
   { key: "renda", label: "連打", unit: "以上" },
 ] as const;
 
+/**
+ * The limit for one song. One of 可 or 不可 for all songs together becomes a third, rounded down; at least 1, as fewer
+ * than 0 is impossible.
+ */
+function limitOf(limit: Limit | Limit[], song: number, unit: Condition["unit"]): Limit {
+  if (Array.isArray(limit)) return limit[song];
+  return limit === null || unit === "以上" ? limit : Math.max(1, Math.floor(limit / 3));
+}
+
 /** What a course asks of one of its songs. */
 export function songConditions(course: Course, song: number): Condition[] {
   return ALL.flatMap((condition) => {
-    const { key } = condition;
-    const limits = key === "ka" && course.songKa ? course.songKa : { red: course.red[key], gold: course.gold[key] };
-    const { red, gold } = limits;
+    const { key, unit } = condition;
+    const { red, gold } = { red: course.red[key], gold: course.gold[key] };
     if (red === undefined || gold === undefined) return [];
     return {
       ...condition,
-      red: Array.isArray(red) ? red[song] : red,
-      gold: Array.isArray(gold) ? gold[song] : gold,
-      total: !Array.isArray(red),
+      red: limitOf(red, song, unit),
+      gold: limitOf(gold, song, unit),
+      total: unit === "以上" && !Array.isArray(red),
     };
   });
 }
 
 /**
- * The best pass of one song of a course, as if the others were not there: by the limits for that song, and without using
- * up those for all songs together. results: of the song; null = not played yet.
+ * The best pass of one song of a course by the limits for that song. results: of the song; null = not played yet.
  */
 export function judgeSong(course: Course, song: number, results: TaikoRecord[] | null): Pass {
-  // 良 for all songs together says nothing about one of them.
-  if (!course.songKa || !results) return null;
   const conditions = songConditions(course, song);
+  // 良 for all songs together says nothing about one of them.
+  if (!results || conditions.some((c) => c.total)) return null;
   const reaches = (pass: "gold" | "red") =>
     results.some((r) =>
       conditions.every(({ key, unit, [pass]: limit }) => {

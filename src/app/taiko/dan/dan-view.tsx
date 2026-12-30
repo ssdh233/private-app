@@ -74,7 +74,7 @@ export function DanView() {
         {inGame.length} 曲
       </p>
       <p className="mt-1 mb-4 text-xs text-neutral-500">
-        自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可の条件が3曲合計の段位では、その3分の1（小数点以下切り捨て）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、合格数もその条件で数えます。
+        自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可・不可の条件が3曲合計のものは、その3分の1（小数点以下切り捨て、最低1）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、合格数もその条件で数えます。
       </p>
       {missing > 0 && (
         <button type="button" aria-pressed={missingShown} onClick={toggleMissing} className={`mb-4 ${chip(missingShown)}`}>
