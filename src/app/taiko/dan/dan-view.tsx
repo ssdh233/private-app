@@ -5,7 +5,7 @@ import { storedFlag } from "../stored-flag";
 import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
-import { type Course, type CourseSong, latestRank, RANKS, songKey } from "./courses";
+import { RANKS, songKey, SONGS } from "./courses";
 import { judgeSong, type Pass } from "./judge";
 import { MissingSong } from "./missing-song";
 import { TEXT } from "./pass-style";
@@ -14,31 +14,14 @@ import { SongUses } from "./song-uses";
 /** Whether the songs not in the game are listed too. */
 const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-dan-minor-shown");
 
-/**
- * Every song of the courses of a rank once, those in the most courses first, each with its courses, newest first. A song
- * that moved to another rank in a newer version is only listed there.
- */
-function songsOf({ rank, courses }: (typeof RANKS)[number]) {
-  const songs = new Map<string, { song: CourseSong; uses: { course: Course; index: number }[] }>();
-  for (const course of courses)
-    course.songs.forEach((song, index) => {
-      if (latestRank(song) !== rank) return;
-      const known = songs.get(songKey(song));
-      if (known) known.uses.push({ course, index });
-      else songs.set(songKey(song), { song, uses: [{ course, index }] });
-    });
-  // The sort keeps the order of the courses among songs in as many of them.
-  return [...songs.values()].sort((a, b) => b.uses.length - a.uses.length);
-}
-
 export function DanView() {
-  const [selected, setSelected] = useState(RANKS[0]);
+  const [selected, setSelected] = useState(RANKS[0].rank);
   const { signedOut, error, reload, resultsOf } = useBest();
   const playTimes = usePlayTimes();
   const missingShown = useMissingShown();
   const songs = useMemo(
     () =>
-      songsOf(selected).map(({ song, uses }) => {
+      SONGS.filter((s) => s.rank === selected).map(({ song, uses }) => {
         const results = (song.chart && resultsOf?.(song.chart)) ?? null;
         return { song, uses: uses.map((u) => ({ ...u, pass: judgeSong(u.course, u.index, results) })) };
       }),
@@ -52,19 +35,19 @@ export function DanView() {
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="段位">
-        {RANKS.map((r) => (
+        {RANKS.map(({ rank }) => (
           <button
-            key={r.rank}
+            key={rank}
             type="button"
-            aria-pressed={r === selected}
-            onClick={() => setSelected(r)}
-            className={chip(r === selected)}
+            aria-pressed={rank === selected}
+            onClick={() => setSelected(rank)}
+            className={chip(rank === selected)}
           >
-            {r.rank}
+            {rank}
           </button>
         ))}
       </div>
-      <h2 className="text-base font-semibold">歴代{selected.rank}の課題曲</h2>
+      <h2 className="text-base font-semibold">歴代{selected}の課題曲</h2>
       <p className="text-sm tabular-nums text-neutral-500">
         {resultsOf && (
           <>
@@ -74,7 +57,7 @@ export function DanView() {
         {inGame.length} 曲
       </p>
       <p className="mt-1 mb-4 text-xs text-neutral-500">
-        自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可・不可の条件が3曲合計のものは、その3分の1（小数点以下切り捨て、最低1）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、合格数もその条件で数えます。
+        自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可・不可の条件が3曲合計のものは、その3分の1（小数点以下切り捨て、最低1）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、以前の段位の条件も並べています。合格数は一番新しい段位の条件で数えます。
       </p>
       {missing > 0 && (
         <button type="button" aria-pressed={missingShown} onClick={toggleMissing} className={`mb-4 ${chip(missingShown)}`}>
