@@ -6,7 +6,7 @@ import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
 import { type Course, type CourseSong, RANKS } from "./courses";
-import { type Cell, courseRows, judge, type Pass, type Row } from "./judge";
+import { type Cell, courseRows, hasSongConditions, judge, judgeSong, type Pass, type Row } from "./judge";
 
 const TEXT = { gold: "text-yellow-600 dark:text-yellow-400", red: "text-red-600 dark:text-red-500" };
 const BADGE = { gold: "border-yellow-400 bg-yellow-400 text-neutral-900", red: "border-red-600 bg-red-600 text-white" };
@@ -17,9 +17,9 @@ const LABEL = { gold: "金合格", red: "赤合格" };
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
 
 /** Little to judge: no song in the game, or not all of them and no condition for a single song (all before ニジイロ). */
-const isMinor = ({ songs, red }: Course) =>
-  songs.every((s) => !s.chart) ||
-  (songs.some((s) => !s.chart) && !Object.values(red).some((limit) => Array.isArray(limit)));
+const isMinor = (course: Course) =>
+  course.songs.every((s) => !s.chart) ||
+  (course.songs.some((s) => !s.chart) && !hasSongConditions(course));
 
 /** Whether the minor courses and the songs not in the game are listed too. */
 const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-dan-minor-shown");
@@ -32,14 +32,22 @@ export function DanView() {
   const minorCount = selected.courses.filter(isMinor).length;
   const judged = useMemo(
     () =>
-      selected.courses.map((course) => ({
-        course,
-        // undefined while the results are not known.
-        result: resultsOf && judge(course, course.songs.map((s) => (s.chart ? resultsOf(s.chart) : null))),
-      })),
+      selected.courses.map((course) => {
+        const results = resultsOf && course.songs.map((s) => (s.chart ? resultsOf(s.chart) : null));
+        return {
+          course,
+          // undefined while the results are not known.
+          result: results && judge(course, results),
+          songPasses: course.songs.map((_, i) => (results ? judgeSong(course, i, results[i]) : null)),
+        };
+      }),
     [selected, resultsOf],
   );
   const count = (pass: Pass) => judged.filter((j) => j.result?.pass === pass && isComplete(j.course)).length;
+  /** Each song in the game that has conditions of its own, once per course. */
+  const songPasses = judged
+    .filter((j) => hasSongConditions(j.course))
+    .flatMap((j) => j.songPasses.filter((_, i) => j.course.songs[i].chart));
   const complete = selected.courses.filter(isComplete).length;
 
   return (
@@ -62,16 +70,21 @@ export function DanView() {
         ))}
       </div>
       <h2 className="text-base font-semibold">歴代{selected.rank}</h2>
+      <p className="text-sm tabular-nums text-neutral-500">
+        段位: {resultsOf && <PassCounts gold={count("gold")} red={count("red")} />}全曲収録の {complete} 段位（全 {selected.courses.length} 段位）
+      </p>
       <p className="mb-1 text-sm tabular-nums text-neutral-500">
+        単曲:{" "}
         {resultsOf && (
-          <>
-            <span className={TEXT.gold}>金合格 {count("gold")}</span>・<span className={TEXT.red}>赤合格 {count("red")}</span> /{" "}
-          </>
+          <PassCounts
+            gold={songPasses.filter((p) => p === "gold").length}
+            red={songPasses.filter((p) => p === "red").length}
+          />
         )}
-        全曲収録の {complete} 段位（全 {selected.courses.length} 段位）
+        {songPasses.length} 曲
       </p>
       <p className="mb-4 text-xs text-neutral-500">
-        各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。
+        段位は、各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。単曲は、曲ごとの条件がある段位の収録曲を1曲ずつ、その曲の条件と合計の条件で判定しています。
       </p>
       {complete < selected.courses.length && (
         <button
@@ -91,7 +104,7 @@ export function DanView() {
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
       {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       <div className="flex flex-col gap-8">
-        {judged.filter((j) => missingShown || !isMinor(j.course)).map(({ course, result }) => {
+        {judged.filter((j) => missingShown || !isMinor(j.course)).map(({ course, result, songPasses }) => {
           const pass = result?.pass ?? null;
           return (
             <section key={course.name} aria-label={course.name}>
@@ -126,6 +139,7 @@ export function DanView() {
                 )}
               </ul>
               <ConditionTable
+                songPasses={songPasses}
                 shown={course.songs.map((s) => missingShown || !!s.chart)}
                 rows={result?.rows ?? courseRows(course, [null, null, null])}
               />
@@ -133,6 +147,15 @@ export function DanView() {
           );
         })}
       </div>
+    </>
+  );
+}
+
+/** "金合格 1・赤合格 2 / " before the number they are out of. */
+function PassCounts({ gold, red }: { gold: number; red: number }) {
+  return (
+    <>
+      <span className={TEXT.gold}>金合格 {gold}</span>・<span className={TEXT.red}>赤合格 {red}</span> /{" "}
     </>
   );
 }
@@ -161,18 +184,23 @@ function MissingSong({ song }: { song: CourseSong }) {
   );
 }
 
-/** shown: whether each song has its column. */
-function ConditionTable({ rows, shown }: { rows: Row[]; shown: boolean[] }) {
+/** shown: whether each song has its column; songPasses: what each song reaches alone, the color of its heading. */
+function ConditionTable({ rows, shown, songPasses }: { rows: Row[]; shown: boolean[]; songPasses: Pass[] }) {
   return (
     <table className="mt-1 w-full table-fixed text-center text-xs tabular-nums">
       <thead className="text-neutral-500">
         <tr>
           <th className="w-10 font-normal" aria-label="条件" />
-          {[...["1曲目", "2曲目", "3曲目"].filter((_, i) => shown[i]), "合計"].map((h) => (
-            <th key={h} scope="col" className="font-normal">
-              {h}
-            </th>
-          ))}
+          {songPasses.map((pass, i) =>
+            shown[i] ? (
+              <th key={i} scope="col" className={pass ? `font-semibold ${TEXT[pass]}` : "font-normal"}>
+                {i + 1}曲目{pass && ` ${LABEL[pass]}`}
+              </th>
+            ) : null,
+          )}
+          <th scope="col" className="font-normal">
+            合計
+          </th>
         </tr>
       </thead>
       <tbody>

@@ -48,6 +48,12 @@ export function courseRows(course: Course, results: (Counts | null)[]): Row[] {
   });
 }
 
+const RANK = { gold: 2, red: 1 };
+const rankOf = (pass: Pass) => (pass ? RANK[pass] : 0);
+
+/** Whether there are conditions for each song alone. */
+export const hasSongConditions = (course: Course) => Object.values(course.red).some((limit) => Array.isArray(limit));
+
 /** The pass that every condition reaches, except those of songs not in the game. */
 function passOf(course: Course, rows: Row[]): Pass {
   const cells = rows
@@ -80,11 +86,20 @@ export function judge(course: Course, results: (TaikoRecord[] | null)[]): { pass
     const choices = list ? useful(list) : [null];
     combinations = combinations.flatMap((c) => choices.map((r) => [...c, r]));
   }
-  const rank = (p: Pass) => (p === "gold" ? 2 : p ? 1 : 0);
   return combinations
     .map((combination) => {
       const rows = courseRows(course, combination);
       return { pass: passOf(course, rows), rows, ka: combination.reduce((n, r) => n + (r ? kaCount(r) : 0), 0) };
     })
-    .reduce((a, b) => (rank(b.pass) > rank(a.pass) || (b.pass === a.pass && b.ka < a.ka) ? b : a));
+    .reduce((a, b) => (rankOf(b.pass) > rankOf(a.pass) || (b.pass === a.pass && b.ka < a.ka) ? b : a));
+}
+
+/**
+ * The best pass of one song of a course, as if the others were not there: by the conditions for that song, and without
+ * using up the limits for all songs together. results: of the song; null = not played yet.
+ */
+export function judgeSong(course: Course, song: number, results: TaikoRecord[] | null): Pass {
+  if (!hasSongConditions(course)) return null;
+  const songs = course.songs.map((s, i) => (i === song ? s : { ...s, chart: undefined }));
+  return judge({ ...course, songs }, songs.map((_, i) => (i === song ? results : null))).pass;
 }
