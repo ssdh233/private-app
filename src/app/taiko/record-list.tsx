@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BestResult } from "./best-result";
 import { formatTime } from "./format-time";
-import { chartKey, kaColor, sameCounts, sameLabel, shownTitle } from "./group";
+import { chartKey, kaColor, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
 import { SongTimer } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
@@ -73,7 +74,7 @@ export function RecordList() {
           const bpm = songBpm(best.title);
           return (
             <li key={best.id}>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 pr-1">
                 <button
                   type="button"
                   aria-expanded={!!open}
@@ -100,13 +101,7 @@ export function RecordList() {
                   title={shownTitle(best)}
                   playTimes={playTimes}
                 />
-                {/* Opens the song like the rest of the row, for the pointer only. */}
-                <span
-                  onClick={() => setOpenId(open ? null : best.id)}
-                  className={`min-w-14 shrink-0 cursor-pointer py-2 pr-1 text-right text-sm font-semibold tabular-nums ${kaColor(group)}`}
-                >
-                  {sameLabel(sameCounts(group)[0])}
-                </span>
+                <BestResult results={group} onClick={() => setOpenId(open ? null : best.id)} />
               </div>
               {open && (
                 <SongDetail group={group} open={open} onOpen={setOpenId} onChanged={reload} />

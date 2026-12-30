@@ -1,13 +1,13 @@
 import { Fragment, type ReactNode } from "react";
-import { kaLabel } from "./group";
+import { BestResult } from "./best-result";
+import { kaColor } from "./group";
 import { type Chart, omoteLabel } from "./songs";
 import type { TaikoRecord } from "./use-taiko";
 
-/** best: null = not played yet, undefined = not known. note: shown after the title; tier: how hard it is to 全良. */
+/** results: every result of the chart, best first; null = not played yet, undefined = not known. note: shown after the title; tier: how hard it is to 全良. */
 export function ChartRow({
   chart: c,
-  best,
-  color = "",
+  results,
   note,
   tier,
   children,
@@ -17,9 +17,7 @@ export function ChartRow({
   detail,
 }: {
   chart: Chart;
-  best: TaikoRecord | null | undefined;
-  /** Of the title and the best result: kaColor. */
-  color?: string;
+  results: TaikoRecord[] | null | undefined;
   note?: string;
   tier?: string | null;
   /** Before the best result. */
@@ -36,7 +34,7 @@ export function ChartRow({
     <>
       <span className="w-8 shrink-0 tabular-nums">★{c.level}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-semibold ${color}`}>
+        <span className={`block font-semibold ${results ? kaColor(results) : ""}`}>
           {c.title}
           {c.ura && "（裏）"}
           {note && <span className="ml-1 text-xs font-normal text-neutral-500">{note}</span>}
@@ -81,15 +79,7 @@ export function ChartRow({
           <div className={mainClass}>{main}</div>
         )}
         {children}
-        {best !== undefined && (
-          // Opens it like the rest of the row, for the pointer only.
-          <span
-            onClick={onToggle}
-            className={`min-w-14 shrink-0 self-center py-2 text-right ${onToggle ? "cursor-pointer" : ""} font-semibold tabular-nums ${best ? color : "text-neutral-500"}`}
-          >
-            {best ? kaLabel(best) : "-"}
-          </span>
-        )}
+        {results !== undefined && <BestResult results={results} onClick={onToggle} />}
         {after}
       </div>
       {detail}

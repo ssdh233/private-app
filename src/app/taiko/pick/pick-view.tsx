@@ -147,7 +147,6 @@ function Pick() {
     <TimedChartRow
       key={c.id}
       chart={c}
-      best={bestOf?.(c)}
       tier={zenryoLabel(c)}
       after={after}
       results={resultsOf?.(c)}

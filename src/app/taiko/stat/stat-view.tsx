@@ -99,9 +99,8 @@ function Stat({ records, reload }: { records: TaikoRecord[]; reload: () => Promi
           <TimedChartRow
             key={chart.id}
             chart={chart}
-            best={results?.[0] ?? null}
             tier={zenryoLabel(chart)}
-            results={results}
+            results={results ?? null}
             onChanged={reload}
             playTimes={playTimes}
           />

@@ -63,7 +63,6 @@ export function ZenryoView() {
                 <TimedChartRow
                   key={`${chart.id}|${branch}`}
                   chart={chart}
-                  best={bestOf?.(chart)}
                   note={branch && `${branch}譜面`}
                   results={resultsOf?.(chart)}
                   onChanged={reload}
