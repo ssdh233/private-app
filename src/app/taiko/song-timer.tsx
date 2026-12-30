@@ -100,6 +100,7 @@ export function SongTimer({
   );
 }
 
+/** The total; while running, today's part too. */
 function Time({ time }: { time: PlayTime }) {
   const running = time.startedAt !== null;
   const [now, setNow] = useState(() => Date.now());
@@ -110,7 +111,16 @@ function Time({ time }: { time: PlayTime }) {
     return () => clearInterval(id);
   }, [running]);
 
-  return format(elapsedAt(time, now));
+  if (!running) return format(elapsedAt(time, now));
+  // Two lines, so that the pill stays narrow on a phone.
+  return (
+    <span className="grid grid-cols-[auto_auto] gap-x-1.5 text-[11px] leading-3.5">
+      <span className="font-normal">今日</span>
+      <span className="text-right">{format(todayAt(time, now))}</span>
+      <span className="font-normal">合計</span>
+      <span className="text-right">{format(elapsedAt(time, now))}</span>
+    </span>
+  );
 }
 
 /** Whether a chart (by chartKey) is a ★10 one, as far as the song data knows. */
