@@ -1,7 +1,7 @@
 import { TimedChartRow } from "../timed-chart-row";
 import type { useBest } from "../use-best";
 import type { usePlayTimes } from "../use-play-times";
-import type { Course, CourseSong } from "./courses";
+import { type Course, type CourseSong, latestRank, songKey } from "./courses";
 import { courseRows, type Pass } from "./judge";
 import { MissingSong } from "./missing-song";
 import { BADGE, LABEL, TEXT } from "./pass-style";
@@ -9,14 +9,19 @@ import { BADGE, LABEL, TEXT } from "./pass-style";
 /** A course that has the song, as its song number index. */
 type Use = { course: Course; index: number; pass: Pass };
 
-/** Every song of the courses once, those in the most courses first, with what each course asks of it. */
+/**
+ * Every song of the courses of a rank once, those in the most courses first, with what each course asks of it. A song
+ * that moved to another rank in a newer version is only listed there.
+ */
 export function SongList({
+  rank,
   judged,
   missingShown,
   resultsOf,
   onChanged,
   playTimes,
 }: {
+  rank: string;
   /** songPasses: what each song reaches alone. */
   judged: { course: Course; songPasses: Pass[] }[];
   missingShown: boolean;
@@ -27,8 +32,8 @@ export function SongList({
   const songs = new Map<string, { song: CourseSong; uses: Use[] }>();
   for (const { course, songPasses } of judged)
     course.songs.forEach((song, index) => {
-      if (!song.chart && !missingShown) return;
-      const key = `${song.title}|${song.ura}`;
+      if ((!song.chart && !missingShown) || latestRank(song) !== rank) return;
+      const key = songKey(song);
       const use = { course, index, pass: songPasses[index] };
       const known = songs.get(key);
       if (known) known.uses.push(use);

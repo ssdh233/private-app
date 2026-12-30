@@ -116,6 +116,7 @@ export function DanView() {
       {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       {bySong ? (
         <SongList
+          rank={selected.rank}
           judged={judged}
           missingShown={missingShown}
           resultsOf={resultsOf}

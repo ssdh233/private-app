@@ -49,3 +49,20 @@ export const RANKS = (coursesJson as { rank: string; courses: CourseJson[] }[]).
     }))
     .reverse(),
 }));
+
+/** Tells the songs of courses apart, also those not in the game. */
+export const songKey = ({ title, ura }: Pick<CourseSong, "title" | "ura">) => `${title}|${ura}`;
+
+/** The versions of the game, newest first: 十段 has a course in each. */
+const VERSIONS = RANKS[0].courses.map((c) => c.name.replace(RANKS[0].rank, ""));
+
+/** The rank of the newest course each song is in, by songKey; of two in one version the higher rank. */
+const latestRanks = new Map<string, string>();
+for (const version of VERSIONS)
+  for (const { rank, courses } of RANKS.toReversed())
+    for (const course of courses)
+      if (course.name.startsWith(`${version}${rank}`))
+        for (const song of course.songs)
+          if (!latestRanks.has(songKey(song))) latestRanks.set(songKey(song), rank);
+
+export const latestRank = (song: CourseSong) => latestRanks.get(songKey(song));
