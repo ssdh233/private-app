@@ -21,12 +21,12 @@ const ALL = [
 ] as const;
 
 /**
- * The limit for one song. One of 可 or 不可 for all songs together becomes a third, rounded down; at least 1, as fewer
- * than 0 is impossible.
+ * The limit for one song. One of 可 or 不可 for all songs together becomes a third, rounded up: under 50 is under 17 for
+ * each, as 16 three times is still under 50.
  */
 function limitOf(limit: Limit | Limit[], song: number, unit: Condition["unit"]): Limit {
   if (Array.isArray(limit)) return limit[song];
-  return limit === null || unit === "以上" ? limit : Math.max(1, Math.floor(limit / 3));
+  return limit === null || unit === "以上" ? limit : Math.ceil(limit / 3);
 }
 
 /** What a course asks of one of its songs. */
