@@ -8,7 +8,7 @@ import { usePlayTimes } from "../use-play-times";
 import { RANKS, songKey, SONGS } from "./courses";
 import { judgeSong, type Pass } from "./judge";
 import { MissingSong } from "./missing-song";
-import { TEXT } from "./pass-style";
+import { PassBar } from "./pass-bar";
 import { SongUses } from "./song-uses";
 
 /** Whether the songs not in the game are listed too. */
@@ -48,14 +48,11 @@ export function DanView() {
         ))}
       </div>
       <h2 className="text-base font-semibold">歴代{selected}の課題曲</h2>
-      <p className="text-sm tabular-nums text-neutral-500">
-        {resultsOf && (
-          <>
-            <span className={TEXT.gold}>金合格 {count("gold")}</span>・<span className={TEXT.red}>赤合格 {count("red")}</span> /{" "}
-          </>
-        )}
-        {inGame.length} 曲
-      </p>
+      {resultsOf ? (
+        <PassBar gold={count("gold")} red={count("red")} total={inGame.length} />
+      ) : (
+        <p className="text-sm tabular-nums text-neutral-500">{inGame.length} 曲</p>
+      )}
       <p className="mt-1 mb-4 text-xs text-neutral-500">
         自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可・不可の条件が3曲合計のものは、その3分の1（小数点以下切り捨て、最低1）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、以前の段位の条件も並べています。合格数は一番新しい段位の条件で数えます。
       </p>
