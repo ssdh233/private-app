@@ -48,11 +48,7 @@ export function DanView() {
         ))}
       </div>
       <h2 className="text-base font-semibold">歴代{selected}の課題曲</h2>
-      {resultsOf ? (
-        <PassBar gold={count("gold")} red={count("red")} total={inGame.length} />
-      ) : (
-        <p className="text-sm tabular-nums text-neutral-500">{inGame.length} 曲</p>
-      )}
+      {resultsOf && <PassBar gold={count("gold")} red={count("red")} none={count(null)} />}
       <p className="mt-1 mb-4 text-xs text-neutral-500">
         自分のリザルトが1曲だけで合格の条件に届くかの判定です（魂ゲージは含みません）。可・不可の条件が3曲合計のものは、その3分の1（小数点以下切り捨て、最低1）を1曲の条件にしています。複数の段位にある曲は、一番新しい段位に載せ、以前の段位の条件も並べています。合格数は一番新しい段位の条件で数えます。
       </p>
