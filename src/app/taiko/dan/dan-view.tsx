@@ -16,18 +16,19 @@ const LABEL = { gold: "金合格", red: "赤合格" };
 /** Whether every song is in the game. */
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
 
-/** Not in the game as a whole, and with no condition for a single song (all before ニジイロ): little to judge. */
+/** Little to judge: no song in the game, or not all of them and no condition for a single song (all before ニジイロ). */
 const isMinor = ({ songs, red }: Course) =>
-  songs.some((s) => !s.chart) && !Object.values(red).some((limit) => Array.isArray(limit));
+  songs.every((s) => !s.chart) ||
+  (songs.some((s) => !s.chart) && !Object.values(red).some((limit) => Array.isArray(limit)));
 
-/** Whether the minor courses are listed too. */
-const { useFlag: useMinorShown, toggle: toggleMinor } = storedFlag("taiko-dan-minor-shown");
+/** Whether the minor courses and the songs not in the game are listed too. */
+const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-dan-minor-shown");
 
 export function DanView() {
   const [selected, setSelected] = useState(RANKS[0]);
   const { signedOut, error, reload, resultsOf } = useBest();
   const playTimes = usePlayTimes();
-  const minorShown = useMinorShown();
+  const missingShown = useMissingShown();
   const minorCount = selected.courses.filter(isMinor).length;
   const judged = useMemo(
     () =>
@@ -72,25 +73,25 @@ export function DanView() {
       <p className="mb-4 text-xs text-neutral-500">
         各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。
       </p>
-      {minorCount > 0 && (
+      {complete < selected.courses.length && (
         <button
           type="button"
-          aria-pressed={minorShown}
-          onClick={toggleMinor}
+          aria-pressed={missingShown}
+          onClick={toggleMissing}
           className={`mb-4 rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors ${
-            minorShown
+            missingShown
               ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
               : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
           }`}
         >
-          未収録曲のある旧段位も表示（{minorCount}）
+          未収録の曲と段位（{minorCount}）も表示
         </button>
       )}
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインすると合否とベストリザルトが表示されます</p>}
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
       {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       <div className="flex flex-col gap-8">
-        {judged.filter((j) => minorShown || !isMinor(j.course)).map(({ course, result }) => {
+        {judged.filter((j) => missingShown || !isMinor(j.course)).map(({ course, result }) => {
           const pass = result?.pass ?? null;
           return (
             <section key={course.name} aria-label={course.name}>
@@ -120,11 +121,14 @@ export function DanView() {
                       playTimes={playTimes}
                     />
                   ) : (
-                    <MissingSong key={song.title} song={song} />
+                    missingShown && <MissingSong key={song.title} song={song} />
                   ),
                 )}
               </ul>
-              <ConditionTable rows={result?.rows ?? courseRows(course, [null, null, null])} />
+              <ConditionTable
+                shown={course.songs.map((s) => missingShown || !!s.chart)}
+                rows={result?.rows ?? courseRows(course, [null, null, null])}
+              />
             </section>
           );
         })}
@@ -136,8 +140,9 @@ export function DanView() {
 /** Why a course has no pass. */
 function status(course: Course, known: boolean, resultsOf: ReturnType<typeof useBest>["resultsOf"]) {
   if (course.songs.every((s) => !s.chart)) return "全曲未収録";
-  if (!known) return "";
-  return course.songs.some((s) => s.chart && !resultsOf?.(s.chart)) ? "未プレイ曲あり" : "不合格";
+  const missing = course.songs.filter((s) => !s.chart).length;
+  const result = !known ? "" : course.songs.some((s) => s.chart && !resultsOf?.(s.chart)) ? "未プレイ曲あり" : "不合格";
+  return [result, missing > 0 && `未収録${missing}曲`].filter(Boolean).join("・");
 }
 
 /** Laid out like a ChartRow. */
@@ -156,13 +161,14 @@ function MissingSong({ song }: { song: CourseSong }) {
   );
 }
 
-function ConditionTable({ rows }: { rows: Row[] }) {
+/** shown: whether each song has its column. */
+function ConditionTable({ rows, shown }: { rows: Row[]; shown: boolean[] }) {
   return (
     <table className="mt-1 w-full table-fixed text-center text-xs tabular-nums">
       <thead className="text-neutral-500">
         <tr>
           <th className="w-10 font-normal" aria-label="条件" />
-          {["1曲目", "2曲目", "3曲目", "合計"].map((h) => (
+          {[...["1曲目", "2曲目", "3曲目"].filter((_, i) => shown[i]), "合計"].map((h) => (
             <th key={h} scope="col" className="font-normal">
               {h}
             </th>
@@ -175,7 +181,7 @@ function ConditionTable({ rows }: { rows: Row[] }) {
             <th scope="row" className="py-1 text-left font-normal text-neutral-500">
               {row.label}
             </th>
-            {[...row.songs, row.total].map((c, i) => (
+            {[...row.songs.filter((_, i) => shown[i]), row.total].map((c, i) => (
               <td key={i} className="py-1">
                 <ConditionCell cell={c} unit={row.unit} />
               </td>
