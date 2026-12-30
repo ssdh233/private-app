@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { storedFlag } from "../stored-flag";
 import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";
@@ -15,10 +16,19 @@ const LABEL = { gold: "金合格", red: "赤合格" };
 /** Whether every song is in the game. */
 const isComplete = (course: Course) => course.songs.every((s) => s.chart);
 
+/** Not in the game as a whole, and with no condition for a single song (all before ニジイロ): little to judge. */
+const isMinor = ({ songs, red }: Course) =>
+  songs.some((s) => !s.chart) && !Object.values(red).some((limit) => Array.isArray(limit));
+
+/** Whether the minor courses are listed too. */
+const { useFlag: useMinorShown, toggle: toggleMinor } = storedFlag("taiko-dan-minor-shown");
+
 export function DanView() {
   const [selected, setSelected] = useState(RANKS[0]);
   const { signedOut, error, reload, resultsOf } = useBest();
   const playTimes = usePlayTimes();
+  const minorShown = useMinorShown();
+  const minorCount = selected.courses.filter(isMinor).length;
   const judged = useMemo(
     () =>
       selected.courses.map((course) => ({
@@ -62,11 +72,25 @@ export function DanView() {
       <p className="mb-4 text-xs text-neutral-500">
         各曲の自分のリザルトを1つずつ組み合わせたときの理論値での合否です。魂ゲージの条件は含みません。未収録曲のある段位は、残りの曲だけで判定して枠だけの印にしています（合計の条件は3曲分のまま）。
       </p>
+      {minorCount > 0 && (
+        <button
+          type="button"
+          aria-pressed={minorShown}
+          onClick={toggleMinor}
+          className={`mb-4 rounded-full border px-2.5 py-0.5 text-sm tabular-nums transition-colors ${
+            minorShown
+              ? "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900"
+              : "border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          }`}
+        >
+          未収録曲のある旧段位も表示（{minorCount}）
+        </button>
+      )}
       {signedOut && <p className="mb-4 text-sm text-neutral-500">ログインすると合否とベストリザルトが表示されます</p>}
       {error && <p className="mb-4 text-sm text-red-600">記録の読み込みに失敗しました: {error}</p>}
       {playTimes.error && <p className="mb-4 text-sm text-red-600">プレイ時間の読み込みか保存に失敗しました: {playTimes.error}</p>}
       <div className="flex flex-col gap-8">
-        {judged.map(({ course, result }) => {
+        {judged.filter((j) => minorShown || !isMinor(j.course)).map(({ course, result }) => {
           const pass = result?.pass ?? null;
           return (
             <section key={course.name} aria-label={course.name}>
