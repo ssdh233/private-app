@@ -25,16 +25,24 @@ const { useFlag: useMissingShown, toggle: toggleMissing } = storedFlag("taiko-da
 /** Whether the list is by song, not by course. */
 const { useFlag: useBySong, toggle: toggleBySong } = storedFlag("taiko-dan-by-song");
 
+/** Whether the courses before ニジイロ are left out, also of the counts: their standards are different. */
+const { useFlag: useOnlyNijiiro, toggle: toggleOnlyNijiiro } = storedFlag("taiko-dan-only-nijiiro");
+
 export function DanView() {
   const [selected, setSelected] = useState(RANKS[0]);
   const { signedOut, error, reload, resultsOf } = useBest();
   const playTimes = usePlayTimes();
   const missingShown = useMissingShown();
   const bySong = useBySong();
-  const minorCount = selected.courses.filter(isMinor).length;
+  const onlyNijiiro = useOnlyNijiiro();
+  const courses = useMemo(
+    () => (onlyNijiiro ? selected.courses.filter((c) => c.name.startsWith("ニジイロ")) : selected.courses),
+    [selected, onlyNijiiro],
+  );
+  const minorCount = courses.filter(isMinor).length;
   const judged = useMemo(
     () =>
-      selected.courses.map((course) => {
+      courses.map((course) => {
         const results = resultsOf && course.songs.map((s) => (s.chart ? resultsOf(s.chart) : null));
         return {
           course,
@@ -43,14 +51,14 @@ export function DanView() {
           songPasses: course.songs.map((_, i) => (results ? judgeSong(course, i, results[i]) : null)),
         };
       }),
-    [selected, resultsOf],
+    [courses, resultsOf],
   );
   const count = (pass: Pass) => judged.filter((j) => j.result?.pass === pass && isComplete(j.course)).length;
   /** Each song in the game that has conditions of its own, once per course. */
   const songPasses = judged
     .filter((j) => j.course.songKa)
     .flatMap((j) => j.songPasses.filter((_, i) => j.course.songs[i].chart));
-  const complete = selected.courses.filter(isComplete).length;
+  const complete = courses.filter(isComplete).length;
 
   return (
     <>
@@ -73,7 +81,7 @@ export function DanView() {
       </div>
       <h2 className="text-base font-semibold">歴代{selected.rank}</h2>
       <p className="text-sm tabular-nums text-neutral-500">
-        段位: {resultsOf && <PassCounts gold={count("gold")} red={count("red")} />}全曲収録の {complete} 段位（全 {selected.courses.length} 段位）
+        段位: {resultsOf && <PassCounts gold={count("gold")} red={count("red")} />}全曲収録の {complete} 段位（全 {courses.length} 段位）
       </p>
       {songPasses.length > 0 && (
         <p className="text-sm tabular-nums text-neutral-500">
@@ -94,7 +102,10 @@ export function DanView() {
         <ToggleButton on={bySong} onClick={toggleBySong}>
           曲別に表示
         </ToggleButton>
-        {complete < selected.courses.length && (
+        <ToggleButton on={onlyNijiiro} onClick={toggleOnlyNijiiro}>
+          ニジイロのみ
+        </ToggleButton>
+        {complete < courses.length && (
           <ToggleButton on={missingShown} onClick={toggleMissing}>
             {minorCount > 0 && !bySong ? `未収録の曲と段位（${minorCount}）も表示` : "未収録の曲も表示"}
           </ToggleButton>
