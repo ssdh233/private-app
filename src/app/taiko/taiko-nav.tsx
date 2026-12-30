@@ -5,8 +5,8 @@ import { TimerToggle } from "./timer-toggle";
 const TABS = [
   { href: "/taiko", label: "一覧", key: "records" },
   { href: "/taiko/pick", label: "選曲", key: "pick" },
-  { href: "/taiko/zenryo", label: "全良", key: "zenryo" },
   { href: "/taiko/dan", label: "段位", key: "dan" },
+  { href: "/taiko/zenryo", label: "全良", key: "zenryo" },
   { href: "/taiko/stat", label: "統計", key: "stat" },
 ] as const;
 
