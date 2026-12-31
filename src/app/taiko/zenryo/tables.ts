@@ -36,13 +36,19 @@ for (const { label, tiers } of RATED)
       labels.set(chart, [...(labels.get(chart) ?? []), `${other}${tier}${branch ? `(${branch})` : ""}`]);
     }
 
-/** The tables, each with the charts of its ★ that are in none of them as the last tier. */
+/**
+ * The tables, each with the charts of its ★ that are in none of them as the last tier. Without the 削除曲, which only keep
+ * their label.
+ */
 export const TABLES = RATED.map((table) => {
   const unrated = charts
     .filter((c) => tableOf(c) === table.label && !labels.has(c))
     .sort((a, b) => b.level - a.level)
     .map((chart) => ({ chart, branch: undefined }));
-  return unrated.length ? { ...table, tiers: [...table.tiers, { tier: "未分類", charts: unrated }] } : table;
+  const tiers = [...table.tiers, { tier: "未分類", charts: unrated }]
+    .map((t) => ({ ...t, charts: t.charts.filter((c) => !c.chart.deleted) }))
+    .filter((t) => t.charts.length > 0);
+  return { ...table, tiers };
 });
 
 /** "全良難易度 地力A" or "全良難易度 19/30"; one tier per 譜面分岐, hardest first; null when the chart is in no table. */
