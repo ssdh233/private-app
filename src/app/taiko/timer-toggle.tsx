@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "@/lib/use-session";
-import { storedFlag } from "./stored-flag";
+import { storedFlag } from "@/lib/stored-flag";
 
 const { useFlag: useTimersHidden, toggle } = storedFlag("taiko-timers-hidden");
 

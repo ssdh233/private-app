@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { storedFlag } from "../stored-flag";
+import { storedFlag } from "@/lib/stored-flag";
 import { TimedChartRow } from "../timed-chart-row";
 import { useBest } from "../use-best";
 import { usePlayTimes } from "../use-play-times";

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { dayStart } from "@/lib/day-start";
 import { supabase } from "@/lib/supabase";
 import { useSession } from "@/lib/use-session";
 
@@ -20,15 +21,6 @@ type Times = ReadonlyMap<string, PlayTime>;
 
 export const ZERO: PlayTime = { elapsed: 0, startedAt: null, day: null, dayElapsed: 0 };
 
-/** A day starts at 5:00: playing after midnight still counts as the day before. */
-const DAY_START_HOUR = 5;
-
-const dayStart = (now: number) => {
-  const start = new Date(now);
-  if (start.getHours() < DAY_START_HOUR) start.setDate(start.getDate() - 1);
-  return start.setHours(DAY_START_HOUR, 0, 0, 0);
-};
-
 const dayOf = (now: number) => new Date(dayStart(now)).toLocaleDateString("sv-SE");
 
 export const elapsedAt = ({ elapsed, startedAt }: PlayTime, now: number) =>
@@ -38,16 +30,6 @@ export const elapsedAt = ({ elapsed, startedAt }: PlayTime, now: number) =>
 export const todayAt = ({ startedAt, day, dayElapsed }: PlayTime, now: number) =>
   (day === dayOf(now) ? dayElapsed : 0) +
   (startedAt === null ? 0 : Math.max(0, now - Math.max(startedAt, dayStart(now))));
-
-/** When today started; goes on to the next day while the page stays open. */
-export function useDayStart() {
-  const [start, setStart] = useState(() => dayStart(Date.now()));
-  useEffect(() => {
-    const id = setInterval(() => setStart(dayStart(Date.now())), 10_000);
-    return () => clearInterval(id);
-  }, []);
-  return start;
-}
 
 /** The time with the current run counted in, stopped or going on from now. */
 const settled = (time: PlayTime, running: boolean): PlayTime => {

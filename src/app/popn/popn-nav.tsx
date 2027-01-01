@@ -4,6 +4,7 @@ const TABS = [
   { href: "/popn", label: "一覧", key: "list" },
   { href: "/popn/stat", label: "統計", key: "stat" },
   { href: "/popn/pick", label: "選曲", key: "pick" },
+  { href: "/popn/history", label: "履歴", key: "history" },
 ] as const;
 
 export function PopnNav({ active }: { active: (typeof TABS)[number]["key"] }) {

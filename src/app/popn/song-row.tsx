@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { isToggleTag } from "./use-edits";
 import type { Song } from "./use-songs";
 
@@ -27,20 +27,24 @@ export function SongRow({
   onToggle,
   onToggleTag,
   onEdit,
+  note,
 }: {
   song: Song;
   marked: boolean;
   canMark: boolean;
-  onToggle: (chartId: string) => void;
+  /** Not needed when canMark is false. */
+  onToggle?: (chartId: string) => void;
   onToggleTag: (chartId: string, tag: string) => void;
   /** Omit to hide the edit button. */
   onEdit?: (song: Song) => void;
+  /** A small line above the genre / title. */
+  note?: ReactNode;
 }) {
   return (
     // The whole row toggles for mouse/touch; the level button is the keyboard-accessible toggle
     // (its click bubbles here). The menu stops propagation.
     <li
-      onClick={() => canMark && onToggle(s.chartId)}
+      onClick={() => canMark && onToggle?.(s.chartId)}
       className={`flex items-center gap-3 rounded-lg border-2 px-1 ${
         canMark ? "cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-900" : ""
       } ${marked ? "border-sky-500 bg-sky-50 dark:bg-sky-950/40" : "border-transparent"}`}
@@ -60,6 +64,7 @@ export function SongRow({
         </span>
       </button>
       <span className="min-w-0 flex-1 py-2">
+        {note && <span className="block text-xs">{note}</span>}
         {/* Some charts have no genre: show the title as the main line instead. */}
         <span className="flex items-center gap-1">
           <span className="truncate">{s.genre || s.title}</span>

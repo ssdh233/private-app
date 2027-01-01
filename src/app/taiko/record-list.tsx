@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useDayStart } from "@/lib/day-start";
+import { storedFlag } from "@/lib/stored-flag";
 import { BestResult } from "./best-result";
 import { formatTime } from "./format-time";
 import { chartKey, kaColor, shownTitle } from "./group";
 import { SongDetail } from "./record-detail";
 import { SongTimer } from "./song-timer";
 import { chartOf, omoteLabel, songBpm, songLevel } from "./songs";
-import { storedFlag } from "./stored-flag";
 import { SignInPrompt } from "./taiko-nav";
-import { useDayStart, usePlayTimes } from "./use-play-times";
+import { usePlayTimes } from "./use-play-times";
 import { useRecordPages } from "./use-record-pages";
 import { zenryoLabel } from "./zenryo/tables";
 
